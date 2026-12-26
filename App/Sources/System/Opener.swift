@@ -76,7 +76,7 @@ enum Opener {
 
 extension ByteError {
     /// The error in the form that AppKit shows best.
-    var forAlert: NSError {
+    nonisolated var forAlert: NSError {
         NSError(
             domain: code == 0 ? "HexFiend" : NSPOSIXErrorDomain, code: Int(code),
             userInfo: [NSLocalizedDescriptionKey: description])

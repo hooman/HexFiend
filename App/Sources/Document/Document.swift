@@ -51,9 +51,7 @@ final class Document: NSDocument {
             let source = try FileSource(path: url.path)
             MainActor.assumeIsolated { load(source, from: url) }
         } catch {
-            throw NSError(
-                domain: NSPOSIXErrorDomain, code: Int(error.code),
-                userInfo: [NSLocalizedDescriptionKey: error.description])
+            throw error.forAlert
         }
     }
 
@@ -125,8 +123,12 @@ final class Document: NSDocument {
         let contents = saving.withLock { $0 }
         // The bytes cannot change under us, so work may go on.
         unblockUserInteraction()
-        // AppKit gives us a new place next to the file and swaps the two when we are done.
-        try contents.write(to: url.path, replacing: originalContentsURL?.path)
+        do throws(ByteError) {
+            // AppKit gives us a new place next to the file and swaps the two when we are done.
+            try contents.write(to: url.path, replacing: originalContentsURL?.path)
+        } catch {
+            throw error.forAlert
+        }
     }
 
     /// Writes the changes back to a disk, after asking.

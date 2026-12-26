@@ -24,7 +24,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Windows are made in code.") }
 
-    func windowDidBecomeMain(_ notification: Notification) { focusIfNew() }
+    func windowDidBecomeMain(_ notification: Notification) {
+        // SwiftUI makes the views of a new window a moment later.
+        Task { focusIfNew() }
+    }
 
     /// The first time, the keyboard belongs to the bytes.
     private func focusIfNew() {

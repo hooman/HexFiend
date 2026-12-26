@@ -52,7 +52,7 @@ struct MapView: View {
             context.fill(
                 Path(CGRect(x: 0, y: y, width: size.width, height: 2)), with: .color(Color(bookmark.tint.color)))
         }
-        // Where you are. Read from the scroll position when the selection moves or the view is drawn again.
+        // Where the caret is.
         let caret = size.height * CGFloat(session.editor.selection.caret) / CGFloat(count)
         context.fill(Path(CGRect(x: 0, y: caret - 0.5, width: size.width, height: 1.5)), with: .color(.primary))
     }
