@@ -30,7 +30,7 @@ public struct TemplateLibrary: Sendable {
     }
 
     private static func scripts(in folder: URL) -> [String] {
-        let files = FileManager.default.enumerator(atPath: folder.path) ?? .init()
+        guard let files = FileManager.default.enumerator(atPath: folder.path) else { return [] }
         return files.compactMap { $0 as? String }.filter { $0.lowercased().hasSuffix(".tcl") && !$0.hasPrefix(".") }
     }
 

@@ -195,6 +195,10 @@ import Testing
         .deletingLastPathComponent().appending(path: "Templates")
     static let library = TemplateLibrary(folders: [folder])
 
+    @Test func `does without folders that do not exist`() {
+        #expect(TemplateLibrary(folders: [URL(filePath: "/no/such/folder")]).templates.isEmpty)
+    }
+
     @Test func `reads what a template says about itself`() {
         let source = """
             # A picture
