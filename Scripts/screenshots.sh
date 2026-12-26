@@ -33,7 +33,7 @@ keys() { osascript -e "tell application \"System Events\" to $1"; }
 
 cp "$root/docs/images/icon.png" "$work/icon.png"
 # The same picture with some bytes changed, some removed, and some added.
-{ head -c 60 "$work/icon.png"; printf 'inserted'; tail -c +61 "$work/icon.png" | head -c 240 | tr '\000-\017' '\020-\037'; tail -c +320 "$work/icon.png"; } > "$work/changed.png"
+{ head -c 60 "$work/icon.png"; printf 'inserted'; tail -c +61 "$work/icon.png" | head -c 240 | LC_ALL=C tr '\000-\017' '\020-\037'; tail -c +320 "$work/icon.png"; } > "$work/changed.png"
 
 open -a "$app" "hexfiend://open?path=$work/icon.png&offset=16&length=8&template=Images/PNG.tcl&panel=template"
 sleep 5
