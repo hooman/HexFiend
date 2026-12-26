@@ -1,4 +1,4 @@
-public import AppKit
+internal import AppKit
 public import HexFiendCore
 
 /// How a ``HexView`` shows bytes: which columns, how many bytes in a line, the font and the colours.

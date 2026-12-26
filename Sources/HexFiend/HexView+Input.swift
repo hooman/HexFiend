@@ -1,5 +1,5 @@
 public import AppKit
-public import HexFiendCore
+internal import HexFiendCore
 
 // MARK: - The mouse
 
