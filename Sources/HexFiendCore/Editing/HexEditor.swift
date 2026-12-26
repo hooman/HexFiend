@@ -1,0 +1,354 @@
+public import Observation
+
+/// The state of one editing session: the bytes, the selection, the bookmarks, and the rules for changing them.
+///
+/// `HexEditor` knows nothing about windows or drawing. A view observes it, sends it what the user does, and draws what it
+/// says; several views can share one editor and will stay in step.
+///
+/// ```swift
+/// let editor = HexEditor(ByteRope("Hello".utf8))
+/// editor.select(0..<1)
+/// editor.replaceSelection(with: [0x4A], named: "Type")   // "Jello"
+/// ```
+///
+/// To support undo, watch ``onChange`` and call ``restore(_:named:)`` with the state from before the change. That is the
+/// whole protocol, because a ``State`` is a value and costs nothing to keep.
+@MainActor @Observable
+public final class HexEditor {
+    /// Everything an edit can change, and so everything undo must bring back.
+    public struct State: Sendable {
+        /// The bytes.
+        public var contents: ByteRope
+        /// What is selected.
+        public var selection: Selection
+        /// The bookmarks, in the order they were made.
+        public var bookmarks: [Bookmark]
+    }
+
+    /// What typing does.
+    public enum Mode: String, CaseIterable, Sendable {
+        /// Typing adds bytes and deleting removes them.
+        case insert
+        /// Typing replaces bytes; the length never changes. The only mode for disks.
+        case overwrite
+        /// Typing does nothing.
+        case readOnly
+    }
+
+    /// A finished edit.
+    public struct Change {
+        /// The edit in the user's words, for the Undo menu: `Paste`.
+        public let name: String
+        /// The state to restore to undo it.
+        public let before: State
+        /// Whether this edit carries on from the previous one, so that undo should treat them as one.
+        ///
+        /// Typing a word is many edits but one thought.
+        public let continuesPrevious: Bool
+    }
+
+    /// The bytes, selection and bookmarks.
+    public private(set) var state: State
+    /// What typing does.
+    public var mode: Mode {
+        didSet { finishTyping() }
+    }
+    /// Called after every edit.
+    @ObservationIgnored public var onChange: ((Change) -> Void)?
+    /// The high digit of a byte that is waiting for its low digit, while typing hexadecimal.
+    public private(set) var pendingDigit = false
+
+    /// Where the previous typed character left the caret; typing elsewhere starts a new undo step.
+    @ObservationIgnored private var typingPosition: Int?
+
+    /// Starts editing.
+    ///
+    /// - Parameters:
+    ///   - contents: The bytes to start with.
+    ///   - mode: What typing does.
+    public init(_ contents: ByteRope = [], mode: Mode = .insert) {
+        state = State(contents: contents, selection: Selection(caret: 0), bookmarks: [])
+        self.mode = mode
+    }
+
+    /// The bytes.
+    public var contents: ByteRope { state.contents }
+    /// The number of bytes.
+    public var count: Int { state.contents.count }
+    /// What is selected.
+    public var selection: Selection { state.selection }
+    /// The bookmarks.
+    public var bookmarks: [Bookmark] { state.bookmarks }
+
+    // MARK: Selecting
+
+    /// Selects a range, or puts the caret at an offset if the range is empty.
+    public func select(_ range: Range<Int>) {
+        select(Selection(range.clamped(to: 0..<count)))
+    }
+
+    /// Selects everything.
+    public func selectAll() { select(0..<count) }
+
+    /// Changes the selection.
+    public func select(_ selection: Selection) {
+        finishTyping()
+        state.selection = selection.clamped(to: count)
+    }
+
+    /// Moves the caret, collapsing the selection or, with `extending`, stretching it.
+    ///
+    /// - Parameters:
+    ///   - distance: How many bytes to move; negative is backward.
+    ///   - extending: Whether the other end of the selection stays put.
+    public func moveCaret(by distance: Int, extending: Bool = false) {
+        var selection = selection
+        if extending || selection.isCaret {
+            // Saturating, because "a page down" near `Int.max` is still just "the end".
+            let (target, overflow) = selection.caret.addingReportingOverflow(distance)
+            selection.moveCaret(to: overflow ? (distance < 0 ? 0 : count) : target, extending: extending)
+        } else {
+            // As in text, an arrow key first drops the selection at the edge it points to.
+            let edge = distance < 0 ? selection.bounds.lowerBound : selection.bounds.upperBound
+            selection = Selection(caret: abs(distance) == 1 ? edge : edge + distance)
+        }
+        select(selection)
+    }
+
+    // MARK: Editing
+
+    /// Whether the user can change anything at all.
+    public var isEditable: Bool { mode != .readOnly }
+
+    /// Replaces the selection with bytes, as typing or pasting does.
+    ///
+    /// In ``Mode/overwrite`` the bytes go over what follows the start of the selection instead, up to the end.
+    ///
+    /// - Parameters:
+    ///   - bytes: The new bytes.
+    ///   - name: The edit in the user's words, for the Undo menu.
+    public func replaceSelection(with bytes: ByteRope, named name: String) {
+        guard isEditable else { return }
+        finishTyping()
+        let start = selection.bounds.lowerBound
+        switch mode {
+        case .insert:
+            var next = state
+            next.remove(selection.ranges)
+            next.replace(start..<start, with: bytes)
+            next.selection = Selection(caret: start + bytes.count)
+            commit(next, named: name)
+        case .overwrite:
+            overwrite(at: start, with: bytes, named: name)
+        case .readOnly:
+            break
+        }
+    }
+
+    /// Replaces a range, whatever is selected, and selects the result.
+    ///
+    /// - Parameters:
+    ///   - range: The bytes to replace.
+    ///   - bytes: The new bytes. In ``Mode/overwrite`` there must be as many as there were.
+    ///   - name: The edit in the user's words, for the Undo menu.
+    public func replace(_ range: Range<Int>, with bytes: ByteRope, named name: String) {
+        guard isEditable, mode == .insert || range.count == bytes.count else { return }
+        finishTyping()
+        var next = state
+        next.replace(range, with: bytes)
+        next.selection = Selection(range.lowerBound..<range.lowerBound + bytes.count)
+        commit(next, named: name)
+    }
+
+    /// Replaces the whole contents at once, as Replace All does.
+    public func replaceContents(with contents: ByteRope, named name: String) {
+        guard isEditable, mode == .insert || contents.count == count else { return }
+        finishTyping()
+        var next = state
+        next.contents = contents
+        next.selection = next.selection.clamped(to: contents.count)
+        next.bookmarks = next.bookmarks.filter { $0.range.upperBound <= contents.count }
+        commit(next, named: name)
+    }
+
+    /// Fills every selected byte with one value.
+    public func fillSelection(with byte: UInt8, named name: String) {
+        guard isEditable, !selection.isCaret else { return }
+        finishTyping()
+        var next = state
+        for range in selection.ranges.ranges {
+            next.replace(range, with: ByteRope(repeating: byte, count: range.count))
+        }
+        commit(next, named: name)
+    }
+
+    /// Deletes the selection, or one byte beside the caret if nothing is selected.
+    ///
+    /// Does nothing in ``Mode/overwrite``, where the length is fixed.
+    ///
+    /// - Parameters:
+    ///   - direction: Which byte to delete when nothing is selected.
+    ///   - name: The edit in the user's words, for the Undo menu.
+    public func delete(_ direction: Direction = .backward, named name: String) {
+        guard mode == .insert else { return }
+        let caret = selection.caret
+        let doomed =
+            if !selection.isCaret {
+                selection.ranges
+            } else if direction == .backward {
+                RangeSet(max(0, caret - 1)..<caret)
+            } else {
+                RangeSet(caret..<min(caret + 1, count))
+            }
+        guard let start = doomed.ranges.first?.lowerBound else { return }
+        finishTyping()
+        var next = state
+        next.remove(doomed)
+        next.selection = Selection(caret: start)
+        commit(next, named: name)
+    }
+
+    /// Which way to look from the caret.
+    public enum Direction: Sendable {
+        /// Toward the start.
+        case backward
+        /// Toward the end.
+        case forward
+    }
+
+    // MARK: Typing
+
+    /// Types one hexadecimal digit; two make a byte.
+    ///
+    /// The first digit already shows, as the high half of the byte, so there is never an invisible state.
+    ///
+    /// - Parameters:
+    ///   - digit: The value of the digit, 0 to 15.
+    ///   - name: The edit in the user's words, for the Undo menu.
+    public func type(hexDigit digit: UInt8, named name: String) {
+        precondition(digit < 16)
+        guard isEditable else { return }
+        if pendingDigit {
+            let position = selection.caret
+            guard let high = try? contents.read(position..<position + 1)[0] else { return }
+            pendingDigit = false
+            type([high & 0xF0 | digit], at: position, replacing: 1, named: name)
+        } else {
+            let start = selection.bounds.lowerBound
+            if mode == .overwrite {
+                guard start < count, let old = try? contents.read(start..<start + 1)[0] else { return }
+                type([digit << 4 | old & 0x0F], at: start, replacing: 1, named: name)
+            } else {
+                type([digit << 4], at: start, replacing: 0, named: name)
+            }
+            state.selection = Selection(caret: start)  // stay on the byte for its second digit
+            typingPosition = start
+            pendingDigit = true
+        }
+    }
+
+    /// Types bytes, as the text column does.
+    ///
+    /// - Parameters:
+    ///   - bytes: The encoded character.
+    ///   - name: The edit in the user's words, for the Undo menu.
+    public func type(_ bytes: [UInt8], named name: String) {
+        guard isEditable, !bytes.isEmpty else { return }
+        let start = selection.bounds.lowerBound
+        let replaced = mode == .overwrite ? bytes.count : 0
+        guard start + replaced <= count else { return }
+        pendingDigit = false
+        type(bytes, at: start, replacing: replaced, named: name)
+    }
+
+    private func type(_ bytes: [UInt8], at position: Int, replacing replaced: Int, named name: String) {
+        var next = state
+        let continues = typingPosition == position && selection.isCaret
+        if mode == .insert, !selection.isCaret { next.remove(selection.ranges) }
+        next.replace(position..<position + replaced, with: ByteRope(bytes))
+        next.selection = Selection(caret: position + bytes.count)
+        commit(next, named: name, continuesPrevious: continues)
+        typingPosition = next.selection.caret
+    }
+
+    private func finishTyping() {
+        typingPosition = nil
+        pendingDigit = false
+    }
+
+    private func overwrite(at start: Int, with bytes: ByteRope, named name: String) {
+        let length = min(bytes.count, count - start)
+        guard length > 0 else { return }
+        var next = state
+        next.replace(start..<start + length, with: bytes[0..<length])
+        next.selection = Selection(caret: start + length)
+        commit(next, named: name)
+    }
+
+    // MARK: Bookmarks
+
+    /// Marks the selection, or the byte at the caret, and returns the new bookmark.
+    ///
+    /// - Parameters:
+    ///   - label: What to call it.
+    ///   - tint: Its colour.
+    ///   - name: The edit in the user's words, for the Undo menu.
+    @discardableResult
+    public func addBookmark(label: String, tint: Bookmark.Tint, named name: String) -> Bookmark {
+        let caret = selection.caret
+        let range = selection.isCaret ? caret..<min(caret + 1, count) : selection.bounds
+        let bookmark = Bookmark(range: range, label: label, tint: tint)
+        setBookmarks(bookmarks + [bookmark], named: name)
+        return bookmark
+    }
+
+    /// Replaces the bookmarks, which is how one is renamed or removed.
+    public func setBookmarks(_ bookmarks: [Bookmark], named name: String) {
+        var next = state
+        next.bookmarks = bookmarks
+        commit(next, named: name)
+    }
+
+    // MARK: State
+
+    /// Brings back an earlier state, reporting it as a change so that it can be undone in turn.
+    public func restore(_ earlier: State, named name: String) {
+        finishTyping()
+        commit(earlier, named: name)
+    }
+
+    /// Swaps in equal bytes from a better place, such as the file they were just saved to. Not an edit.
+    ///
+    /// - Precondition: `contents` holds the same bytes as the current contents.
+    public func rebase(onto contents: ByteRope) {
+        precondition(contents.count == count, "Rebasing must not change the bytes")
+        state.contents = contents
+    }
+
+    /// Starts again with new contents, such as a file that changed on disk. Not an edit.
+    public func reset(to contents: ByteRope, bookmarks: [Bookmark]? = nil) {
+        finishTyping()
+        state = State(
+            contents: contents, selection: selection.clamped(to: contents.count),
+            bookmarks: (bookmarks ?? self.bookmarks).filter { $0.range.upperBound <= contents.count })
+    }
+
+    private func commit(_ next: State, named name: String, continuesPrevious: Bool = false) {
+        let before = state
+        state = next
+        onChange?(Change(name: name, before: before, continuesPrevious: continuesPrevious))
+    }
+}
+
+extension HexEditor.State {
+    /// Replaces bytes and moves the bookmarks behind them along.
+    fileprivate mutating func replace(_ range: Range<Int>, with bytes: ByteRope) {
+        contents.replaceSubrange(range, with: bytes)
+        bookmarks = bookmarks.compactMap { $0.adjusted(forReplacing: range, withCount: bytes.count) }
+    }
+
+    /// Removes ranges back to front, so that removing one does not move the next.
+    fileprivate mutating func remove(_ ranges: RangeSet<Int>) {
+        for range in ranges.ranges.reversed() { replace(range, with: []) }
+    }
+}

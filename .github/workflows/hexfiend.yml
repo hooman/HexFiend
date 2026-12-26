@@ -8,11 +8,14 @@ permissions:
   contents: read
 
 jobs:
-  probe:
-    runs-on: macos-26
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: What does this machine have?
-        run: |
-          sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; swift --version
-          xcrun --show-sdk-version; ls $(xcrun --show-sdk-path)/usr/lib/swift | head -5
-          screencapture -x /tmp/a.png && ls -la /tmp/a.png || true
+      - uses: actions/checkout@v4
+      - run: sw_vers; xcodebuild -version; swift --version
+      - run: swift build --build-tests 2>&1 | tail -60
+      - run: swift test --skip-build 2>&1 | grep -v "^◇" | tail -80
