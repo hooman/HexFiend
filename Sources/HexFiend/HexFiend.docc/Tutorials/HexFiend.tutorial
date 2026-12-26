@@ -6,6 +6,8 @@
     @Chapter(name: "A First App") {
         Show bytes, open files, and follow the selection.
 
+        @Image(source: "app", alt: "A window that shows bytes and what they mean.")
+
         @TutorialReference(tutorial: "doc:Building-an-Inspector")
     }
 }

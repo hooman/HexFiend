@@ -12,7 +12,7 @@ public import HexFiendCore
 /// view.style.columns = .fixed(16)
 /// ```
 ///
-/// Undo works once you call ``HexFiendCore/HexEditor/recordUndo(with:)``. For SwiftUI there is ``HexEditorView``.
+/// Undo works once you call `recordUndo(with:)` on the editor. For SwiftUI there is ``HexEditorView``.
 ///
 /// ## How scrolling works
 ///

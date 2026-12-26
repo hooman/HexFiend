@@ -44,7 +44,7 @@ public struct ByteSearch: Sendable {
         matcher = .pattern(try BytePattern(text: text, encoding: encoding, ignoringCase: ignoringCase))
     }
 
-    /// Looks for a regular expression over bytes; see <doc:Searching> for the syntax.
+    /// Looks for a regular expression over bytes; the article “Searching” lists the syntax.
     public init(regex: String, ignoringCase: Bool = false) throws(SearchError) {
         matcher = .regex(try ByteRegex(regex, ignoringCase: ignoringCase))
     }
