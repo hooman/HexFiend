@@ -130,6 +130,8 @@ extension HexEditor {
                 MainActor.assumeIsolated { editor.restore(change.before, named: change.name) }
             }
             undoManager.setActionName(change.name)
+            // A new bookmark is no reason to ask whether to save the file.
+            if !change.affectsBytes { undoManager.setActionIsDiscardable(true) }
         }
     }
 }

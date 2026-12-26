@@ -102,7 +102,7 @@ extension TclInterpreter {
             }
             let flags = conversion.flags.contains("#") ? "#" : ""
             let pattern = "%\(flags).\(conversion.precision ?? 6)\(conversion.kind)"
-            digits = String(format: pattern, abs(number))
+            digits = printf(pattern, abs(number))
             sign = number.sign == .minus ? "-" : positiveSign(conversion)
         case let kind: throw .failure("bad field specifier \"\(kind)\"")
         }
@@ -410,5 +410,22 @@ extension TclInterpreter {
         case ("decode", "base64"): return .bytes(ByteRope(Base64.decode(words[3].string.utf8) ?? []))
         case (_, let format): throw .failure("unknown or ambiguous subcommand \"\(format)\"")
         }
+    }
+}
+
+/// Formats a number as C does, which is what Tcl does.
+///
+/// Not `String(format:)`, which strict memory safety judges differently on macOS and on Linux.
+///
+/// - Parameters:
+///   - pattern: One conversion for a `double`, such as `%.9g`, and nothing else.
+///   - number: What to format.
+func printf(_ pattern: String, _ number: Double) -> String {
+    unsafe withVaList([number]) { arguments in
+        // The largest double has 309 digits before the point; Tcl scripts rarely want as many after it.
+        var buffer = [CChar](repeating: 0, count: 2048)
+        let length = unsafe vsnprintf(&buffer, buffer.count, pattern, arguments)
+        let digits = buffer.prefix(min(max(Int(length), 0), buffer.count - 1))
+        return String(decoding: digits.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 }

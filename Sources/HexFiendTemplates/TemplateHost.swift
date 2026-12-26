@@ -193,11 +193,11 @@ final class TemplateHost {
         // As many digits as it takes to tell any two numbers apart.
         defineField(interpreter, "float", size: 4) { [self] bytes, _ throws(Interruption) in
             let value = Double(Float(bitPattern: UInt32(bytes: bytes, isBigEndian: isBigEndian)))
-            return (.double(value), String(format: "%.9g", value))
+            return (.double(value), printf("%.9g", value))
         }
         defineField(interpreter, "double", size: 8) { [self] bytes, _ throws(Interruption) in
             let value = Double(bitPattern: UInt64(bytes: bytes, isBigEndian: isBigEndian))
-            return (.double(value), String(format: "%.17g", value))
+            return (.double(value), printf("%.17g", value))
         }
         defineField(interpreter, "uuid", size: 16) { [self] bytes, _ throws(Interruption) in
             let digits = HexText.string(Inspection.swappingUUID(bytes, isBigEndian))

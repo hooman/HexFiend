@@ -45,10 +45,14 @@ public final class HexEditor {
         ///
         /// Typing a word is many edits but one thought.
         public let continuesPrevious: Bool
+        /// Whether the bytes may be different now, and not just the bookmarks.
+        public let affectsBytes: Bool
     }
 
     /// The bytes, selection and bookmarks.
     public private(set) var state: State
+    /// Changes with every edit, also when it is undone. Compare it to find out if work on the bytes is out of date.
+    public private(set) var revision = 0
     /// What typing does.
     public var mode: Mode {
         didSet { finishTyping() }
@@ -306,7 +310,7 @@ public final class HexEditor {
     public func setBookmarks(_ bookmarks: [Bookmark], named name: String) {
         var next = state
         next.bookmarks = bookmarks
-        commit(next, named: name)
+        commit(next, named: name, affectsBytes: false)
     }
 
     // MARK: State
@@ -328,15 +332,20 @@ public final class HexEditor {
     /// Starts again with new contents, such as a file that changed on disk. Not an edit.
     public func reset(to contents: ByteRope, bookmarks: [Bookmark]? = nil) {
         finishTyping()
+        revision += 1
         state = State(
             contents: contents, selection: selection.clamped(to: contents.count),
             bookmarks: (bookmarks ?? self.bookmarks).filter { $0.range.upperBound <= contents.count })
     }
 
-    private func commit(_ next: State, named name: String, continuesPrevious: Bool = false) {
+    private func commit(
+        _ next: State, named name: String, continuesPrevious: Bool = false, affectsBytes: Bool = true
+    ) {
         let before = state
         state = next
-        onChange?(Change(name: name, before: before, continuesPrevious: continuesPrevious))
+        revision += 1
+        onChange?(
+            Change(name: name, before: before, continuesPrevious: continuesPrevious, affectsBytes: affectsBytes))
     }
 }
 
