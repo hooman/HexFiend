@@ -8,18 +8,25 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     # A pipe fails if any part of it does. Without this, `swift build | tail` always succeeds.
     shell: bash -euo pipefail {0}
 
 jobs:
+  linux:
+    name: Engine on Linux
+    runs-on: ubuntu-latest
+    container: swift:6.3
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the style
+        run: swift format lint --strict --recursive Sources Tests App Package.swift
+      - name: Test
+        run: swift test -Xswiftc -warnings-as-errors 2>&1 | grep -vE '^(◇|✔ Test |\[[0-9]+/)' | tail -200
+
   package:
-    name: Package on macOS
+    name: Libraries on macOS
     # The two kinds of Mac wait in different queues.
     strategy:
       fail-fast: false
@@ -46,19 +53,29 @@ jobs:
       - name: Build
         run: |
           xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release \
-            -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES -destination "generic/platform=macOS" build 2>&1 \
-            | tee build.log | grep -E "error:|warning:|BUILD|note: Using" | sort -u
+            -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES \
+            -destination "generic/platform=macOS" build 2>&1 \
+            | tee build.log | grep -E "error:|warning:|BUILD" | sort -u
       - name: Check
         run: |
           app="build/Build/Products/Release/Hex Fiend.app"
           codesign --verify --deep --strict "$app"
           lipo -archs "$app/Contents/MacOS/Hex Fiend"
-          "$app/Contents/MacOS/hexf" template list | tail -3
+          "$app/Contents/MacOS/hexf" template list | wc -l
+          "$app/Contents/MacOS/hexf" template auto docs/images/icon.png | head -5
           du -sh "$app"
           mkdir -p dist
           ditto -c -k --keepParent "$app" "dist/Hex Fiend.zip"
+      - name: Take pictures
+        run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures
       - uses: actions/upload-artifact@v4
-        if: matrix.os == 'macos-26-intel'
         with:
-          name: Hex Fiend
+          name: Hex Fiend (${{ matrix.os }})
           path: dist/Hex Fiend.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Pictures (${{ matrix.os }})
+          path: |
+            pictures
+            ~/Library/Logs/DiagnosticReports/*.ips
