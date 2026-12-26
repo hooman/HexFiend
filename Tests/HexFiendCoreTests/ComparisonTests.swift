@@ -3,7 +3,8 @@ import Testing
 
 struct ComparisonTests {
     /// Checks what every comparison promises: outside the differences, the two sides are equal.
-    private func check(_ left: [UInt8], _ right: [UInt8], _ alignment: ByteComparison.Alignment = .shifting) async throws
+    private func check(_ left: [UInt8], _ right: [UInt8], _ alignment: ByteComparison.Alignment = .shifting)
+        async throws
         -> [ByteComparison.Difference]
     {
         let comparison = try await ByteComparison(of: ByteRope(left), and: ByteRope(right), alignment: alignment)
@@ -28,8 +29,9 @@ struct ComparisonTests {
     }
 
     @Test func `fixed alignment compares the same offsets`() async throws {
-        #expect(try await check([1, 2, 3, 4], [1, 0, 3], .fixed)
-            == [.init(left: 1..<2, right: 1..<2), .init(left: 3..<4, right: 3..<3)])
+        #expect(
+            try await check([1, 2, 3, 4], [1, 0, 3], .fixed)
+                == [.init(left: 1..<2, right: 1..<2), .init(left: 3..<4, right: 3..<3)])
     }
 
     @Test func `edits scattered over a large file are found where they are`() async throws {
@@ -53,7 +55,8 @@ struct ComparisonTests {
         for _ in 0..<Int.random(in: 0...30, using: &generator) {
             let start = Int.random(in: 0...right.count, using: &generator)
             let end = min(right.count, start + Int.random(in: 0...50, using: &generator))
-            right.replaceSubrange(start..<end, with: generator.bytes(Int.random(in: 0...50, using: &generator), below: 4))
+            right.replaceSubrange(
+                start..<end, with: generator.bytes(Int.random(in: 0...50, using: &generator), below: 4))
         }
         _ = try await check(left, right)
         _ = try await check(left, right, .fixed)

@@ -37,6 +37,15 @@ public struct ByteRope: Sendable {
         self.init(FillSource(byte: byte, count: count))
     }
 
+    /// Creates a rope that repeats some bytes until there are `count`, in very little space.
+    public init(repeating pattern: [UInt8], count: Int) {
+        self.init(pattern)
+        guard !pattern.isEmpty else { return }
+        // Appending a rope to itself doubles it, and both halves are the same tree.
+        while self.count < count { append(self) }
+        self = self[0..<count]
+    }
+
     /// Opens a file and creates a rope over it, without reading its contents.
     public init(contentsOf path: String) throws(ByteError) {
         self.init(try FileSource(path: path))

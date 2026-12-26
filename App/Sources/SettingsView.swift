@@ -76,7 +76,8 @@ private struct AppearanceSettings: View {
     }
 
     private static let sample = HexEditor(
-        ByteRope([0x89] + Array("PNG\r\n\u{1A}\n".utf8) + [0, 0, 0, 13] + Array("IHDR".utf8) + Array(0...255)), mode: .readOnly)
+        ByteRope([0x89] + Array("PNG\r\n\u{1A}\n".utf8) + [0, 0, 0, 13] + Array("IHDR".utf8) + Array(0...255)),
+        mode: .readOnly)
 }
 
 extension ByteColors {

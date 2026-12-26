@@ -28,7 +28,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
 
     /// The first time, the keyboard belongs to the bytes.
     private func focusIfNew() {
-        guard let window, let session = (document as? Document)?.session, window.firstResponder === window else { return }
+        guard let window, let session = (document as? Document)?.session, window.firstResponder === window else {
+            return
+        }
         session.focusBytes()
     }
 

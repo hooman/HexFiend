@@ -233,7 +233,9 @@ import Testing
             }
             let result = await template.run(on: ByteRope(bytes), fileName: "test", library: Self.library)
             let message = result.problem?.message ?? ""
-            let signs = ["invalid command name", "subcommand", "syntax error", "bareword", "wrong # args", "bad option"]
+            let signs = [
+                "invalid command name", "subcommand", "syntax error", "bareword", "wrong # args", "bad option",
+            ]
             #expect(!signs.contains { message.contains($0) }, "\(result.problem?.trace ?? "")")
         }
     }

@@ -171,7 +171,8 @@ extension TclExpression {
 
         private mutating func number() throws(Interruption) -> TclExpression {
             var end = index
-            let isPrefixed = text[index] == UInt8(ascii: "0") && index + 1 < text.count
+            let isPrefixed =
+                text[index] == UInt8(ascii: "0") && index + 1 < text.count
                 && "xXbBoO".utf8.contains(text[index + 1])
             while end < text.count {
                 let byte = text[end]
@@ -273,7 +274,8 @@ extension TclExpression {
 
         private mutating func skipSpace() {
             while index < text.count {
-                let isContinuation = text[index] == UInt8(ascii: "\\") && index + 1 < text.count && text[index + 1] == 0x0A
+                let isContinuation =
+                    text[index] == UInt8(ascii: "\\") && index + 1 < text.count && text[index + 1] == 0x0A
                 guard text[index] == 0x20 || (0x09...0x0D).contains(text[index]) || isContinuation else { return }
                 index += isContinuation ? 2 : 1
             }
@@ -485,7 +487,9 @@ extension TclExpression {
             return .integer(name == "int" || name == "wide" ? Int128(Int64(truncatingIfNeeded: whole)) : whole)
         case "min", "max":
             try requireCount(1...Int.max)
-            return numbers.dropFirst().reduce(numbers[0]) { compare(name == "min" ? .less : .greater, $1, $0) ? $1 : $0 }
+            return numbers.dropFirst().reduce(numbers[0]) {
+                compare(name == "min" ? .less : .greater, $1, $0) ? $1 : $0
+            }
         case "pow", "atan2", "fmod", "hypot":
             try requireCount(2...2)
             let (a, b) = (numbers[0].doubleValue, numbers[1].doubleValue)

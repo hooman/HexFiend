@@ -42,7 +42,11 @@ struct FindBar: View {
                         .textFieldStyle(.roundedBorder)
                         .font(.body.monospaced())
                     HStack(spacing: 8) {
-                        Button("Replace") { if find.replaceCurrent() { step(.forward) } else { step(.forward) } }
+                        Button("Replace") {
+                            // The first time, this only goes to a match, so that you see what will change.
+                            _ = find.replaceCurrent()
+                            step(.forward)
+                        }
                         Button("All") { Task { await find.replaceAll() } }
                     }
                     .disabled(find.pattern.isEmpty || !session.editor.isEditable)
@@ -101,7 +105,11 @@ struct FindBar: View {
     }
 
     private var isScoped: Binding<Bool> {
-        Binding { find.scope != nil } set: { find.scope = $0 ? session.editor.selection.bounds : nil }
+        Binding {
+            find.scope != nil
+        } set: {
+            find.scope = $0 ? session.editor.selection.bounds : nil
+        }
     }
 
     private var message: String {
@@ -127,5 +135,12 @@ extension Session {
             editor.select(match)
             view?.reveal(match, isEmphasized: true)
         }
+    }
+
+    /// Goes to one of the matches found so far.
+    func goToMatch(_ which: KeyPath<[Range<Int>], Range<Int>?>) {
+        guard let match = find.matches[keyPath: which] else { return NSSound.beep() }
+        editor.select(match)
+        view?.reveal(match, isEmphasized: true)
     }
 }

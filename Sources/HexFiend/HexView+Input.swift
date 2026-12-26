@@ -61,7 +61,9 @@ extension HexView {
             let gap = layout.gap(at: place, in: area)
             return gap..<gap
         }
-        let byte = area == .offsets ? layout.gap(at: CGPoint(x: 0, y: place.y), in: .offsets) : layout.byte(at: place, in: area)
+        let byte =
+            area == .offsets
+            ? layout.gap(at: CGPoint(x: 0, y: place.y), in: .offsets) : layout.byte(at: place, in: area)
         let lineStart = byte / layout.columns * layout.columns
         let start = lineStart + (byte - lineStart) / unit * unit
         return start..<min(start + unit, lineStart + layout.columns, editor.count)
@@ -255,7 +257,9 @@ extension HexView: @MainActor NSTextInputClient {
 
     public func selectedRange() -> NSRange { NSRange(editor.selection.bounds) }
     public func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
-    public func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?) -> NSAttributedString? { nil }
+    public func attributedSubstring(forProposedRange range: NSRange, actualRange: NSRangePointer?)
+        -> NSAttributedString?
+    { nil }
     public func characterIndex(for point: NSPoint) -> Int { NSNotFound }
 
     /// Where an input method should show its candidates: at the caret.

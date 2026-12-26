@@ -1,21 +1,69 @@
-<img align="right" src="docs/screenshot.png?raw=true">
+<p align="center"><img src="docs/images/icon.png" width="128" alt=""></p>
+<h1 align="center">Hex Fiend</h1>
+<p align="center">A fast and clever hex editor for macOS, and a hex view for your own app.</p>
 
-# Hex Fiend
+<p align="center">
+<a href="https://github.com/hooman/HexFiend/actions/workflows/ci.yml"><img src="https://github.com/hooman/HexFiend/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
 
-A fast and clever open source hex editor for macOS.
+![Hex Fiend showing a picture, with its header explained in the inspector](docs/images/app.png)
 
-Download the latest version from the [releases](https://github.com/ridiculousfish/HexFiend/releases) page.
+- **Any size.** A terabyte opens like a kilobyte. Insert, delete and paste anywhere, at once.
+- **Safe.** Nothing touches the file until you save. Undo goes back to the beginning, even after saving.
+- **Explains files.** More than fifty templates name the parts of images, archives, programs and file systems.
+- **Finds everything.** Text in any encoding, bytes with gaps, regular expressions. All matches light up as you type.
+- **Compares.** Two files side by side, lined up again after every insertion.
+- **At home on the Mac.** Tabs, dark mode, VoiceOver, Shortcuts, Quick Look, and a command line tool.
 
-![CI](https://github.com/ridiculousfish/HexFiend/workflows/CI/badge.svg)
+This is a complete rewrite in Swift of the [original Hex Fiend](https://github.com/HexFiend/HexFiend) by ridiculous_fish
+and its contributors, whose ideas it keeps.
 
-## Features
+## Get the app
 
-- **Insert, delete, rearrange.**  Hex Fiend does not limit you to in-place changes like some hex editors.
-- **Work with huge files.**  Hex Fiend can handle as big a file as you’re able to create.  It’s been tested on files as large as 118 GB.
-- **Small footprint.**  Hex Fiend does not keep your files in memory.  You won’t dread launching or working with Hex Fiend even on low-RAM machines.
-- **Fast.**  Open a huge file, scroll around, copy and paste, all instantly.  Find what you’re looking for with fast searching.
-- **Binary diff.**  Hex Fiend can show the differences between files, taking into account insertions or deletions. Simply open two files in Hex Fiend and then use the File > Compare menus.
-- **Smart saving.**  Hex Fiend knows not to waste time overwriting the parts of your files that haven’t changed, and never needs temporary disk space.
-- **Data inspector.**  Interpret data as integer or floating point, signed or unsigned, big or little endian.
-- **Binary templates.**  Visualize the structure of a file through scripting. See [documentation](https://github.com/ridiculousfish/HexFiend/tree/master/templates).
-- **Embeddable!**  It’s really easy to incorporate Hex Fiend’s hex or data views into your app using the Hex Fiend framework.  Its permissive BSD-style license won’t burden you. See the [API reference](http://ridiculousfish.com/hexfiend/docs/) for details. Check out the [projects using Hex Fiend](https://github.com/HexFiend/HexFiend/blob/master/docs/ProjectsUsingHexFiend.md).
+You need macOS 26 or later. For older systems, use the
+[original](https://github.com/HexFiend/HexFiend/releases).
+
+Download **Hex Fiend.zip** from the [releases](https://github.com/hooman/HexFiend/releases), or from the artifacts of the
+latest [successful build](https://github.com/hooman/HexFiend/actions/workflows/ci.yml). The app is not notarized by Apple.
+The first time, macOS refuses to open it: go to *System Settings → Privacy & Security* and choose *Open Anyway*.
+
+To build it yourself, open `App/HexFiend.xcodeproj` in Xcode 26 and press ⌘R.
+
+The [manual](https://hooman.github.io/HexFiend/manual/documentation/manual) explains everything in a few short pages.
+
+## Use the view
+
+```swift
+import HexFiend
+import SwiftUI
+
+struct ContentView: View {
+    @State private var editor = HexEditor(ByteRope("Hello, bytes!".utf8))
+
+    var body: some View {
+        HexEditorView(editor)
+            .hexStyle { $0.columns = .fixed(16) }
+    }
+}
+```
+
+There are three libraries without any dependencies. Take what you need:
+
+| Library | For |
+|---|---|
+| [HexFiend](https://hooman.github.io/HexFiend/hexfiend/documentation/hexfiend) | A view for SwiftUI and AppKit, with editing, undo and accessibility |
+| [HexFiendCore](https://hooman.github.io/HexFiend/hexfiendcore/documentation/hexfiendcore) | Huge files, search, comparison. Also for Linux |
+| [HexFiendTemplates](https://hooman.github.io/HexFiend/hexfiendtemplates/documentation/hexfiendtemplates) | Explaining binary formats. Also for Linux |
+
+There is a [tutorial](https://hooman.github.io/HexFiend/hexfiend/tutorials/hexfiend) and a list of
+[projects that use Hex Fiend](docs/ProjectsUsingHexFiend.md), most of them the original framework.
+
+## Look inside
+
+The source is meant to be read. Begin with the illustrated tour in [ARCHITECTURE.md](ARCHITECTURE.md), then see
+[why it is the way it is](docs/decisions/README.md) and [what became of every open request](docs/Triage.md). If you want
+to change something, [CONTRIBUTING.md](CONTRIBUTING.md) says how.
+
+## License
+
+[BSD, two clauses](License.txt), like the original.

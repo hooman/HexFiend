@@ -24,13 +24,16 @@ final class Document: NSDocument {
         session.editor.recordUndo(with: undoManager)
     }
 
-    override class var autosavesInPlace: Bool { false }  // a hex editor should not change files behind your back
-    override class var readableTypes: [String] { [UTType.data.identifier] }
-    override class var writableTypes: [String] { [UTType.data.identifier] }
-    override class func isNativeType(_ type: String) -> Bool { true }
-    override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { false }
+    // A hex editor should not change files behind your back.
+    nonisolated override class var autosavesInPlace: Bool { false }
+    nonisolated override class var readableTypes: [String] { [UTType.data.identifier] }
+    nonisolated override class var writableTypes: [String] { [UTType.data.identifier] }
+    nonisolated override class func isNativeType(_ type: String) -> Bool { true }
+    nonisolated override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { false }
 
-    override func fileNameExtension(forType typeName: String, saveOperation: NSDocument.SaveOperationType) -> String? {
+    nonisolated override func fileNameExtension(
+        forType typeName: String, saveOperation: NSDocument.SaveOperationType
+    ) -> String? {
         fileURL?.pathExtension
     }
 
@@ -63,7 +66,8 @@ final class Document: NSDocument {
         session.editor.reset(to: contents, bookmarks: bookmarks)
         undoManager?.removeAllActions()
         guard isFirst else { return }
-        session.editor.mode = FileManager.default.isWritableFile(atPath: url.path) ? Settings.shared.openingMode : .readOnly
+        session.editor.mode =
+            FileManager.default.isWritableFile(atPath: url.path) ? Settings.shared.openingMode : .readOnly
         if Settings.shared.guessesEncoding, let start = try? contents.read(0..<min(contents.count, 4096)) {
             session.encodingID = TextEncoding.guess(for: start)?.id
         }
@@ -132,7 +136,8 @@ final class Document: NSDocument {
         alert.alertStyle = .critical
         alert.messageText = String(localized: "Do you want to write your changes to “\(disk.name)”?")
         alert.informativeText = String(
-            localized: "They go straight to the disk and cannot be undone. A mistake can make everything on it unreadable.")
+            localized:
+                "They go straight to the disk and cannot be undone. A mistake can make everything on it unreadable.")
         alert.addButton(withTitle: String(localized: "Cancel"))
         alert.addButton(withTitle: String(localized: "Write to Disk")).hasDestructiveAction = true
         guard alert.runModal() == .alertSecondButtonReturn else { return }
@@ -170,7 +175,8 @@ final class Document: NSDocument {
                 source.identity != identity
             else { return }
             load(source, from: url)
-            fileModificationDate = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            fileModificationDate = try? url.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate
         }
     }
 
@@ -227,7 +233,8 @@ enum BookmarkStore {
             try? FileManager.default.removeItem(at: place)
             return
         }
-        try? FileManager.default.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: place.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(bookmarks).write(to: place)
     }
 }

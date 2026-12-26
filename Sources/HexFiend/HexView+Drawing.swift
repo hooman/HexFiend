@@ -335,6 +335,7 @@ struct GlyphCache {
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font, NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true,
         ]
-        return .line(CTLineCreateWithAttributedString(NSAttributedString(string: String(character), attributes: attributes)))
+        return .line(
+            CTLineCreateWithAttributedString(NSAttributedString(string: String(character), attributes: attributes)))
     }
 }

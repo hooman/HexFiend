@@ -175,13 +175,13 @@ public final class HexEditor {
         commit(next, named: name)
     }
 
-    /// Fills every selected byte with one value.
-    public func fillSelection(with byte: UInt8, named name: String) {
-        guard isEditable, !selection.isCaret else { return }
+    /// Fills the selection with some bytes, over and over again.
+    public func fillSelection(with pattern: [UInt8], named name: String) {
+        guard isEditable, !selection.isCaret, !pattern.isEmpty else { return }
         finishTyping()
         var next = state
         for range in selection.ranges.ranges {
-            next.replace(range, with: ByteRope(repeating: byte, count: range.count))
+            next.replace(range, with: ByteRope(repeating: pattern, count: range.count))
         }
         commit(next, named: name)
     }
@@ -295,13 +295,14 @@ public final class HexEditor {
     ///
     /// - Parameters:
     ///   - label: What to call it.
-    ///   - tint: Its colour.
+    ///   - tint: Its colour, or `nil` for the one whose turn it is.
     ///   - name: The edit in the user's words, for the Undo menu.
     @discardableResult
-    public func addBookmark(label: String, tint: Bookmark.Tint, named name: String) -> Bookmark {
+    public func addBookmark(label: String = "", tint: Bookmark.Tint? = nil, named name: String) -> Bookmark {
+        let tints = Bookmark.Tint.allCases
         let caret = selection.caret
         let range = selection.isCaret ? caret..<min(caret + 1, count) : selection.bounds
-        let bookmark = Bookmark(range: range, label: label, tint: tint)
+        let bookmark = Bookmark(range: range, label: label, tint: tint ?? tints[bookmarks.count % tints.count])
         setBookmarks(bookmarks + [bookmark], named: name)
         return bookmark
     }

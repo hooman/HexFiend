@@ -18,11 +18,15 @@ struct DiskPicker: View {
                         Text(disk.id).font(.caption.monospaced()).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(disk.size, format: .byteCount(style: .file)).foregroundStyle(.secondary).monospacedDigit()
+                    Text(Int64(disk.size), format: .byteCount(style: .file)).foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
                 .padding(.leading, disk.isWhole ? 0 : 18)
             }
-            .contextMenu(forSelectionType: Disk.ID.self) { _ in } primaryAction: { _ in open() }
+            .contextMenu(forSelectionType: Disk.ID.self) { _ in
+            } primaryAction: { _ in
+                open()
+            }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
             HStack {
                 Toggle("Allow changes", isOn: $canWrite)

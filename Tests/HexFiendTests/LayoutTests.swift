@@ -7,13 +7,17 @@ import Testing
 @Suite struct LayoutTests {
     private let metrics = HexLayout.Metrics(characterWidth: 7, lineHeight: 16, baseline: 12)
 
-    private func layout(count: Int = 1000, width: CGFloat = 700, _ change: (inout HexStyle) -> Void = { _ in }) -> HexLayout {
+    private func layout(count: Int = 1000, width: CGFloat = 700, _ change: (inout HexStyle) -> Void = { _ in })
+        -> HexLayout
+    {
         var style = HexStyle()
         change(&style)
         return HexLayout(style: style, metrics: metrics, count: count, availableWidth: width)
     }
 
-    @Test(arguments: Array(stride(from: 60.0, to: 3000, by: 37))) func `fills the width without going over it`(width: Double) {
+    @Test(arguments: Array(stride(from: 60.0, to: 3000, by: 37))) func `fills the width without going over it`(
+        width: Double
+    ) {
         let fitted = layout(width: width)
         let wider = layout { $0.columns = .fixed(fitted.columns + 8) }
         #expect(fitted.width <= width || fitted.columns == 4)

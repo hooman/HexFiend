@@ -26,6 +26,8 @@ final class Session {
 
     /// The encoding of this window if it is not the one in the settings.
     var encodingID: String?
+    /// The number that offsets begin with, for a part of something larger such as a memory dump.
+    var firstOffset = 0
     /// The name of the file, for templates.
     @ObservationIgnored var fileName = ""
     /// The hex view, once there is a window.
@@ -41,6 +43,7 @@ final class Session {
     var style: HexStyle {
         var style = Settings.shared.style
         if let encodingID { style.encodingID = encodingID }
+        style.firstOffset = firstOffset
         return style
     }
 
@@ -59,11 +62,17 @@ final class Session {
     // MARK: Going places
 
     /// Reads an offset as people write it: `300`, `0x1F`, `end-512`, or `+16` from the caret.
-    func offset(_ text: String) -> Int? {
-        let isHexadecimal = style.offsetFormat == .hexadecimal
+    ///
+    /// - Parameters:
+    ///   - text: What they wrote.
+    ///   - isShown: Whether they had the offsets on screen in mind. Plain numbers are then like those, hexadecimal or
+    ///     not. Links and scripts always mean decimal numbers, whatever the settings are.
+    func offset(_ text: String, asShown isShown: Bool = false) -> Int? {
+        let first = isShown ? firstOffset : 0
         let result = OffsetExpression.evaluate(
-            text, here: editor.selection.caret, end: editor.count, defaultsToHex: isHexadecimal)
-        return result.flatMap { (0...editor.count).contains($0) ? $0 : nil }
+            text, here: editor.selection.caret + first, end: editor.count + first,
+            defaultsToHex: isShown && style.offsetFormat == .hexadecimal)
+        return result.flatMap { (0...editor.count).contains($0 - first) ? $0 - first : nil }
     }
 
     /// Selects some bytes and shows them.

@@ -1,0 +1,11 @@
+@Tutorials(name: "HexFiend") {
+    @Intro(title: "Build a File Inspector") {
+        Make a small app that opens any file, shows its bytes and says what they mean. It takes about ten minutes and
+        fifty lines.
+    }
+    @Chapter(name: "A First App") {
+        Show bytes, open files, and follow the selection.
+
+        @TutorialReference(tutorial: "doc:Building-an-Inspector")
+    }
+}

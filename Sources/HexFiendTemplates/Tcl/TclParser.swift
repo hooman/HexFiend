@@ -195,11 +195,13 @@ struct TclParser {
                 index += 1
                 flush()
                 parts.append(.command(try script(endingAt: UInt8(ascii: "]"))))
-            case UInt8(ascii: "\\") where index + 1 < text.count && text[index + 1] == UInt8(ascii: "\n") && isEnd(0x20):
+            case UInt8(ascii: "\\")
+            where index + 1 < text.count && text[index + 1] == UInt8(ascii: "\n") && isEnd(0x20):
                 return Self.finished(parts, pending)  // in a bare word, a continued line ends the word
             default:
-                if next == UInt8(ascii: "\n") || next == UInt8(ascii: "\\") && index + 1 < text.count
-                    && text[index + 1] == UInt8(ascii: "\n")
+                if next == UInt8(ascii: "\n")
+                    || next == UInt8(ascii: "\\") && index + 1 < text.count
+                        && text[index + 1] == UInt8(ascii: "\n")
                 {
                     line += 1
                 }

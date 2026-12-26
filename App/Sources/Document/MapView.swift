@@ -13,7 +13,11 @@ struct MapView: View {
         Canvas { context, size in
             draw(in: &context, size)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = max(1, $0) }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            height = max(1, $0)
+        }
         .contentShape(.rect)
         .gesture(DragGesture(minimumDistance: 0).onChanged { scroll(to: $0.location.y) })
         .task(id: Request(revision: session.editor.revision, rows: Int(height / 2), count: session.editor.count)) {
@@ -22,7 +26,9 @@ struct MapView: View {
             guard !Task.isCancelled, height > 1 else { return }
             overview = try? await ByteOverview(of: session.editor.contents, blockCount: Int(height / 2))
         }
-        .help("A map of the file. Green is text, orange looks random or compressed, blue is other data, empty is zeros.")
+        .help(
+            "A map of the file. Green is text, orange looks random or compressed, blue is other data, empty is zeros."
+        )
         .accessibilityHidden(true)
     }
 
@@ -43,7 +49,8 @@ struct MapView: View {
         }
         for bookmark in session.editor.bookmarks {
             let y = size.height * CGFloat(bookmark.range.lowerBound) / CGFloat(count)
-            context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 2)), with: .color(Color(bookmark.tint.color)))
+            context.fill(
+                Path(CGRect(x: 0, y: y, width: size.width, height: 2)), with: .color(Color(bookmark.tint.color)))
         }
         // Where you are. Read from the scroll position when the selection moves or the view is drawn again.
         let caret = size.height * CGFloat(session.editor.selection.caret) / CGFloat(count)

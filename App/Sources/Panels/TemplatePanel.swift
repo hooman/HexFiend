@@ -67,7 +67,13 @@ struct TemplatePanel: View {
 
     private func choices(_ templates: [Template]) -> some View {
         ForEach(templates) { choice in
-            Toggle(choice.name, isOn: Binding { template.id == choice.id } set: { _ in template.choose(choice.id) })
+            Toggle(
+                choice.name,
+                isOn: Binding {
+                    template.id == choice.id
+                } set: { _ in
+                    template.choose(choice.id)
+                })
         }
     }
 
@@ -76,9 +82,11 @@ struct TemplatePanel: View {
     }
 
     private var groups: [(name: String, templates: [Template])] {
-        Dictionary(grouping: store.library.templates) { $0.id.split(separator: "/").dropLast().joined(separator: " – ") }
-            .map { (name: $0.key, templates: $0.value) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        Dictionary(grouping: store.library.templates) {
+            $0.id.split(separator: "/").dropLast().joined(separator: " – ")
+        }
+        .map { (name: $0.key, templates: $0.value) }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     private func reload() async {
@@ -102,7 +110,6 @@ struct TemplatePanel: View {
                 .environment(\.defaultMinListRowHeight, 20)
                 .focused($isListFocused)
                 .contextMenu(forSelectionType: TemplateNode.ID.self) { _ in
-                    Button("Go to Bytes") { goToSelected() }
                     Button("Select Bytes") { goToSelected() }
                     Divider()
                     Button("Copy Value") { copy(template.selected?.value ?? "") }
@@ -110,6 +117,10 @@ struct TemplatePanel: View {
                     Button("Add Bookmark") { bookmarkSelected() }
                 } primaryAction: { _ in
                     goToSelected()
+                }
+                .onKeyPress(.space) {
+                    goToSelected()
+                    return .handled
                 }
                 .onCopyCommand { [NSItemProvider(object: (template.selected?.value ?? "") as NSString)] }
                 .onChange(of: template.selection) {
@@ -158,7 +169,8 @@ struct TemplatePanel: View {
 
     /// Selects the smallest field around the caret.
     private func followCaret() {
-        guard !isListFocused, let path = template.result?.root.path(to: session.editor.selection.caret), let last = path.last
+        guard !isListFocused, let path = template.result?.root.path(to: session.editor.selection.caret),
+            let last = path.last
         else { return }
         expanded.formUnion(path.dropLast().map(\.id))
         template.selection = last.id
@@ -204,7 +216,9 @@ private struct TreeRows: View {
     }
 
     private func isExpanded(_ node: TemplateNode) -> Binding<Bool> {
-        Binding { expanded.contains(node.id) } set: { isOpen in
+        Binding {
+            expanded.contains(node.id)
+        } set: { isOpen in
             if isOpen { expanded.insert(node.id) } else { expanded.remove(node.id) }
         }
     }
@@ -218,7 +232,8 @@ private struct NodeRow: View {
             Text(node.label).fontWeight(node.isSection ? .medium : .regular).lineLimit(1)
             Spacer(minLength: 8)
             if !node.value.isEmpty {
-                Text(node.value).font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(node.value).font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(
+                    .middle)
             }
         }
         .help(help)

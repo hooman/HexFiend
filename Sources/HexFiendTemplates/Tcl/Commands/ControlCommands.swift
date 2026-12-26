@@ -195,7 +195,9 @@ extension TclInterpreter {
             if option == "--" { break }
             if option == "-nocase" { ignoresCase = true } else { style = option }
         }
-        guard index + 1 < words.count else { throw .usage("switch ?-option ...? string ?pattern body ...? ?default body?") }
+        guard index + 1 < words.count else {
+            throw .usage("switch ?-option ...? string ?pattern body ...? ?default body?")
+        }
         let subject = words[index].string
         let cases = index + 2 == words.count ? try list(words[index + 1]) : Array(words[(index + 1)...])
         guard cases.count.isMultiple(of: 2) else { throw .failure("extra switch pattern with no body") }
@@ -235,7 +237,9 @@ extension TclInterpreter {
             let value = words[index + 1]
             switch words[index].string {
             case "-code":
-                guard let known = Self.codes[value.string] ?? value.integer.flatMap({ Interruption.Code(rawValue: Int($0)) })
+                guard
+                    let known = Self.codes[value.string]
+                        ?? value.integer.flatMap({ Interruption.Code(rawValue: Int($0)) })
                 else { throw .failure("bad completion code \"\(value.string)\"") }
                 code = known
             case "-level": level = try integer(value)

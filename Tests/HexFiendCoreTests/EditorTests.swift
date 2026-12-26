@@ -43,7 +43,7 @@ struct EditorTests {
         editor.type([65], named: "Typing")
         editor.type(hexDigit: 1, named: "Typing")
         editor.delete(named: "Delete")
-        editor.fillSelection(with: 0, named: "Fill")
+        editor.fillSelection(with: [0], named: "Fill")
         editor.replaceSelection(with: [], named: "Cut")
         editor.replaceContents(with: [], named: "Replace All")
         #expect(try text(editor) == "abc")
@@ -111,5 +111,14 @@ struct EditorTests {
         #expect(replace(5..<8, 0) == [4..<5])
         #expect(replace(4..<6, 2) == [4..<6])
         #expect(replace(3..<7, 0) == [])
+    }
+
+    @Test func `fills with several bytes over and over`() throws {
+        let editor = HexEditor(ByteRope(repeating: 0, count: 1 << 40))
+        editor.select(1..<(1 << 39))
+        editor.fillSelection(with: [1, 2, 3], named: "Fill")
+        #expect(editor.count == 1 << 40)
+        #expect(try editor.contents.read(0..<6) == [0, 1, 2, 3, 1, 2])
+        #expect(try editor.contents.read((1 << 39) - 1..<(1 << 39) + 1) == [UInt8(((1 << 39) - 2) % 3 + 1), 0])
     }
 }

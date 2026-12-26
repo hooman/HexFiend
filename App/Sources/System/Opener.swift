@@ -85,7 +85,9 @@ extension ByteError {
 
 /// Opens files from the Services menu of other apps.
 final class ServicesProvider: NSObject {
-    @objc func openFiles(_ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+    @objc func openFiles(
+        _ pasteboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>
+    ) {
         let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
         for case let url as URL in urls ?? [] { Opener.open(url) }
     }

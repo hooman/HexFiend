@@ -140,7 +140,9 @@ public final class HexView: NSView {
 
     /// Where everything is right now.
     var hexLayout: HexLayout {
-        let scroller = NSScroller.preferredScrollerStyle == .legacy && isScrollable ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+        let scroller =
+            NSScroller.preferredScrollerStyle == .legacy && isScrollable
+            ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
         return HexLayout(style: style, metrics: metrics, count: editor.count, availableWidth: bounds.width - scroller)
     }
 

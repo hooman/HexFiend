@@ -95,7 +95,8 @@ extension TclInterpreter {
         case "match":
             try require(2...3, "?-nocase? pattern string")
             return TclValue(
-                Self.glob(words[words.count - 2].string, matches: words[words.count - 1].string,
+                Self.glob(
+                    words[words.count - 2].string, matches: words[words.count - 1].string,
                     ignoringCase: words.count > 2))
         case "first", "last":
             try require(2...3, "needleString haystackString ?index?")
@@ -266,7 +267,8 @@ extension TclInterpreter {
     private static func whole(_ text: String) -> NSRange { NSRange(text.startIndex..., in: text) }
 
     /// Tcl's own regular expressions are close enough to these for everything a template is likely to say.
-    private static func regex(_ pattern: String, ignoringCase: Bool = false) throws(Interruption) -> NSRegularExpression {
+    private static func regex(_ pattern: String, ignoringCase: Bool = false) throws(Interruption) -> NSRegularExpression
+    {
         do {
             return try NSRegularExpression(pattern: pattern, options: ignoringCase ? .caseInsensitive : [])
         } catch {
@@ -297,7 +299,8 @@ extension TclInterpreter {
         let arguments = Array(rest)
         let text = arguments[1].string
         let regex = try Self.regex(arguments[0].string, ignoringCase: options.contains("-nocase"))
-        let found = options.contains("-all")
+        let found =
+            options.contains("-all")
             ? regex.matches(in: text, range: Self.whole(text))
             : regex.firstMatch(in: text, range: Self.whole(text)).map { [$0] } ?? []
         func group(_ match: NSTextCheckingResult, _ index: Int) -> TclValue {

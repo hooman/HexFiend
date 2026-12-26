@@ -2,19 +2,20 @@ import HexFiendCore
 import Testing
 
 struct InspectionTests {
-    @Test(arguments: [
-        (Inspection.int8, [0xFF], "-1", false), (.uint8, [0xFF], "255", false),
-        (.int16, [0xFE, 0xFF], "-2", false), (.uint16, [0x01, 0x02], "258", true),
-        (.int24, [0xFF, 0xFF, 0xFE], "-2", true), (.uint24, [1, 0, 0], "1", false),
-        (.uint32, [0x78, 0x56, 0x34, 0x12], "305419896", false),
-        (.int64, [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF], "-1", false),
-        (.uint128, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], "256", true),
-        (.float32, [0, 0, 0x80, 0x3F], "1.0", false), (.float64, [0xC0, 0, 0, 0, 0, 0, 0, 0], "-2.0", true),
-        (.uleb128, [0xE5, 0x8E, 0x26], "624485", false), (.sleb128, [0xC0, 0xBB, 0x78], "-123456", false),
-        (.binary, [0x05], "00000101", false),
-        (.uuid, Array(0...15), "00010203-0405-0607-0809-0A0B0C0D0E0F", true),
-        (.uuid, Array(0...15), "03020100-0504-0706-0809-0A0B0C0D0E0F", false),
-    ] as [(Inspection, [UInt8], String, Bool)])
+    @Test(
+        arguments: [
+            (Inspection.int8, [0xFF], "-1", false), (.uint8, [0xFF], "255", false),
+            (.int16, [0xFE, 0xFF], "-2", false), (.uint16, [0x01, 0x02], "258", true),
+            (.int24, [0xFF, 0xFF, 0xFE], "-2", true), (.uint24, [1, 0, 0], "1", false),
+            (.uint32, [0x78, 0x56, 0x34, 0x12], "305419896", false),
+            (.int64, [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF], "-1", false),
+            (.uint128, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], "256", true),
+            (.float32, [0, 0, 0x80, 0x3F], "1.0", false), (.float64, [0xC0, 0, 0, 0, 0, 0, 0, 0], "-2.0", true),
+            (.uleb128, [0xE5, 0x8E, 0x26], "624485", false), (.sleb128, [0xC0, 0xBB, 0x78], "-123456", false),
+            (.binary, [0x05], "00000101", false),
+            (.uuid, Array(0...15), "00010203-0405-0607-0809-0A0B0C0D0E0F", true),
+            (.uuid, Array(0...15), "03020100-0504-0706-0809-0A0B0C0D0E0F", false),
+        ] as [(Inspection, [UInt8], String, Bool)])
     func `values can be read and written back`(kind: Inspection, bytes: [UInt8], text: String, isBigEndian: Bool) {
         #expect(kind.read(bytes, isBigEndian: isBigEndian) == .init(text: text, length: bytes.count))
         #expect(kind.write(text, isBigEndian: isBigEndian) == bytes)
@@ -44,8 +45,10 @@ struct InspectionTests {
         #expect(Inspection.uint16.write("0xBEEF", isBigEndian: true) == [0xBE, 0xEF])
     }
 
-    @Test(arguments: [("0x10", 16), ("10h", 16), ("end - 1", 99), ("+5", 15), ("-5", 5), ("2 * (3 + 4)", 14),
-        ("here/2", 5), ("7 % 4", 3)])
+    @Test(arguments: [
+        ("0x10", 16), ("10h", 16), ("end - 1", 99), ("+5", 15), ("-5", 5), ("2 * (3 + 4)", 14),
+        ("here/2", 5), ("7 % 4", 3),
+    ])
     func `offset expressions`(text: String, expected: Int) {
         #expect(OffsetExpression.evaluate(text, here: 10, end: 100) == expected)
     }
@@ -77,9 +80,10 @@ struct TextTests {
 
     @Test func `copy formats`() {
         let bytes: [UInt8] = [0xDE, 0xAD, 0xBE, 0xEF]
-        #expect(CopyFormat.allCases.map { $0.text(for: bytes) } == [
-            "DEADBEEF", "DE AD BE EF", "{ 0xDE, 0xAD, 0xBE, 0xEF }", "[0xDE, 0xAD, 0xBE, 0xEF]", "3q2+7w==",
-        ])
+        #expect(
+            CopyFormat.allCases.map { $0.text(for: bytes) } == [
+                "DEADBEEF", "DE AD BE EF", "{ 0xDE, 0xAD, 0xBE, 0xEF }", "[0xDE, 0xAD, 0xBE, 0xEF]", "3q2+7w==",
+            ])
         for count in 0..<10 {
             let bytes = Array(UInt8(0)..<UInt8(count))
             #expect(Base64.decode(Base64.encode(bytes).utf8) == bytes)
@@ -93,7 +97,8 @@ struct TextTests {
         #expect(TextEncoding.utf8.decode(bytes, at: 2) == .init(character: nil, length: 1))
         #expect(TextEncoding.utf8.decode(bytes, at: 6) == .init(character: "😀", length: 4))
         #expect(TextEncoding.utf8.decode(bytes, at: 9) == .init(character: nil, length: 1))
-        #expect(TextEncoding.utf16BigEndian.decode([0xD8, 0x3D, 0xDE, 0x00], at: 0) == .init(character: "😀", length: 4))
+        #expect(
+            TextEncoding.utf16BigEndian.decode([0xD8, 0x3D, 0xDE, 0x00], at: 0) == .init(character: "😀", length: 4))
         #expect(TextEncoding.utf16BigEndian.decode([0xD8], at: 0) == .init(character: nil, length: 1))
     }
 
@@ -121,7 +126,9 @@ struct TextTests {
     @Test func `guessing an encoding`() throws {
         #expect(TextEncoding.guess(for: Array("Plain old text".utf8)) == .ascii)
         #expect(TextEncoding.guess(for: Array("Völlig normaler Text".utf8)) == .utf8)
-        #expect(TextEncoding.guess(for: try #require(TextEncoding.utf16LittleEndian.encode("Windows"))) == .utf16LittleEndian)
+        #expect(
+            TextEncoding.guess(for: try #require(TextEncoding.utf16LittleEndian.encode("Windows")))
+                == .utf16LittleEndian)
         #expect(TextEncoding.guess(for: try #require(TextEncoding.shiftJIS.encode("これは日本語の文章です。"))) == .shiftJIS)
         #expect(TextEncoding.guess(for: Array(0...255)) == nil)
     }

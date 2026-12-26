@@ -35,7 +35,8 @@ extension TclInterpreter {
                 return TclValue(date.secondsSince1970)
             case "add":
                 var result = try tcl.integer(words[2])
-                for index in stride(from: 3, to: words.count - 1, by: 2) where !words[index].string.hasPrefix("-") || words[index].integer != nil {
+                for index in stride(from: 3, to: words.count - 1, by: 2)
+                where !words[index].string.hasPrefix("-") || words[index].integer != nil {
                     let unit = words[index + 1].string
                     guard let (_, length) = Self.units.first(where: { unit.hasPrefix($0.name) }) else {
                         throw .failure("unknown unit \"\(unit)\"")

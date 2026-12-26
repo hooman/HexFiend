@@ -1,0 +1,45 @@
+# Changing the Appearance
+
+Choose columns, grouping, colours and fonts, and mark what is important.
+
+## Overview
+
+A ``HexStyle`` says how bytes look. In SwiftUI it comes from the environment, so one modifier can apply to many views:
+
+```swift
+HexEditorView(editor)
+    .hexStyle {
+        $0.columns = .fixed(16)
+        $0.bytesPerGroup = 2
+        $0.byteColors = .kind
+        $0.showsBinary = true
+    }
+```
+
+In AppKit, set ``HexView/style``. A style is a value that can be encoded, so you can keep what people choose in the user
+defaults.
+
+### Mark some bytes
+
+``Highlights`` colour the background, or draw a line under the bytes. They can hold a million ranges: only those on
+screen cost anything.
+
+```swift
+let headers = Highlights([0..<8, 512..<520], color: .systemYellow.withAlphaComponent(0.3))
+HexEditorView(editor, highlights: [headers])
+```
+
+### Show something
+
+``HexView/reveal(_:isEmphasized:)`` scrolls to some bytes, only as far as needed. With emphasis they jump out for a
+moment, like a match in Find.
+
+### Put it into a larger page
+
+A hex view scrolls by itself. To place one between other things in a scroll view, turn that off:
+
+```swift
+view.isScrollable = false
+```
+
+It then asks for the height of all its lines, and still draws only those on screen.

@@ -55,7 +55,11 @@ struct DocumentView: View {
     }
 
     private var modeSelection: Binding<HexEditor.Mode> {
-        Binding { session.editor.mode } set: { session.editor.mode = $0 }
+        Binding {
+            session.editor.mode
+        } set: {
+            session.editor.mode = $0
+        }
     }
 }
 

@@ -127,7 +127,7 @@ extension Opener {
             let range = isPartial ? session.editor.selection.bounds : 0..<session.editor.count
             return ComparisonModel.Side(
                 name: session.fileName.isEmpty ? String(localized: "Untitled") : session.fileName,
-                contents: session.editor.contents[range], start: range.lowerBound)
+                contents: session.editor.contents[range], start: range.lowerBound + session.firstOffset)
         }
         // The window in front is the one that was opened last, most likely the newer version.
         ComparisonWindow.show(sides[1], sides[0])

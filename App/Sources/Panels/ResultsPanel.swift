@@ -28,8 +28,10 @@ struct ResultsPanel: View {
                 session.view?.reveal(matches[selected], isEmphasized: true)
             }
             Divider()
-            Text(matches.count > Self.limit ? "The first \(Self.limit) of \(matches.count)" : "\(matches.count) results")
-                .font(.callout).foregroundStyle(.secondary).padding(8)
+            Text(
+                matches.count > Self.limit ? "The first \(Self.limit) of \(matches.count)" : "\(matches.count) results"
+            )
+            .font(.callout).foregroundStyle(.secondary).padding(8)
         }
     }
 }
@@ -40,7 +42,8 @@ private struct ResultRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(session.style.text(forOffset: range.lowerBound)).font(.caption.monospaced()).foregroundStyle(.secondary)
+            Text(session.style.text(forOffset: range.lowerBound)).font(.caption.monospaced()).foregroundStyle(
+                .secondary)
             Text(context).font(.callout.monospaced()).lineLimit(1)
         }
     }
@@ -61,6 +64,9 @@ private struct ResultRow: View {
         guard range.upperBound <= session.editor.count, let bytes = try? session.editor.contents.read(range) else {
             return ""
         }
-        return AttributedString(session.style.encoding.string(bytes).map { $0.isNewline || $0 == "\0" ? "·" : $0 }.reduce(into: "") { $0.append($1) })
+        return AttributedString(
+            session.style.encoding.string(bytes).map { $0.isNewline || $0 == "\0" ? "·" : $0 }.reduce(into: "") {
+                $0.append($1)
+            })
     }
 }

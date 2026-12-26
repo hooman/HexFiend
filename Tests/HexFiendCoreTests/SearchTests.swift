@@ -28,7 +28,8 @@ struct SearchTests {
     }
 
     @Test func `text ignoring case, in several encodings`() async throws {
-        #expect(try await all(ByteSearch(text: "höhe", ignoringCase: true), ByteRope("HÖHE höhe".utf8)) == [0..<5, 6..<11])
+        #expect(
+            try await all(ByteSearch(text: "höhe", ignoringCase: true), ByteRope("HÖHE höhe".utf8)) == [0..<5, 6..<11])
         #expect(try await all(ByteSearch(text: "höhe"), ByteRope("HÖHE höhe".utf8)) == [6..<11])
         let utf16 = ByteRope([0, 72, 0, 105])
         #expect(try await all(ByteSearch(text: "hi", encoding: .utf16BigEndian, ignoringCase: true), utf16) == [0..<4])

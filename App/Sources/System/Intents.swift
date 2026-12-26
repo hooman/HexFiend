@@ -48,8 +48,8 @@ struct ReadBytesIntent: AppIntent {
     static let description = IntentDescription("Returns a part of a file as hexadecimal text.")
 
     @Parameter(title: "File") var file: IntentFile
-    @Parameter(title: "Offset", default: 0, inclusiveRange: (0, Int.max)) var offset: Int
-    @Parameter(title: "Count", default: 256, inclusiveRange: (1, 1 << 24)) var count: Int
+    @Parameter(title: "Offset", default: 0, inclusiveRange: (0, 9_007_199_254_740_992)) var offset: Int
+    @Parameter(title: "Count", default: 256, inclusiveRange: (1, 16_777_216)) var count: Int
 
     static var parameterSummary: some ParameterSummary {
         Summary("Get \(\.$count) bytes at \(\.$offset) of \(\.$file)")
@@ -66,7 +66,8 @@ struct ReadBytesIntent: AppIntent {
 /// Explains a file with a template.
 struct DescribeFileIntent: AppIntent {
     static let title: LocalizedStringResource = "Describe Binary File"
-    static let description = IntentDescription("Reads a file with the template that suits it and returns the fields as text.")
+    static let description = IntentDescription(
+        "Reads a file with the template that suits it and returns the fields as text.")
 
     @Parameter(title: "File") var file: IntentFile
 

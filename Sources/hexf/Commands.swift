@@ -7,7 +7,8 @@ enum Commands {
     private static func open(_ path: String) throws(Failure) -> ByteRope {
         do throws(ByteError) {
             // “-” is what comes through the pipe, as everywhere.
-            return path == "-" ? ByteRope(FileHandle.standardInput.readDataToEndOfFile()) : try ByteRope(contentsOf: path)
+            return path == "-"
+                ? ByteRope(FileHandle.standardInput.readDataToEndOfFile()) : try ByteRope(contentsOf: path)
         } catch {
             throw Failure(error)
         }

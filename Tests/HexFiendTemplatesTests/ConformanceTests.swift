@@ -1,7 +1,6 @@
 import Foundation
-import Testing
-
 import HexFiendTemplates
+import Testing
 
 /// Compares the interpreter with the reference implementation of Tcl, whose answers are recorded in a file.
 @Suite struct ConformanceTests {
@@ -31,7 +30,8 @@ import HexFiendTemplates
         let shown = result.replacing("\\", with: "\\\\").replacing("\n", with: "\\n")
         // Only the first line of an error: the rest is advice, which changes from version to version.
         func relevant(_ outcome: String) -> Substring {
-            outcome.hasPrefix("1") ? outcome[..<(outcome.firstRange(of: "\\n")?.lowerBound ?? outcome.endIndex)] : outcome[...]
+            outcome.hasPrefix("1")
+                ? outcome[..<(outcome.firstRange(of: "\\n")?.lowerBound ?? outcome.endIndex)] : outcome[...]
         }
         #expect(relevant("\(code) \(shown)") == relevant(`case`.expected))
     }

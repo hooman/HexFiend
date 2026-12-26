@@ -15,7 +15,7 @@ struct StatusBar: View {
                 ProgressView(value: progress).progressViewStyle(.linear).frame(width: 80)
                     .help("Searching")
             }
-            Text(session.editor.count, format: .byteCount(style: .file))
+            Text(Int64(session.editor.count), format: .byteCount(style: .file))
                 .foregroundStyle(.secondary)
                 .help("\(session.editor.count.formatted()) bytes")
             encodings
@@ -31,14 +31,14 @@ struct StatusBar: View {
     }
 
     private var position: String {
-        let caret = session.editor.selection.bounds.lowerBound + Settings.shared.style.firstOffset
+        let caret = session.editor.selection.bounds.lowerBound + session.firstOffset
         return "0x\(String(caret, radix: 16, uppercase: true)) (\(caret.formatted()))"
     }
 
     private var selection: String {
         let selection = session.editor.selection
         guard !selection.isCaret else { return "" }
-        let end = selection.bounds.upperBound - 1
+        let end = selection.bounds.upperBound - 1 + session.firstOffset
         let count = String(localized: "\(selection.count) bytes selected")
         return "– 0x\(String(end, radix: 16, uppercase: true)), \(count)"
     }
@@ -55,6 +55,10 @@ struct StatusBar: View {
     }
 
     private func isUsing(_ encoding: TextEncoding) -> Binding<Bool> {
-        Binding { session.style.encoding == encoding } set: { _ in session.encodingID = encoding.id }
+        Binding {
+            session.style.encoding == encoding
+        } set: { _ in
+            session.encodingID = encoding.id
+        }
     }
 }

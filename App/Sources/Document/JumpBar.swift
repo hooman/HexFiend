@@ -34,7 +34,7 @@ struct JumpBar: View {
         .onAppear { isFocused = true }
     }
 
-    private var target: Int? { session.offset(text) }
+    private var target: Int? { session.offset(text, asShown: true) }
 
     private func go() {
         guard let target else { return NSSound.beep() }

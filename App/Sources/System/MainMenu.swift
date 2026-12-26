@@ -1,47 +1,24 @@
 import AppKit
 import HexFiend
 
-/// A menu item that knows what it does, when it can, and whether it is on.
+/// What a menu item does, when it can, and whether it is on.
 ///
 /// Commands that AppKit or the hex view define go to whoever has the keyboard, as usual. The rest are closures, so that
 /// ``MainMenu`` reads like a list of everything that the app can do.
-final class CommandItem: NSMenuItem, NSMenuItemValidation {
-    private let act: () -> Void
-    private let isEnabledNow: () -> Bool
-    private let isOn: (() -> Bool)?
+private final class Command: NSObject, NSMenuItemValidation {
+    let act: () -> Void
+    let isEnabled: () -> Bool
+    let isOn: (() -> Bool)?
 
-    init(
-        _ title: String.LocalizationValue, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command,
-        symbol: String? = nil, isEnabled: @escaping () -> Bool = { true }, isOn: (() -> Bool)? = nil,
-        action: @escaping () -> Void
-    ) {
-        (act, isEnabledNow, self.isOn) = (action, isEnabled, isOn)
-        super.init(title: String(localized: title), action: #selector(perform), keyEquivalent: key)
-        keyEquivalentModifierMask = modifiers
-        image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
-        target = self
+    init(isEnabled: @escaping () -> Bool, isOn: (() -> Bool)?, act: @escaping () -> Void) {
+        (self.act, self.isEnabled, self.isOn) = (act, isEnabled, isOn)
     }
 
-    /// A command about the document in front, only available if there is one.
-    convenience init(
-        _ title: String.LocalizationValue, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command,
-        symbol: String? = nil, if isEnabled: @escaping (Session) -> Bool = { _ in true }, isOn: ((Session) -> Bool)? = nil,
-        session act: @escaping (Session) -> Void
-    ) {
-        self.init(
-            title, key, modifiers, symbol: symbol, isEnabled: { Session.current.map(isEnabled) ?? false },
-            isOn: isOn.map { isOn in { Session.current.map(isOn) ?? false } },
-            action: { if let session = Session.current { act(session) } })
-    }
-
-    @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("Menus are made in code.") }
-
-    @objc private func perform() { act() }
+    @objc func run(_ sender: Any?) { act() }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if let isOn { state = isOn() ? .on : .off }
-        return isEnabledNow()
+        if let isOn { item.state = isOn() ? .on : .off }
+        return isEnabled()
     }
 }
 
@@ -92,6 +69,31 @@ enum MainMenu {
         return item
     }
 
+    /// An item for something that this app does.
+    private static func command(
+        _ title: String.LocalizationValue, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command,
+        isEnabled: @escaping () -> Bool = { true }, isOn: (() -> Bool)? = nil, action: @escaping () -> Void
+    ) -> NSMenuItem {
+        let command = Command(isEnabled: isEnabled, isOn: isOn, act: action)
+        let item = item(title, #selector(Command.run(_:)), key, modifiers)
+        item.target = command
+        // The target alone would not keep it.
+        item.representedObject = command
+        return item
+    }
+
+    /// An item for something about the document in front, only available if there is one.
+    private static func command(
+        _ title: String.LocalizationValue, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = .command,
+        if isEnabled: @escaping (Session) -> Bool = { _ in true }, isOn: ((Session) -> Bool)? = nil,
+        session act: @escaping (Session) -> Void
+    ) -> NSMenuItem {
+        command(
+            title, key, modifiers, isEnabled: { Session.current.map(isEnabled) ?? false },
+            isOn: isOn.map { isOn in { Session.current.map(isOn) ?? false } },
+            action: { if let session = Session.current { act(session) } })
+    }
+
     private static var line: NSMenuItem { .separator() }
 
     // MARK: The menus
@@ -107,7 +109,7 @@ enum MainMenu {
                 item("About Hex Fiend", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
                 line,
                 item("Settings…", #selector(AppDelegate.showSettings(_:)), ","),
-                CommandItem("Install Command Line Tool…") { CommandLineTool.explain() },
+                command("Install Command Line Tool…") { CommandLineTool.explain() },
                 line,
                 servicesItem,
                 line,
@@ -131,18 +133,18 @@ enum MainMenu {
                 submenu(
                     "New from Selection",
                     [
-                        CommandItem("Same Bytes", "n", [.command, .option], if: hasSelection) { $0.extract(.none) },
+                        command("Same Bytes", "n", [.command, .option], if: hasSelection) { $0.extract(.none) },
                         line,
-                        CommandItem("Decode Base64", if: hasSelection) { $0.extract(.base64) },
-                        CommandItem("Decode Hexadecimal Text", if: hasSelection) { $0.extract(.hex) },
-                        CommandItem("Decompress (zlib, gzip or Deflate)", if: hasSelection) { $0.extract(.deflate) },
+                        command("Decode Base64", if: hasSelection) { $0.extract(.base64) },
+                        command("Decode Hexadecimal Text", if: hasSelection) { $0.extract(.hex) },
+                        command("Decompress (zlib, gzip or Deflate)", if: hasSelection) { $0.extract(.deflate) },
                     ]),
                 item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"),
                 recent,
                 item("Open Disk…", #selector(AppDelegate.openDisk(_:)), "o", [.command, .shift]),
                 line,
                 item("Compare Files…", #selector(AppDelegate.compareFiles(_:)), "k", [.command, .shift]),
-                CommandItem(
+                command(
                     "Compare Front Two Windows", "k", [.command, .option], isEnabled: { Opener.frontSessions.count > 1 }
                 ) { Opener.compareFrontWindows() },
                 line,
@@ -166,7 +168,7 @@ enum MainMenu {
                 item("Cut", #selector(NSText.cut(_:)), "x"),
                 item("Copy", #selector(NSText.copy(_:)), "c"),
                 copyAs,
-                CommandItem("Copy Offset", "c", [.command, .option]) { $0.copyOffset() },
+                command("Copy Offset", "c", [.command, .option]) { $0.copyOffset() },
                 item("Paste", #selector(NSText.paste(_:)), "v"),
                 item("Delete", #selector(NSText.delete(_:))),
                 item("Select All", #selector(NSText.selectAll(_:)), "a"),
@@ -174,22 +176,24 @@ enum MainMenu {
                 submenu(
                     "Find",
                     [
-                        CommandItem("Find…", "f") { $0.bar = .find },
-                        CommandItem("Find and Replace…", "f", [.command, .option], if: canEdit) { $0.bar = .replace },
-                        CommandItem("Find Next", "g", if: { !$0.find.pattern.isEmpty }) { $0.findNext(.forward) },
-                        CommandItem("Find Previous", "g", [.command, .shift], if: { !$0.find.pattern.isEmpty }) {
+                        command("Find…", "f") { $0.bar = .find },
+                        command("Find and Replace…", "f", [.command, .option], if: canEdit) { $0.bar = .replace },
+                        command("Find Next", "g", if: { !$0.find.pattern.isEmpty }) { $0.findNext(.forward) },
+                        command("Find Previous", "g", [.command, .shift], if: { !$0.find.pattern.isEmpty }) {
                             $0.findNext(.backward)
                         },
-                        CommandItem("Use Selection for Find", "e", if: { !$0.editor.selection.isCaret }) {
+                        command("Find First", if: { !$0.find.matches.isEmpty }) { $0.goToMatch(\.first) },
+                        command("Find Last", if: { !$0.find.matches.isEmpty }) { $0.goToMatch(\.last) },
+                        command("Use Selection for Find", "e", if: { !$0.editor.selection.isCaret }) {
                             $0.findSelection()
                         },
-                        CommandItem("Show All Results", "f", [.command, .shift]) { $0.show(.results) },
+                        command("Show All Results", "f", [.command, .shift]) { $0.show(.results) },
                     ]),
-                CommandItem("Fill Selection…", if: { canEdit($0) && !$0.editor.selection.isCaret }) { $0.fill() },
+                command("Fill Selection…", if: { canEdit($0) && !$0.editor.selection.isCaret }) { $0.fill() },
                 line,
-                CommandItem("Insert", isOn: { $0.editor.mode == .insert }) { $0.editor.mode = .insert },
-                CommandItem("Overwrite", isOn: { $0.editor.mode == .overwrite }) { $0.editor.mode = .overwrite },
-                CommandItem("Read-Only", isOn: { $0.editor.mode == .readOnly }) { $0.editor.mode = .readOnly },
+                command("Insert", isOn: { $0.editor.mode == .insert }) { $0.editor.mode = .insert },
+                command("Overwrite", isOn: { $0.editor.mode == .overwrite }) { $0.editor.mode = .overwrite },
+                command("Read-Only", isOn: { $0.editor.mode == .readOnly }) { $0.editor.mode = .readOnly },
             ])
     }
 
@@ -199,22 +203,28 @@ enum MainMenu {
             _ property: ReferenceWritableKeyPath<Settings, Value>, _ values: [(String.LocalizationValue, Value)]
         ) -> [NSMenuItem] {
             values.map { title, value in
-                CommandItem(title, isOn: { settings[keyPath: property] == value }) { settings[keyPath: property] = value }
+                command(title, isOn: { settings[keyPath: property] == value }) {
+                    settings[keyPath: property] = value
+                }
             }
         }
         func toggle(
             _ title: String.LocalizationValue, _ property: ReferenceWritableKeyPath<Settings, Bool>, _ key: String = ""
         ) -> NSMenuItem {
-            CommandItem(title, key, isOn: { settings[keyPath: property] }) { settings[keyPath: property].toggle() }
+            command(title, key, isOn: { settings[keyPath: property] }) { settings[keyPath: property].toggle() }
         }
-        func resize(_ title: String.LocalizationValue, _ key: String, _ change: @escaping (Double) -> Double) -> NSMenuItem {
-            CommandItem(title, key) { settings.style.fontSize = min(max(change(settings.style.fontSize), 6), 48) }
+        func resize(_ title: String.LocalizationValue, _ key: String, _ change: @escaping (Double) -> Double)
+            -> NSMenuItem
+        {
+            command(title, key) { settings.style.fontSize = min(max(change(settings.style.fontSize), 6), 48) }
         }
         let panels = zip(Session.Panel.allCases, 1...).map { panel, number in
-            let item = CommandItem(
+            let item = command(
                 "", "\(number)", isOn: { $0.showsInspector && $0.panel == panel },
                 session: { session in
-                    if session.showsInspector, session.panel == panel { session.showsInspector = false } else {
+                    if session.showsInspector, session.panel == panel {
+                        session.showsInspector = false
+                    } else {
                         session.show(panel)
                     }
                 })
@@ -238,18 +248,23 @@ enum MainMenu {
                     "Bytes per Line",
                     choices(\.style.columns, [("Fit Window", .automatic)])
                         + [line] + [8, 16, 24, 32, 64].flatMap { choices(\.style.columns, [("\($0)", .fixed($0))]) }
-                        + [line, CommandItem("Other…") { askForColumns() }]),
+                        + [line, command("Other…") { askForColumns() }]),
                 submenu(
                     "Group Bytes",
                     choices(
                         \.style.bytesPerGroup,
                         [("Not at All", 0), ("Single", 1), ("By 2", 2), ("By 4", 4), ("By 8", 8), ("By 16", 16)])),
                 submenu(
-                    "Offsets In",
-                    choices(\.style.offsetFormat, [("Hexadecimal", .hexadecimal), ("Decimal", .decimal)])),
+                    "Offsets",
+                    choices(\.style.offsetFormat, [("Hexadecimal", .hexadecimal), ("Decimal", .decimal)])
+                        + [
+                            line,
+                            command("Start Counting At…", isOn: { $0.firstOffset != 0 }) { $0.askForFirstOffset() },
+                        ]),
                 submenu("Color Bytes", ByteColors.allCases.flatMap { choices(\.style.byteColors, [($0.title, $0)]) }),
                 submenu(
-                    "Zeros", choices(\.style.zeros, [("Like Other Bytes", .normal), ("Gray", .dimmed), ("Hidden", .hidden)])),
+                    "Zeros",
+                    choices(\.style.zeros, [("Like Other Bytes", .normal), ("Gray", .dimmed), ("Hidden", .hidden)])),
                 toggle("Changed Bytes in Red", \.style.showsEdits),
                 line,
                 resize("Bigger", "+") { $0 + 1 },
@@ -271,18 +286,18 @@ enum MainMenu {
         menu(
             "Go",
             [
-                CommandItem("Go to Offset…", "l") { $0.bar = .jump },
-                CommandItem("Go to Selection", "j") { $0.view?.revealSelection() },
+                command("Go to Offset…", "l") { $0.bar = .jump },
+                command("Go to Selection", "j") { $0.view?.revealSelection() },
                 line,
-                CommandItem("Next Difference", "]", isEnabled: { ComparisonModel.current != nil }) {
+                command("Next Difference", "]", isEnabled: { ComparisonModel.current != nil }) {
                     ComparisonModel.current?.step(.forward)
                 },
-                CommandItem("Previous Difference", "[", isEnabled: { ComparisonModel.current != nil }) {
+                command("Previous Difference", "[", isEnabled: { ComparisonModel.current != nil }) {
                     ComparisonModel.current?.step(.backward)
                 },
                 line,
-                CommandItem("Next Change", "]", [.command, .option]) { $0.goToEdit(.forward) },
-                CommandItem("Previous Change", "[", [.command, .option]) { $0.goToEdit(.backward) },
+                command("Next Change", "]", [.command, .option]) { $0.goToEdit(.forward) },
+                command("Previous Change", "[", [.command, .option]) { $0.goToEdit(.backward) },
             ])
     }
 
@@ -291,16 +306,22 @@ enum MainMenu {
         return menu(
             "Bookmarks",
             [
-                CommandItem("Add Bookmark", "d") { $0.addBookmark() },
+                command("Add Bookmark", "d") { $0.addBookmark() },
                 line,
-                CommandItem("Next Bookmark", String(UnicodeScalar(NSDownArrowFunctionKey) ?? " "), [.command, .option], if: hasSome) {
+                command(
+                    "Next Bookmark", String(UnicodeScalar(NSDownArrowFunctionKey) ?? " "), [.command, .option],
+                    if: hasSome
+                ) {
                     $0.goToBookmark(.forward)
                 },
-                CommandItem("Previous Bookmark", String(UnicodeScalar(NSUpArrowFunctionKey) ?? " "), [.command, .option], if: hasSome) {
+                command(
+                    "Previous Bookmark", String(UnicodeScalar(NSUpArrowFunctionKey) ?? " "), [.command, .option],
+                    if: hasSome
+                ) {
                     $0.goToBookmark(.backward)
                 },
                 line,
-                CommandItem("Remove All Bookmarks", if: hasSome) {
+                command("Remove All Bookmarks", if: hasSome) {
                     $0.editor.setBookmarks([], named: String(localized: "Remove All Bookmarks"))
                 },
             ])

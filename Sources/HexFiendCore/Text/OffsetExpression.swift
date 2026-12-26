@@ -36,7 +36,8 @@ public struct OffsetExpression {
         while let sign = take(where: { $0 == UInt8(ascii: "+") || $0 == UInt8(ascii: "-") }) {
             guard let term = product() else { return nil }
             let (value, overflow) =
-                sign == UInt8(ascii: "+") ? total.addingReportingOverflow(term) : total.subtractingReportingOverflow(term)
+                sign == UInt8(ascii: "+")
+                ? total.addingReportingOverflow(term) : total.subtractingReportingOverflow(term)
             guard !overflow else { return nil }
             total = value
         }

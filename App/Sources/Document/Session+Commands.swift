@@ -15,9 +15,12 @@ extension Session {
     func extract(_ decoding: Decoding) {
         let range = editor.selection.bounds
         let part = editor.contents[range]
-        let name = "\(fileName.isEmpty ? String(localized: "Untitled") : fileName) \(style.text(forOffset: range.lowerBound))"
+        let name =
+            "\(fileName.isEmpty ? String(localized: "Untitled") : fileName) \(style.text(forOffset: range.lowerBound))"
         guard decoding != .none else { return Opener.makeDocument(part, name: name) }
-        guard part.count <= Self.decodingLimit, let bytes = try? part.read(0..<part.count) else { return NSSound.beep() }
+        guard part.count <= Self.decodingLimit, let bytes = try? part.read(0..<part.count) else {
+            return NSSound.beep()
+        }
         let result: [UInt8]? =
             switch decoding {
             case .none: bytes
@@ -60,6 +63,19 @@ extension Session {
         if isText { (find.encodingID, find.ignoresCase) = (style.encoding.id, false) }
         find.pattern = isText ? text : HexText.string(bytes, separator: " ")
         if bar == .none { bar = .find }
+    }
+
+    func askForFirstOffset() {
+        let answer = ask(
+            "Which offset does the first byte have?",
+            details:
+                "For a part of something larger, such as a dump of memory. This changes the numbers that you see, not the file.",
+            prompt: "0x0")
+        guard let answer else { return }
+        guard let first = OffsetExpression.evaluate(answer.isEmpty ? "0" : answer, here: 0, end: 0) else {
+            return NSSound.beep()
+        }
+        firstOffset = first
     }
 
     func fill() {

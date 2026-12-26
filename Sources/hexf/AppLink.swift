@@ -34,7 +34,8 @@ enum AppLink {
         let left = try file(arguments.takeValue("the first file"))
         let right = try file(arguments.takeValue("the second file"))
         try arguments.finish()
-        try launch(link("compare", [URLQueryItem(name: "left", value: left), URLQueryItem(name: "right", value: right)]))
+        try launch(
+            link("compare", [URLQueryItem(name: "left", value: left), URLQueryItem(name: "right", value: right)]))
         return 0
     }
 
@@ -45,7 +46,8 @@ enum AppLink {
             guard FileManager.default.fileExists(atPath: url.path) else { throw Failure("there is no file “\(path)”") }
             return url.path
         }
-        let url = FileManager.default.temporaryDirectory.appending(path: "Standard Input \(UUID().uuidString.prefix(8))")
+        let url = FileManager.default.temporaryDirectory.appending(
+            path: "Standard Input \(UUID().uuidString.prefix(8))")
         do {
             try FileHandle.standardInput.readDataToEndOfFile().write(to: url)
         } catch {

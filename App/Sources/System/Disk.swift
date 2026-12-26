@@ -21,7 +21,9 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
     @concurrent
     static func all() async -> [Disk] {
         var iterator: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(kIOMediaClass), &iterator) == KERN_SUCCESS,
+        guard
+            IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(kIOMediaClass), &iterator)
+                == KERN_SUCCESS,
             let session = DASessionCreate(nil)
         else { return [] }
         defer { IOObjectRelease(iterator) }
@@ -33,11 +35,14 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
                 let id = facts[kDADiskDescriptionMediaBSDNameKey] as? String,
                 let size = facts[kDADiskDescriptionMediaSizeKey] as? Int, size > 0
             else { continue }
-            let names = [kDADiskDescriptionVolumeNameKey, kDADiskDescriptionMediaNameKey, kDADiskDescriptionDeviceModelKey]
+            let names = [
+                kDADiskDescriptionVolumeNameKey, kDADiskDescriptionMediaNameKey, kDADiskDescriptionDeviceModelKey,
+            ]
             let name = names.lazy.compactMap { facts[$0] as? String }.first { !$0.isEmpty }
             disks.append(
                 Disk(
-                    id: id, name: name ?? id, size: size, isWhole: facts[kDADiskDescriptionMediaWholeKey] as? Bool ?? false,
+                    id: id, name: name ?? id, size: size,
+                    isWhole: facts[kDADiskDescriptionMediaWholeKey] as? Bool ?? false,
                     isWritable: facts[kDADiskDescriptionMediaWritableKey] as? Bool ?? false,
                     isInternal: facts[kDADiskDescriptionDeviceInternalKey] as? Bool ?? true))
         }
@@ -51,7 +56,9 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
     @concurrent
     func open(forWriting isWriting: Bool) async throws -> Int32 {
         var sockets: [Int32] = [0, 0]
-        guard socketpair(AF_UNIX, SOCK_STREAM, 0, &sockets) == 0 else { throw failure(String(cString: strerror(errno))) }
+        guard socketpair(AF_UNIX, SOCK_STREAM, 0, &sockets) == 0 else {
+            throw failure(String(cString: strerror(errno)))
+        }
         defer { close(sockets[0]) }
         let process = Process()
         process.executableURL = URL(filePath: "/usr/libexec/authopen")
@@ -66,7 +73,9 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
         close(sockets[1])
         let descriptor = Self.receiveDescriptor(from: sockets[0])
         process.waitUntilExit()
-        guard let descriptor else { throw failure(String(localized: "You need an administrator’s permission to do that.")) }
+        guard let descriptor else {
+            throw failure(String(localized: "You need an administrator’s permission to do that."))
+        }
         return descriptor
     }
 
@@ -78,7 +87,8 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
         // descriptor comes right after it.
         let headerSize = MemoryLayout<cmsghdr>.size
         let controlSize = headerSize + MemoryLayout<Int32>.size
-        return withUnsafeTemporaryAllocation(byteCount: controlSize, alignment: MemoryLayout<cmsghdr>.alignment) { control in
+        return withUnsafeTemporaryAllocation(byteCount: controlSize, alignment: MemoryLayout<cmsghdr>.alignment) {
+            control in
             withUnsafeTemporaryAllocation(byteCount: 64, alignment: 1) { data in
                 var part = iovec(iov_base: data.baseAddress, iov_len: data.count)
                 return withUnsafeMutablePointer(to: &part) { part in

@@ -245,10 +245,12 @@ final class TemplateHost {
                 let raw = UInt64(bytes: bytes, isBigEndian: isBigEndian)
                 // The Mac counts without a sign up to 2040; Unix has one.
                 let isUnsigned = epoch == .macEpoch
-                let seconds = size == 8 || isUnsigned ? Int(truncatingIfNeeded: raw) : Int(Int32(truncatingIfNeeded: raw))
-                let shift = try options["-utcOffset"].map { value throws(Interruption) in
-                    try interpreter.integer(value)
-                } ?? 0
+                let seconds =
+                    size == 8 || isUnsigned ? Int(truncatingIfNeeded: raw) : Int(Int32(truncatingIfNeeded: raw))
+                let shift =
+                    try options["-utcOffset"].map { value throws(Interruption) in
+                        try interpreter.integer(value)
+                    } ?? 0
                 let text = epoch.adding(seconds: seconds)?.adding(seconds: shift)?.description
                 return (
                     .double(Double(seconds) + Double(epoch.secondsSince1970)), text ?? "\(seconds) (out of range)"

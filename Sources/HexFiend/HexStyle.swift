@@ -79,7 +79,8 @@ public struct HexStyle: Equatable, Codable, Sendable {
     /// The font. If the one that was asked for is not there, the system's monospaced one.
     @MainActor var font: NSFont {
         let size = min(max(fontSize, 6), 72)
-        return fontName.flatMap { NSFont(name: $0, size: size) } ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        return fontName.flatMap { NSFont(name: $0, size: size) }
+            ?? .monospacedSystemFont(ofSize: size, weight: .regular)
     }
 
     /// Writes an offset the way this style does.
