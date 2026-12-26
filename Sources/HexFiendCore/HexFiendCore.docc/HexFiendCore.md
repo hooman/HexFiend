@@ -32,7 +32,7 @@ A rope that you have copied never changes, so you can search one in the backgrou
 - ``Selection``
 - ``Bookmark``
 
-### Searching
+### Finding Bytes
 
 - <doc:Searching>
 - ``ByteSearch``

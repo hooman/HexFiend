@@ -1,0 +1,31 @@
+# Publishes the app when a version is tagged: git tag v3.0 && git push origin v3.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release \
+            -derivedDataPath build -destination "generic/platform=macOS" \
+            MARKETING_VERSION="${GITHUB_REF_NAME#v}" build | tail -5
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ditto -c -k --keepParent "build/Build/Products/Release/Hex Fiend.app" "Hex.Fiend.zip"
+          gh release create "$GITHUB_REF_NAME" "Hex.Fiend.zip#Hex Fiend.zip" --draft --generate-notes \
+            --title "Hex Fiend ${GITHUB_REF_NAME#v}"

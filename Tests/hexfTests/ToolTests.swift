@@ -1,0 +1,66 @@
+import Foundation
+import Testing
+
+/// Runs the tool like a person in Terminal does.
+@Suite struct ToolTests {
+    private let folder: URL
+
+    init() throws {
+        folder = FileManager.default.temporaryDirectory.appending(path: "hexf-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    private func file(_ name: String, _ contents: String) throws -> String {
+        let url = folder.appending(path: name)
+        try Data(contents.utf8).write(to: url)
+        return url.path
+    }
+
+    private func hexf(_ arguments: String...) throws -> (output: String, code: Int32) {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let process = Process()
+        process.executableURL = root.appending(path: ".build/debug/hexf")
+        process.arguments = arguments
+        let pipe = Pipe()
+        (process.standardOutput, process.standardError) = (pipe, pipe)
+        try process.run()
+        let output = try pipe.fileHandleForReading.readToEnd() ?? Data()
+        process.waitUntilExit()
+        return (String(decoding: output, as: UTF8.self), process.terminationStatus)
+    }
+
+    @Test func `dumps a range`() throws {
+        let result = try hexf("dump", "--range", "4:8", try file("a", "0123Swift"))
+        #expect(result.output.contains("53 77 69 66") || result.output.contains("53776966"))
+        #expect(!result.output.contains("30"))
+        #expect(result.code == 0)
+    }
+
+    @Test func `finds like grep`() throws {
+        let path = try file("a", "one two one")
+        #expect(try hexf("find", "--count", "one", path).output.contains("2"))
+        #expect(try hexf("find", "three", path).code == 1)
+        #expect(try hexf("find", "--regex", "t.o", path).code == 0)
+        #expect(try hexf("find", "--regex", "(", path).code == 2)
+    }
+
+    @Test func `compares like diff`() throws {
+        let left = try file("a", "The same start, and an end")
+        #expect(try hexf("diff", left, left).code == 0)
+        #expect(try hexf("diff", left, try file("b", "The same start, and another end")).code == 1)
+    }
+
+    @Test func `applies a template of its own`() throws {
+        _ = try file("Pair.tcl", "uint8 First; uint8 -hex Second")
+        let result = try hexf("template", "--templates", folder.path, "Pair.tcl", try file("a", "AB"))
+        #expect(result.output.contains("First: 65"))
+        #expect(result.output.contains("Second: 0x42"))
+    }
+
+    @Test func `says what is wrong`() throws {
+        let result = try hexf("dump", "/no/such/file")
+        #expect(result.output.contains("/no/such/file"))
+        #expect(result.code == 2)
+    }
+}

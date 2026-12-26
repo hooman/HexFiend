@@ -41,6 +41,26 @@ jobs:
       - name: Test
         run: swift test --skip-build -Xswiftc -warnings-as-errors 2>&1 | grep -vE '^(◇|✔ Test )' | tail -200
 
+  documentation:
+    name: Documentation
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v5
+      - run: Scripts/docs.sh site
+      - name: Compile the tutorial
+        run: |
+          mkdir -p tutorial/Sources/Tutorial
+          cp Sources/HexFiend/HexFiend.docc/Resources/Inspector-5.swift tutorial/Sources/Tutorial/
+          cat > tutorial/Package.swift <<'SWIFT'
+          // swift-tools-version: 6.2
+          import PackageDescription
+          let package = Package(
+              name: "Tutorial", platforms: [.macOS(.v26)],
+              dependencies: [.package(name: "HexFiend", path: "..")],
+              targets: [.target(name: "Tutorial", dependencies: [.product(name: "HexFiend", package: "HexFiend")])])
+          SWIFT
+          swift build --package-path tutorial 2>&1 | tail -20
+
   app:
     name: App
     strategy:

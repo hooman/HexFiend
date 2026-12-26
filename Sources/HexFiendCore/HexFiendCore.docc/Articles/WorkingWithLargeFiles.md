@@ -27,7 +27,7 @@ for start in stride(from: 0, to: bytes.count, by: 1 << 20) {
 
 ### Save safely
 
-``ByteRope/write(to:replacing:)`` makes a new file. To replace the one that the rope reads from, write next to it and
+``ByteRope/write(to:replacing:progress:)`` makes a new file. To replace the one that the rope reads from, write next to it and
 swap the two, as `NSDocument` does. Never write over a file that a rope still needs: all ropes that you made from it
 read from the same place.
 

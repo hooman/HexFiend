@@ -40,4 +40,4 @@ To find out what a file is, ask a ``TemplateLibrary`` for the templates that sui
 ### Finding Templates
 
 - ``TemplateLibrary``
-- ``TemplateMetadata``
+- ``Template/Metadata``
