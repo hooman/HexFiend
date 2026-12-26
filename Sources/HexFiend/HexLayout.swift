@@ -30,6 +30,8 @@ struct HexLayout: Equatable {
 
     /// Space above the first line.
     static let topMargin: CGFloat = 4
+    /// The most bytes in a line.
+    static let longestLine = 1024
 
     /// Lays out a document.
     ///
@@ -39,7 +41,10 @@ struct HexLayout: Equatable {
     ///   - count: The number of bytes in the document.
     ///   - availableWidth: The width to fill if the style leaves the number of columns open.
     init(style: HexStyle, metrics: Metrics, count: Int, availableWidth: CGFloat) {
-        let group = max(1, style.bytesPerGroup)
+        // Without groups, a whole line is one, and its length is a multiple of four.
+        let hasGroups = style.bytesPerGroup > 0
+        let group = hasGroups ? style.bytesPerGroup : Self.longestLine
+        let unit = hasGroups ? style.bytesPerGroup : 4
         let digits = Self.digits(for: count, style)
         let shown = Area.allCases.filter {
             switch $0 {
@@ -61,17 +66,17 @@ struct HexLayout: Equatable {
         let columns: Int
         switch style.columns {
         case .fixed(let wanted):
-            columns = min(max(wanted, 1), 1024)
+            columns = min(max(wanted, 1), Self.longestLine)
         case .automatic:
             // The width grows by the same amount with every step, so two samples give the whole line.
-            let step = max(group, 8)
+            let step = max(unit, 8)
             let (one, two) = (arrange(step).width, arrange(step * 2).width)
             let steps = Int(max(0, (availableWidth - one) / max(two - one, 1)))
             // If not even one step fits, fall back to single groups rather than cutting bytes off.
             columns =
                 one <= availableWidth
-                ? min(step * (1 + steps), 1024)
-                : stride(from: step, to: group, by: -group).first { arrange($0).width <= availableWidth } ?? group
+                ? min(step * (1 + steps), Self.longestLine)
+                : stride(from: step, to: unit, by: -unit).first { arrange($0).width <= availableWidth } ?? unit
         }
         (starts, width) = arrange(columns)
         self.metrics = metrics

@@ -25,7 +25,7 @@ import Testing
         #expect(fitted.columns.isMultiple(of: 4))
     }
 
-    @Test(arguments: [1, 2, 4, 8, 16]) func `finds every byte where it draws it`(group: Int) {
+    @Test(arguments: [0, 1, 2, 4, 8, 16]) func `finds every byte where it draws it`(group: Int) {
         let layout = layout(count: 100) {
             $0.columns = .fixed(16)
             $0.bytesPerGroup = group
