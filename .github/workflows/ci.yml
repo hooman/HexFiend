@@ -81,6 +81,9 @@ jobs:
           app="build/Build/Products/Release/Hex Fiend.app"
           codesign --verify --deep --strict "$app"
           lipo -archs "$app/Contents/MacOS/Hex Fiend"
+          # Without these, Shortcuts does not see what the app can do.
+          test -d "$app/Contents/Resources/Metadata.appintents"
+          test -d "$app/Contents/Resources/Templates"
           "$app/Contents/MacOS/hexf" template list | wc -l
           "$app/Contents/MacOS/hexf" template auto docs/images/icon.png | head -5
           du -sh "$app" "$app/Contents/MacOS/"* "$app/Contents/PlugIns"

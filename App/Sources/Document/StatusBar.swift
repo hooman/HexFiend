@@ -39,7 +39,9 @@ struct StatusBar: View {
         let selection = session.editor.selection
         guard !selection.isCaret else { return "" }
         let end = selection.bounds.upperBound - 1 + session.firstOffset
-        let count = String(localized: "\(selection.count) bytes selected")
+        let count =
+            selection.count == 1
+            ? String(localized: "1 byte selected") : String(localized: "\(selection.count) bytes selected")
         return "– 0x\(String(end, radix: 16, uppercase: true)), \(count)"
     }
 
