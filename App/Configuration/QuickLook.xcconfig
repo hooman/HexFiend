@@ -1,0 +1,9 @@
+#include "Shared.xcconfig"
+
+PRODUCT_NAME = Hex Fiend Preview
+PRODUCT_MODULE_NAME = HexFiendPreview
+PRODUCT_BUNDLE_IDENTIFIER = io.github.hooman.HexFiend.Preview
+INFOPLIST_FILE = Configuration/QuickLook-Info.plist
+CODE_SIGN_ENTITLEMENTS = Configuration/QuickLook.entitlements
+APPLICATION_EXTENSION_API_ONLY = YES
+SKIP_INSTALL = YES

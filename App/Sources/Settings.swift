@@ -1,0 +1,58 @@
+import Foundation
+import HexFiend
+
+/// What people have set, shared by all windows and kept from one start to the next.
+@Observable
+final class Settings {
+    static let shared = Settings()
+
+    /// How all windows show their bytes. A window may have another text encoding.
+    var style: HexStyle { didSet { save(style, "style") } }
+    /// What typing does in a file that was just opened.
+    var openingMode: HexEditor.Mode { didSet { defaults.set(openingMode.rawValue, forKey: "openingMode") } }
+    /// Whether to look for a template that suits a file when the template panel is open.
+    var choosesTemplates: Bool { didSet { defaults.set(choosesTemplates, forKey: "choosesTemplates") } }
+    /// Whether to guess the encoding of text files.
+    var guessesEncoding: Bool { didSet { defaults.set(guessesEncoding, forKey: "guessesEncoding") } }
+    /// Whether to keep bookmarks when a file is closed.
+    var keepsBookmarks: Bool { didSet { defaults.set(keepsBookmarks, forKey: "keepsBookmarks") } }
+    /// Whether windows show the map of the file beside the bytes.
+    var showsMap: Bool { didSet { defaults.set(showsMap, forKey: "showsMap") } }
+    /// Whether windows show the bar at the bottom.
+    var showsStatus: Bool { didSet { defaults.set(showsStatus, forKey: "showsStatus") } }
+    /// Whether the inspector reads numbers with the most significant byte first.
+    var isBigEndian: Bool { didSet { defaults.set(isBigEndian, forKey: "isBigEndian") } }
+    /// The rows of the data inspector.
+    var inspections: [Inspection] { didSet { save(inspections, "inspections") } }
+
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        defaults.register(defaults: [
+            "choosesTemplates": true, "guessesEncoding": true, "keepsBookmarks": true, "showsMap": true,
+            "showsStatus": true,
+        ])
+        style = Self.load("style", from: defaults) ?? HexStyle()
+        openingMode = defaults.string(forKey: "openingMode").flatMap(HexEditor.Mode.init) ?? .insert
+        choosesTemplates = defaults.bool(forKey: "choosesTemplates")
+        guessesEncoding = defaults.bool(forKey: "guessesEncoding")
+        keepsBookmarks = defaults.bool(forKey: "keepsBookmarks")
+        showsMap = defaults.bool(forKey: "showsMap")
+        showsStatus = defaults.bool(forKey: "showsStatus")
+        isBigEndian = defaults.bool(forKey: "isBigEndian")
+        inspections = Self.load("inspections", from: defaults) ?? Self.usualInspections
+    }
+
+    static let usualInspections: [Inspection] = [
+        .int8, .uint8, .int16, .uint16, .int32, .uint32, .int64, .uint64, .float32, .float64, .binary, .unixTime32,
+    ]
+
+    private func save(_ value: some Encodable, _ key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
+    private static func load<Value: Decodable>(_ key: String, from defaults: UserDefaults) -> Value? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    }
+}

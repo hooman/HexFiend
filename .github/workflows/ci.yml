@@ -33,3 +33,32 @@ jobs:
         run: swift build --build-tests 2>&1 | grep -vE '^\[[0-9]+/[0-9]+\]' | tee build.log
       - name: Test
         run: swift test --skip-build 2>&1 | grep -vE '^(◇|✔ Test )' | tail -200
+
+  app:
+    name: App
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release \
+            -derivedDataPath build -destination "generic/platform=macOS" build 2>&1 \
+            | tee build.log | grep -E "error:|warning:|BUILD|note: Using" | sort -u
+      - name: Check
+        run: |
+          app="build/Build/Products/Release/Hex Fiend.app"
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/Hex Fiend"
+          "$app/Contents/MacOS/hexf" template --list | tail -3
+          du -sh "$app"
+          mkdir -p dist
+          ditto -c -k --keepParent "$app" "dist/Hex Fiend.zip"
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'macos-26-intel'
+        with:
+          name: Hex Fiend
+          path: dist/Hex Fiend.zip
