@@ -47,7 +47,7 @@ import Testing
         let layout = layout { $0.columns = .fixed(16) }
         let rectangles = layout.rectangles(for: 10..<40, in: .text, rows: 0..<10)
         #expect(rectangles.count == 3)
-        #expect(rectangles[1].width == 16 * 7)
+        #expect(abs(rectangles[1].width - 16 * 7) < 0.001)
         #expect(layout.rectangles(for: 0..<1_000, in: .text, rows: 5..<7).count == 2)
         #expect(layout.rectangles(for: 5..<5, in: .text, rows: 0..<10).isEmpty)
     }

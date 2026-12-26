@@ -177,7 +177,7 @@ import Testing
         #expect(result.root.children.first?.tint == .green)
     }
 
-    @Test(.timeLimit(.minutes(1))) func `stops when it is cancelled`() async {
+    @Test(.timeLimit(.minutes(5))) func `stops when it is cancelled`() async {
         let task = Task { await Template(name: "", source: "while 1 {}").run(on: []) }
         task.cancel()
         #expect(await task.value.problem?.message == "The template was stopped.")

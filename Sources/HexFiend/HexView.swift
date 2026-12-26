@@ -27,7 +27,15 @@ public final class HexView: NSView {
 
     /// How to show it.
     public var style = HexStyle() {
-        didSet { if style != oldValue { applyStyle() } }
+        didSet {
+            guard style != oldValue else { return }
+            // Another font or number of columns moves everything. Keep what was at the top there.
+            let top = visibleRange(in: makeLayout(oldValue)).lowerBound
+            applyStyle()
+            guard window != nil, isScrollable else { return }
+            layoutSubtreeIfNeeded()
+            scroll(toRow: hexLayout.row(of: top))
+        }
     }
 
     /// Marks to draw behind the bytes; later ones go on top.
@@ -72,7 +80,6 @@ public final class HexView: NSView {
     var glyphs = GlyphCache()
     /// The text that an input method is still working on.
     var markedText = ""
-    /// The place where a vertical movement started, so that passing a short last line does not change the column.
     private var isForwardingScroll = false
     private var lastSelection: Selection?
 
@@ -112,7 +119,6 @@ public final class HexView: NSView {
     }
 
     private func applyStyle() {
-        let top = visibleRange.lowerBound
         font = style.font
         let width = font.advancement(forGlyph: font.glyph(withName: "zero")).width
         let ascent = font.ascender.rounded(.up)
@@ -121,11 +127,6 @@ public final class HexView: NSView {
             lineHeight: ascent + (-font.descender + font.leading).rounded(.up) + 2, baseline: ascent + 1)
         glyphs = GlyphCache(font: font)
         refresh()
-        // Another font or number of columns moves everything; keep what was at the top there.
-        if window != nil, isScrollable {
-            layoutSubtreeIfNeeded()
-            scroll(toRow: hexLayout.row(of: top))
-        }
     }
 
     /// Draws and arranges everything again.
@@ -139,7 +140,9 @@ public final class HexView: NSView {
     public override var isFlipped: Bool { true }
 
     /// Where everything is right now.
-    var hexLayout: HexLayout {
+    var hexLayout: HexLayout { makeLayout(style) }
+
+    private func makeLayout(_ style: HexStyle) -> HexLayout {
         let scroller =
             NSScroller.preferredScrollerStyle == .legacy && isScrollable
             ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
@@ -206,8 +209,9 @@ public final class HexView: NSView {
     }
 
     /// The bytes on screen, including those in lines that are partly visible.
-    public var visibleRange: Range<Int> {
-        let layout = hexLayout
+    public var visibleRange: Range<Int> { visibleRange(in: hexLayout) }
+
+    private func visibleRange(in layout: HexLayout) -> Range<Int> {
         let area = isScrollable ? CGRect(origin: origin, size: bounds.size) : visibleRect
         return layout.bytes(inRows: layout.rows(from: area.minY, height: area.height))
     }
@@ -219,7 +223,8 @@ public final class HexView: NSView {
     }
 
     private func scroll(toRow row: Int) {
-        scroll(toY: hexLayout.y(ofRow: row) - HexLayout.topMargin)
+        // The first line keeps its margin; any other goes right to the edge, without a piece of the one before.
+        scroll(toY: row == 0 ? 0 : hexLayout.y(ofRow: row))
     }
 
     func scroll(toY y: CGFloat) {
