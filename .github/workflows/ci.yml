@@ -20,7 +20,12 @@ defaults:
 jobs:
   package:
     name: Package on macOS
-    runs-on: macos-latest
+    # The two kinds of Mac wait in different queues.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - run: sw_vers; swift --version

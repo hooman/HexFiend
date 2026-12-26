@@ -37,14 +37,30 @@ extension ByteRope {
     ///   - path: The file or device, which must have exactly as many bytes as this rope.
     ///   - progress: Called now and then with the number of bytes dealt with so far.
     public func writeInPlace(to path: String, progress: (Int) -> Void = { _ in }) throws(ByteError) {
-        let current = try FileSource(path: path)
+        try writeInPlace(
+            takingOwnershipOf: try posix("save", path) { unsafe open(path, O_RDWR | O_CLOEXEC) }, path: path,
+            progress: progress)
+    }
+
+    /// Overwrites a file or device that is already open, such as a disk that an authorization service opened.
+    ///
+    /// The same as ``writeInPlace(to:progress:)`` otherwise.
+    ///
+    /// - Parameters:
+    ///   - descriptor: Open for reading and writing. It is closed in the end, whatever happens.
+    ///   - path: The name to show in messages.
+    ///   - progress: Called now and then with the number of bytes dealt with so far.
+    public func writeInPlace(
+        takingOwnershipOf descriptor: Int32, path: String, progress: (Int) -> Void = { _ in }
+    ) throws(ByteError) {
+        let file = OutputFile(descriptor: descriptor, path: path)
+        let current = try FileSource(
+            takingOwnershipOf: try posix("save", path) { fcntl(descriptor, F_DUPFD_CLOEXEC, 0) }, path: path)
         guard current.count == count else {
             throw ByteError(operation: "save", path: path, reason: "The number of bytes cannot change.")
         }
         // Bytes that moved within the file must be read before anything is written over them.
         let settled = try loadingMovedPieces(of: current.identity)
-        let file = OutputFile(
-            descriptor: try posix("save", path) { unsafe open(path, O_WRONLY | O_CLOEXEC) }, path: path)
         try file.write(settled, skippingUnmovedPiecesOf: current.identity, progress: progress)
         try posix("save", path) { fsync(file.descriptor) }
     }
