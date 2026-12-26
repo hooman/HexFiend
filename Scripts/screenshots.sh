@@ -24,7 +24,8 @@ swiftc -o "$work/windows" "$work/windows.swift"
 picture() {
     sleep 3
     local window
-    window=$("$work/windows" | head -1)
+    window=$("$work/windows" | sed -n 1p)
+    [ -n "$window" ] || { echo "$1: there is no window"; return 1; }
     screencapture -x -o -l "$window" "$out/$1.png"
     echo "$1: $(sips -g pixelWidth -g pixelHeight "$out/$1.png" | tail -2 | tr -s ' \n' ' ')"
 }
@@ -33,11 +34,11 @@ keys() { osascript -e "tell application \"System Events\" to $1"; }
 
 cp "$root/docs/images/icon.png" "$work/icon.png"
 # The same picture with some bytes changed, some removed, and some added.
-{ head -c 60 "$work/icon.png"; printf 'inserted'; tail -c +61 "$work/icon.png" | head -c 240 | LC_ALL=C tr '\000-\017' '\020-\037'; tail -c +320 "$work/icon.png"; } > "$work/changed.png"
+{ head -c 60 "$work/icon.png"; printf 'inserted'; head -c 300 "$work/icon.png" | tail -c 240 | LC_ALL=C tr '\000-\017' '\020-\037'; tail -c +320 "$work/icon.png"; } > "$work/changed.png"
 
 open -a "$app" "hexfiend://open?path=$work/icon.png&offset=16&length=8&template=Images/PNG.tcl&panel=template"
 sleep 5
-pgrep -x "Hex Fiend" > /dev/null
+pgrep -x "Hex Fiend" > /dev/null || { echo "The app is not running."; exit 1; }
 picture app
 open -a "$app" "hexfiend://open?path=$work/icon.png&offset=16&length=8&panel=data"
 picture data

@@ -88,6 +88,11 @@ jobs:
           ditto -c -k --keepParent "$app" "dist/Hex Fiend.zip"
       - name: Take pictures
         run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures
+      - name: TEMPORARY print pictures
+        if: always()
+        run: |
+          for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done
+          for f in ~/Library/Logs/DiagnosticReports/Hex*.ips; do [ -f "$f" ] && head -c 20000 "$f"; done; true
       - uses: actions/upload-artifact@v4
         with:
           name: Hex Fiend (${{ matrix.os }})
