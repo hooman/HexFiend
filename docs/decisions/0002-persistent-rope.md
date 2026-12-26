@@ -13,6 +13,8 @@ A document is a [`ByteRope`](../../Sources/HexFiendCore/Rope): a balanced tree w
 file” or hold a few bytes that were typed. It is a value. An edit makes a new tree that shares all but a few nodes with
 the old one, and the old one stays as it was.
 
+A simplified picture:
+
 ![An edit shares most of the tree](../images/rope.svg)
 
 Three things then need no code of their own:

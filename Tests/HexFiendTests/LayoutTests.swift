@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import HexFiend
 import Testing
 
@@ -13,7 +13,7 @@ import Testing
         return HexLayout(style: style, metrics: metrics, count: count, availableWidth: width)
     }
 
-    @Test(arguments: stride(from: 60.0, to: 3000, by: 37)) func `fills the width without going over it`(width: Double) {
+    @Test(arguments: Array(stride(from: 60.0, to: 3000, by: 37))) func `fills the width without going over it`(width: Double) {
         let fitted = layout(width: width)
         let wider = layout { $0.columns = .fixed(fitted.columns + 8) }
         #expect(fitted.width <= width || fitted.columns == 4)

@@ -30,7 +30,10 @@ enum Commands {
         return start..<end
     }
 
-    private static func hex(_ offset: Int) -> String { String(offset, radix: 16, uppercase: true).padded(to: 8) }
+    private static func hex(_ offset: Int) -> String {
+        let digits = String(offset, radix: 16, uppercase: true)
+        return String(repeating: "0", count: max(0, 8 - digits.count)) + digits
+    }
 
     // MARK: Printing
 

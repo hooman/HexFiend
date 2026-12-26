@@ -21,7 +21,7 @@ extension Session {
         let result: [UInt8]? =
             switch decoding {
             case .none: bytes
-            case .base64: Base64.decode(String(decoding: bytes, as: UTF8.self))
+            case .base64: Base64.decode(bytes)
             case .hex: HexText.bytes(String(decoding: bytes, as: UTF8.self))
             case .deflate: Self.decompress(bytes)
             }
@@ -38,7 +38,7 @@ extension Session {
     /// Tries the wrappers from the one that is easiest to recognize to the one that has nothing to recognize.
     private static func decompress(_ bytes: [UInt8]) -> [UInt8]? {
         for wrapper in [Inflate.Wrapper.gzip, .zlib, .none] {
-            if let result = try? Inflate.decompress(bytes, wrapper: wrapper, limit: 1 << 30) { return result }
+            if let result = Inflate.decompress(bytes, wrapper: wrapper, limit: 1 << 30) { return result }
         }
         return nil
     }

@@ -13,6 +13,8 @@ person must have either the old file or the new one. And saving one changed byte
 2. Write only the pieces of the document that are not already in the right place in the clone.
 3. Swap the clone and the original. `NSDocument` does that and keeps permissions, tags and the creation date.
 
+![The three steps](../images/saving.svg)
+
 The document then points at the new file. The old one has no name any more, but it stays open for as long as the undo
 history needs its bytes, so undo works across a save.
 
