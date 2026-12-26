@@ -1,3 +1,5 @@
+# .types = ( org.gnu.gnu-zip-archive, gz, tgz );
+#
 # GZIP file
 # based off https://tools.ietf.org/html/rfc1952
 

@@ -1,3 +1,5 @@
+# .types = ( woz );
+#
 # Apple/Applesauce WOZ.tcl
 # Binary format for Apple II disk images in the Applesauce WOZ format.
 # https://applesaucefdc.com/woz/reference2/

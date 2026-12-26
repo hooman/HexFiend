@@ -1,3 +1,5 @@
+# .types = ( public.aifc-audio, aifc );
+
 big_endian
 requires 0 "46 4F 52 4D" ;# FORM
 requires 8 "41 49 46 43" ;# AIFC

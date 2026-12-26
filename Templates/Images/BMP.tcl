@@ -1,3 +1,5 @@
+# .types = ( com.microsoft.bmp, bmp );
+#
 # Reference Templates
 # https://www.sweetscape.com/010editor/repository/files/BMP.bt
 # https://raw.githubusercontent.com/synalysis/Grammars/master/bitmap.grammar

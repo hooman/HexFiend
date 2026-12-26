@@ -1,3 +1,5 @@
+# .types = ( avi, webp );
+#
 # FileFormats/RIFF.tcl
 #
 # Template for generic RIFF files. Since this is more or less just a

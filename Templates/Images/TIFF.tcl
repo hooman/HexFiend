@@ -1,3 +1,5 @@
+# .types = ( public.tiff, tif, tiff );
+#
 # Reference Documents
 # TIFF Revision 6.0, Final -- Aldus Corporation -- June 3, 1992
 # TIFF Tag Reference -- Aware Systems

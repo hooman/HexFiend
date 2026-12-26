@@ -1,3 +1,5 @@
+# .types = ( org.xiph.flac, flac );
+#
 # FLAC binary template
 #
 # Specification can be found at:

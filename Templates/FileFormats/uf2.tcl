@@ -1,3 +1,5 @@
+# .types = ( uf2 );
+#
 # based on UF2 specification:
 # https://github.com/microsoft/uf2
 

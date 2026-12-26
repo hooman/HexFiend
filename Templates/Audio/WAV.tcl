@@ -1,3 +1,5 @@
+# .types = ( com.microsoft.waveform-audio, wav );
+
 proc parse_fmt {} {
     global num_channels
     section "Format Descriptor" {

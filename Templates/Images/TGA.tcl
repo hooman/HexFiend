@@ -1,3 +1,5 @@
+# .types = ( com.truevision.tga-image, tga );
+#
 # based off
 # https://en.wikipedia.org/wiki/Truevision_TGA#Header
 # http://www.paulbourke.net/dataformats/tga/

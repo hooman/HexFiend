@@ -1,3 +1,5 @@
+# .types = ( com.microsoft.windows-executable, exe, dll, sys, scr, efi );
+#
 # based off
 # http://www.delorie.com/djgpp/doc/exe/
 

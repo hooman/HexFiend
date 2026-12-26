@@ -154,10 +154,16 @@ public struct TextEncoding: Sendable, Identifiable {
         Self(id: "euc-kr", name: "Korean (EUC)", system: .coreFoundation(0x0940)),
     ]
 
-    /// Finds an encoding by its ``id``, forgiving about case and punctuation: `UTF8` finds `utf-8`.
+    /// Finds an encoding by its ``id`` or a common alias, forgiving about case and punctuation: `UTF8` finds `utf-8`.
     public init?(named name: String) {
         func simplified(_ name: String) -> String { name.lowercased().filter { $0.isLetter || $0.isNumber } }
-        let aliases = ["latin1": "iso88591", "macroman": "macintosh", "sjis": "shiftjis", "utf16": "utf16le"]
+        // The names that earlier versions used, which templates still do, come from the constants of Core Foundation.
+        let aliases = [
+            "latin1": "iso88591", "isolatin1": "iso88591", "macroman": "macintosh", "sjis": "shiftjis",
+            "utf16": "utf16le", "unicode": "utf16le", "utf32": "utf32le", "cp1252": "windows1252",
+            "windowslatin1": "windows1252", "windowslatin2": "windows1250", "windowscyrillic": "windows1251",
+            "windowsgreek": "windows1253", "doslatinus": "cp437", "ebcdicus": "cp037", "gb180302000": "gbk",
+        ]
         let wanted = simplified(name)
         guard let match = Self.all.first(where: { simplified($0.id) == aliases[wanted] ?? wanted }) else { return nil }
         self = match

@@ -1,3 +1,5 @@
+# .types = ( public.zip-archive, zip, jar, docx, xlsx, pptx, epub, ipa );
+#
 # Quick and Dirty ZIP Format by Lemnet
 # Expanded by fosterbrereton
 # https://en.wikipedia.org/wiki/Zip_(file_format)

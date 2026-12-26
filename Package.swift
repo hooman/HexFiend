@@ -38,6 +38,7 @@ let package = Package(
         .testTarget(name: "HexFiendCoreTests", dependencies: ["HexFiendCore"], swiftSettings: modernSwift),
         .testTarget(
             name: "HexFiendTemplatesTests", dependencies: ["HexFiendTemplates", "HexFiendCore"],
+            resources: [.copy("Conformance")],
             swiftSettings: modernSwift),
     ]
 )

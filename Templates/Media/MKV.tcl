@@ -1,3 +1,5 @@
+# .types = ( org.matroska.mkv, mkv, webm, mka );
+#
 # EBML, Matroska and webm binary template
 #
 # Specification can be found at:

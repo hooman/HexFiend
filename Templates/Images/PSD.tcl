@@ -1,3 +1,5 @@
+# .types = ( com.adobe.photoshop-image, psd );
+#
 # Official specification: https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/
 # Based on https://github.com/Reeywhaar/psd_lib/blob/master/psd_spec.md
 

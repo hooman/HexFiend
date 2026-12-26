@@ -1,3 +1,5 @@
+# .types = ( hvif );
+#
 # Haiku Vector Icon Format
 # This isn't really documented, all I had to work from was these source files:
 # https://github.com/haiku/haiku/blob/master/src/libs/icon/flat_icon/FlatIconFormat.h

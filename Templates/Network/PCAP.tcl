@@ -1,3 +1,5 @@
+# .types = ( pcap, cap );
+#
 # PCAP File Format template
 # Stig Bjorlykke <stig@bjorlykke.org>
 

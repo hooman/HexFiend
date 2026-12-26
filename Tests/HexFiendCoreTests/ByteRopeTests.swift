@@ -130,3 +130,32 @@ struct FileTests {
         }
     }
 }
+
+@Suite struct InflateTests {
+    // All made with Python's zlib module.
+    @Test(arguments: [
+        ("7801010500FAFF68656C6C6F062C0215", Inflate.Wrapper.zlib),  // stored
+        ("789CCB48CDC9C90700062C0215", .zlib),  // fixed codes
+        ("CB48CDC9C90700", .none),
+        ("1F8B08000000000002FFCB48CDC9C9070086A6103605000000", .gzip),
+    ]) func `decompresses`(hex: String, wrapper: Inflate.Wrapper) throws {
+        let bytes = try #require(HexText.bytes(hex))
+        #expect(Inflate.decompress(bytes, wrapper: wrapper) == Array("hello".utf8))
+        #expect(Inflate.decompress(Array(bytes.dropLast(bytes.count - 3)), wrapper: wrapper) == nil)
+    }
+
+    @Test func `decompresses codes made for the text`() throws {
+        let hex = """
+            78da8d94c10a80300c437fc55fdb50f4a0e0c1ffc7c39085bea67819737669daa4ebdbd39676de475bf6765ddf7eddce275bfb0c1f\
+            070cd79301d9f31c5c258762c9814408b604b008c1d09f630f3c3d663d159332b39223ac61341741029c5e238778c7a8a3353940b2\
+            4f59fe915823a18ce9e9cc837b644c0159837100b8a162f4b7b2a9991b3633fad975534b8619e42648e5dcd1623384356dbaa590cb\
+            6437aad043c17630825b8db2bd7a02f3592a679d32b92a296b3d30f93390eb1a8dc4092f957374dc2b4963b847c33837da3fff46af\
+            5e36db6768
+            """
+        let bytes = try #require(HexText.bytes(hex))
+        let text = try #require(Inflate.decompress(bytes))
+        let words = String(decoding: text, as: UTF8.self).split(separator: " ")
+        #expect(words.count == 300)
+        #expect(Set(words) == ["alpha", "beta", "gamma", "delta"])
+    }
+}

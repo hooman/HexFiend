@@ -1,3 +1,5 @@
+# .types = ( com.microsoft.ico, ico, cur );
+
 little_endian
 requires 0 "00 00"
 

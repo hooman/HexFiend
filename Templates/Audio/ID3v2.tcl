@@ -1,3 +1,5 @@
+# .types = ( public.mp3, mp3 );
+#
 # ID3v2 binary template
 #
 # Specification can be found at:

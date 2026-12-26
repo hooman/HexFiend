@@ -1,3 +1,5 @@
+# .types = ( ogg, oga, ogv, opus );
+#
 # OGG encapsulation format
 # Format specification can be found at:
 # https://tools.ietf.org/html/rfc3533

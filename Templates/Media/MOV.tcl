@@ -1,3 +1,5 @@
+# .types = ( com.apple.quicktime-movie, public.mpeg-4, mov, mp4, m4a, m4v, heic, avif );
+#
 # QT, mov, mp4
 # Format specification can be found at:
 # https://developer.apple.com/library/archive/documentation/QuickTime/QTFF/QTFFPreface/qtffPreface.html

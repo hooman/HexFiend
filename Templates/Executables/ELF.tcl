@@ -1,6 +1,9 @@
+# .types = ( so, elf, ko, axf );
+#
 # Executable and Linkable Format
 # embbededc 2021 
 
+requires 0 "7F 45 4C 46"
 little_endian
 
 section "File Header" {

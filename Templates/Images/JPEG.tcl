@@ -1,3 +1,5 @@
+# .types = ( public.jpeg, jpg, jpeg );
+#
 # JPEG Format
 # Author: Simon Jentzsch
 # Author: Foster Brereton

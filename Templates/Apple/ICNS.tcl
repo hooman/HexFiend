@@ -1,3 +1,5 @@
+# .types = ( com.apple.icns, icns );
+#
 # https://en.Wikipedia.org/wiki/Apple_Icon_Image_format
 big_endian
 requires 0 "69 63 6E 73"

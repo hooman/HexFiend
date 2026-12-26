@@ -1,3 +1,5 @@
+# .types = ( com.adobe.raw-image, dng );
+#
 # Images/DNG.tcl
 # 2021 Jul 14 | fosterbrereton | Initial implementation
 

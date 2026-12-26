@@ -1,3 +1,5 @@
+# .types = ( obj );
+#
 # Based on:
 #   https://docs.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-image_file_header
 #   https://docs.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-image_section_header

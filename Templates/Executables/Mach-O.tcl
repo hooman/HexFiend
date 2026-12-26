@@ -1,3 +1,5 @@
+# .types = ( com.apple.mach-o-binary, dylib, bundle, kext );
+#
 ####################################################################################################
 # Executables/Mach-O.tcl
 # 2021 Jul 14 | fosterbrereton | Initial implementation
