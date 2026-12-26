@@ -14,8 +14,8 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
     let isWritable: Bool
     let isInternal: Bool
 
-    /// The raw device: it skips the cache of the block device, which is slow and may be out of date.
-    var path: String { "/dev/r\(id)" }
+    /// The device. The raw one beside it, `/dev/rdisk…`, is faster but reads and writes nothing except whole sectors.
+    var path: String { "/dev/\(id)" }
 
     /// All disks that are connected now.
     @concurrent

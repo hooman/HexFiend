@@ -4,7 +4,7 @@ import PackageDescription
 // No dependencies, on purpose: an embedded hex view should not decide anything about its host's dependency graph
 // (docs/decisions/0009-no-dependencies.md).
 
-/// Settings every target shares.
+/// Settings every target shares. Warnings are errors only in CI: Xcode silences those of packages, and the two do not mix.
 let modernSwift: [SwiftSetting] = [
     // The features that become defaults in the Swift 7 language mode, listed one by one because the contents of the
     // `ApproachableConcurrency` bundle vary between toolchains.
@@ -14,7 +14,6 @@ let modernSwift: [SwiftSetting] = [
     .enableUpcomingFeature("InferIsolatedConformances"),
     .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
     .enableUpcomingFeature("ImmutableWeakCaptures"),
-    .treatAllWarnings(as: .error),
 ]
 
 /// Settings for the engine: nothing is tied to the main actor, and every unsafe construct is marked `unsafe`.
