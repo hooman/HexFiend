@@ -121,4 +121,16 @@ struct EditorTests {
         #expect(try editor.contents.read(0..<6) == [0, 1, 2, 3, 1, 2])
         #expect(try editor.contents.read((1 << 39) - 1..<(1 << 39) + 1) == [UInt8(((1 << 39) - 2) % 3 + 1), 0])
     }
+
+    @Test func `starts a new undo step after saving`() {
+        let editor = HexEditor([])
+        var steps = 0
+        editor.onChange = { steps += $0.continuesPrevious ? 0 : 1 }
+        editor.type([1], named: "Typing")
+        editor.type([2], named: "Typing")
+        #expect(steps == 1)
+        editor.rebase(onto: [1, 2])
+        editor.type([3], named: "Typing")
+        #expect(steps == 2)
+    }
 }

@@ -327,6 +327,8 @@ public final class HexEditor {
     /// - Precondition: `contents` holds the same bytes as the current contents.
     public func rebase(onto contents: ByteRope) {
         precondition(contents.count == count, "Rebasing must not change the bytes")
+        // What is typed from here on is a new step: undoing it must lead back to what was saved.
+        finishTyping()
         state.contents = contents
     }
 
