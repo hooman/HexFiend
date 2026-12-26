@@ -44,7 +44,7 @@ public struct HexStyle: Equatable, Codable, Sendable {
     public var fontSize: Double = 12
     /// How many bytes to put in a line.
     public var columns = Columns.automatic
-    /// How many bytes stand close together before a gap: 1, 2, 4, 8 or 16.
+    /// How many bytes stand close together before a gap, or 0 for no gaps at all.
     public var bytesPerGroup = 4
     /// Whether each line begins with its offset.
     public var showsOffsets = true
