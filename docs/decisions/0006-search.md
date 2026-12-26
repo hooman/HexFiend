@@ -30,3 +30,14 @@ lookup per byte, and never a second look: `(a+)+b` cannot hang the app.
 - No back references and no look‑around: those are what makes other engines slow.
 - Blocks overlap by the length of the longest match, so there must be one: a match of a pattern ends after 64 KB.
 - An expression that matches nothing at all, such as `a*`, is refused, because it would match everywhere.
+
+## Measurements
+
+500 MB of random bytes, already in the file cache, on a virtual machine with four cores, with `hexf find --count`:
+
+| Search | Time |
+|---|---|
+| Five bytes | 0.29 s |
+| Eight letters, in either case | 0.24 s |
+| `FF??FF??FF` | 1.3 s |
+| The pattern `ab[0-9]+cd` | 1.2 s |
