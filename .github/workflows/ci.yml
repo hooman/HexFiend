@@ -23,7 +23,7 @@ jobs:
       - name: Check the style
         run: swift format lint --strict --recursive Sources Tests App Package.swift
       - name: Test
-        run: swift test -Xswiftc -warnings-as-errors 2>&1 | grep -vE '^(◇|✔ Test |\[[0-9]+/)' | tail -200
+        run: swift test -Xswiftc -warnings-as-errors 2>&1 | grep -E 'Test run|Suite .*passed|✘|error|recorded' | tail -200
 
   package:
     name: Libraries on macOS
@@ -39,7 +39,7 @@ jobs:
       - name: Build
         run: swift build --build-tests -Xswiftc -warnings-as-errors 2>&1 | grep -vE '^\[[0-9]+/[0-9]+\]' | tee build.log
       - name: Test
-        run: swift test --skip-build -Xswiftc -warnings-as-errors 2>&1 | grep -vE '^(◇|✔ Test )' | tail -200
+        run: swift test --skip-build -Xswiftc -warnings-as-errors 2>&1 | grep -E 'Test run|Suite .*passed|✘|error|recorded' | tail -200
 
   documentation:
     name: Documentation
