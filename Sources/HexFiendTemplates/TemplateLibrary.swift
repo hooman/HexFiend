@@ -76,3 +76,13 @@ public struct TemplateLibrary: Sendable {
         return String(name[name.index(after: dot)...])
     }
 }
+
+extension TemplateLibrary {
+    /// Where people keep their own templates: the folder of this app, and the one of the versions before 3.0.
+    public static var userFolders: [URL] {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        return ["Hex Fiend/Templates", "com.ridiculousfish.HexFiend/Templates"].compactMap {
+            support?.appending(path: $0, directoryHint: .isDirectory)
+        }
+    }
+}
