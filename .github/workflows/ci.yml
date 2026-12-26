@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # A pipe fails if any part of it does. Without this, `swift build | tail` always succeeds.
+    shell: bash -euo pipefail {0}
+
+jobs:
+  package:
+    name: Package on macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sw_vers; swift --version
+      - name: Build
+        run: swift build --build-tests 2>&1 | grep -vE '^\[[0-9]+/[0-9]+\]' | tee build.log
+      - name: Test
+        run: swift test --skip-build 2>&1 | grep -vE '^(◇|✔ Test )' | tail -200
