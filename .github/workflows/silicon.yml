@@ -22,4 +22,6 @@ jobs:
         with:
           persist-credentials: false
       - run: sw_vers; swift --version
-      - run: swift test -Xswiftc -warnings-as-errors
+      - run: Scripts/coverage.sh
+        env:
+          SWIFT_FLAGS: -Xswiftc -warnings-as-errors

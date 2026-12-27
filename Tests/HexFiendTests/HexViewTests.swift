@@ -5,47 +5,29 @@ import Testing
 @testable import HexFiend
 
 @Suite struct HexViewTests {
-    /// A view in a window that is never shown.
-    private func makeView(_ contents: ByteRope, mode: HexEditor.Mode = .insert) -> (HexView, NSWindow) {
-        let view = HexView(editor: HexEditor(contents, mode: mode))
-        view.style.columns = .fixed(16)
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 700, height: 400), styleMask: [.titled], backing: .buffered,
-            defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = view
-        window.makeFirstResponder(view)
-        view.layoutSubtreeIfNeeded()
-        return (view, window)
-    }
-
-    private func press(_ view: HexView, _ commands: String...) {
-        for command in commands { view.doCommand(by: Selector(command + ":")) }
-    }
-
     @Test func `moves the caret with the standard key bindings`() {
         let (view, _) = makeView(ByteRope(repeating: 0, count: 100))
-        press(view, "moveRight", "moveDown")
+        view.press("moveRight", "moveDown")
         #expect(view.editor.selection.caret == 17)
-        press(view, "moveToEndOfLine")
+        view.press("moveToEndOfLine")
         #expect(view.editor.selection.caret == 32)
-        press(view, "moveUpAndModifySelection")
+        view.press("moveUpAndModifySelection")
         #expect(view.editor.selection.bounds == 16..<32)
-        press(view, "moveToEndOfDocument", "moveWordLeft")
+        view.press("moveToEndOfDocument", "moveWordLeft")
         #expect(view.editor.selection.caret == 96)
-        press(view, "moveToBeginningOfDocument", "moveLeft")
+        view.press("moveToBeginningOfDocument", "moveLeft")
         #expect(view.editor.selection.caret == 0)
     }
 
     @Test func `types in both columns`() throws {
         let (view, _) = makeView([])
-        view.insertText("4a4", replacementRange: NSRange(location: NSNotFound, length: 0))
+        view.type("4a4")
         #expect(try view.editor.contents.read(0..<2) == [0x4A, 0x40])
-        view.insertText("b", replacementRange: NSRange(location: NSNotFound, length: 0))
-        press(view, "insertTab")
-        view.insertText("Hi", replacementRange: NSRange(location: NSNotFound, length: 0))
+        view.type("b")
+        view.press("insertTab")
+        view.type("Hi")
         #expect(try view.editor.contents.read(0..<4) == [0x4A, 0x4B, 0x48, 0x69])
-        press(view, "deleteBackward")
+        view.press("deleteBackward")
         #expect(view.editor.count == 3)
     }
 
@@ -97,7 +79,7 @@ import Testing
     @Test func `leaves a disk its length`() {
         let (view, _) = makeView([1, 2, 3], mode: .overwrite)
         view.editor.select(0..<1)
-        press(view, "deleteBackward")
+        view.press("deleteBackward")
         view.cut(nil)
         #expect(view.editor.count == 3)
     }
@@ -105,7 +87,7 @@ import Testing
     @Test(arguments: [100_000, 1 << 32, 1 << 42]) func `scrolls to the end of a file of any size`(count: Int) {
         let (view, _) = makeView(ByteRope(repeating: 7, count: count))
         #expect(view.visibleRange.lowerBound == 0)
-        press(view, "moveToEndOfDocument")
+        view.press("moveToEndOfDocument")
         #expect(view.visibleRange.upperBound == count)
         #expect(view.visibleRange.count > 100)
         view.scroll(toOffset: count / 2)
@@ -142,7 +124,7 @@ import Testing
     @Test func `types into the text when no digits are shown`() throws {
         let (view, _) = makeView([])
         view.style.showsHex = false
-        view.insertText("Hi", replacementRange: NSRange(location: NSNotFound, length: 0))
+        view.type("Hi")
         #expect(try view.editor.contents.read(0..<2) == Array("Hi".utf8))
         view.style.showsHex = true
         view.style.showsText = false
