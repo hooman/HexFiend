@@ -16,6 +16,9 @@ let modernSwift: [SwiftSetting] = [
     .enableUpcomingFeature("ImmutableWeakCaptures"),
 ]
 
+// TODO: When we require Swift 6.4, remove the five `unsafe` that it calls unnecessary, around `withUnsafeBytes` and
+// `mutableBytes`. Swift 6.3 warns if they are missing, 6.4 if they are there, and the ones inside stay either way.
+
 /// Settings for the engine: nothing is tied to the main actor, and every unsafe construct is marked `unsafe`.
 let engine = modernSwift + [.defaultIsolation(nil), .strictMemorySafety()]
 

@@ -31,6 +31,10 @@ SWIFT
 swiftc -o "$work/window" "$work/window.swift"
 
 fail() { echo "error: $1"; exit 1; }
+
+dark_mode() {
+    osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $1" > /dev/null
+}
 keys() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
 link() { open -a "$app" "hexfiend://$1"; sleep 2; }
 
@@ -85,6 +89,11 @@ expect 'Hello'
 keys 'keystroke "w" using command down'
 echo "Editing and saving work."
 
+# Whatever this Mac uses, it gets back at the end, also if something fails.
+was_dark=$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode')
+trap 'dark_mode "$was_dark"' EXIT
+dark_mode false
+
 cp "$root/docs/images/icon.png" "$work/icon.png"
 # The same picture with some bytes changed, some removed, and some added.
 {
@@ -113,9 +122,8 @@ keys 'keystroke "w" using command down'
 link "compare?left=$work/icon.png&right=$work/changed.png"
 picture compare
 keys 'keystroke "w" using command down'
-osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'
+dark_mode true
 link "open?path=$work/icon.png&offset=16&length=8&panel=template"
 picture dark
-osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false'
 pgrep -x "Hex Fiend" > /dev/null || fail "The app has quit."
 pkill -x "Hex Fiend"

@@ -42,14 +42,16 @@ import Testing
         #expect(message?.contains(expected) == true, "\(message ?? "no problem")")
     }
 
-    @Test(
-        .timeLimit(.minutes(5)),
-        arguments: [
-            String(repeating: "[", count: deep), "set a " + String(repeating: "$a(", count: deep),
-            "expr {" + String(repeating: "[", count: deep) + "}",
-            "expr {1" + String(repeating: "+1", count: deep) + "}",
-            "expr {1" + String(repeating: "**1", count: deep) + "}",
-        ])
+    /// With its type spelled out, because Swift 6.4 takes too long to find it inside `@Test`.
+    private static let nested: [String] = [
+        String(repeating: "[", count: deep),
+        "set a " + String(repeating: "$a(", count: deep),
+        "expr {" + String(repeating: "[", count: deep) + "}",
+        "expr {1" + String(repeating: "+1", count: deep) + "}",
+        "expr {1" + String(repeating: "**1", count: deep) + "}",
+    ]
+
+    @Test(.timeLimit(.minutes(5)), arguments: nested)
     func `nesting without end is refused`(script: String) async {
         #expect(await run(script).problem != nil)
         // This one is parsed for its requirements, on whatever thread that happens.
