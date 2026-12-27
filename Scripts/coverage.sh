@@ -1,0 +1,33 @@
+#!/bin/bash
+# Runs the tests and says how many lines of the libraries and of the tool they reach.
+#
+# Usage: Scripts/coverage.sh [file for the badge]
+#
+# With a file, also writes the number the way that the badge in the README wants it (https://shields.io/badges/endpoint-badge).
+# `SWIFT_FLAGS` holds more options for `swift test`. The app is not part of it: CI tries that by using it. On Linux, the view is missing as well.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+llvm=
+[ "$(uname)" != Darwin ] || llvm=xcrun
+
+# shellcheck disable=SC2086  # several options, so without quotes
+swift test --enable-code-coverage ${SWIFT_FLAGS:-} 2>&1 | grep -E "Test run with|✘|error:|warning:"
+folder=$(dirname "$(swift test --show-codecov-path)")
+# The tests start the tool as a program of its own. Swift's report leaves that out, although the counts are there.
+tests=.build/debug/HexFiendPackageTests.xctest
+[ ! -d "$tests" ] || tests=$tests/Contents/MacOS/HexFiendPackageTests  # a bundle on the Mac, a file on Linux
+report() {
+    $llvm llvm-cov "$1" "$tests" -object .build/debug/hexf -instr-profile "$folder/default.profdata" \
+        -ignore-filename-regex '(/Tests/|\.build/|derived)' "${@:2}"
+}
+report report | awk '/^Filename|^TOTAL/ || /\.swift/ { printf "%-60s %7s %7s %8s\n", $1, $8, $9, $10 }'
+
+percent=$(report export -summary-only | python3 -c \
+    'import json, sys; print(round(json.load(sys.stdin)["data"][0]["totals"]["lines"]["percent"], 1))')
+echo "Coverage: $percent%"
+if [ $# -gt 0 ]; then
+    mkdir -p "$(dirname "$1")"
+    color=$(python3 -c 'import sys; p = float(sys.argv[1]); print("brightgreen" if p >= 90 else "green" if p >= 80 else "yellow")' \
+        "$percent")
+    echo "{\"schemaVersion\": 1, \"label\": \"coverage\", \"message\": \"$percent%\", \"color\": \"$color\"}" > "$1"
+fi

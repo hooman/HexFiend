@@ -1,3 +1,4 @@
+import Foundation
 import HexFiendCore
 import Testing
 
@@ -154,5 +155,39 @@ struct EditorTests {
         editor.rebase(onto: [1, 2])
         editor.type([3], named: "Typing")
         #expect(steps == 2)
+    }
+
+    @Test func `pastes over what is selected`() throws {
+        let editor = editor("0123456789")
+        editor.select(2..<5)
+        editor.replaceSelection(with: ByteRope("ab".utf8), named: "Paste")
+        #expect(try text(editor) == "01ab56789")
+        #expect(editor.selection == Selection(caret: 4))
+        editor.mode = .overwrite
+        editor.replaceSelection(with: ByteRope("cdefghij".utf8), named: "Paste")
+        #expect(try text(editor) == "01abcdefg")
+    }
+
+    @Test func `bookmarks stay inside the document`() {
+        let editor = editor("0123456789")
+        let marks = [0..<1, 9..<10, 9..<11, -1..<2].map { Bookmark(range: $0, label: "") }
+        editor.setBookmarks(marks, named: "")
+        #expect(editor.bookmarks.map(\.range) == [0..<1, 9..<10])
+        editor.replaceContents(with: [1, 2, 3], named: "")
+        #expect(editor.bookmarks.map(\.range) == [0..<1])
+        editor.reset(to: [1], bookmarks: marks)
+        #expect(editor.bookmarks.map(\.range) == [0..<1])
+        #expect(editor.count == 1)
+    }
+
+    @Test func `bookmarks survive being written down`() throws {
+        let bookmark = Bookmark(range: 3..<9, label: "“Größe”", tint: .blue)
+        let data = try JSONEncoder().encode([bookmark])
+        let read = try #require(try JSONDecoder().decode([Bookmark].self, from: data).first)
+        #expect((read.range, read.label, read.tint) == (3..<9, "“Größe”", .blue))
+        for range in [#""start":5,"end":4"#, #""start":-1,"end":4"#] {
+            let text = "{\(range),\"label\":\"\",\"tint\":\"blue\"}"
+            #expect(throws: DecodingError.self) { try JSONDecoder().decode(Bookmark.self, from: Data(text.utf8)) }
+        }
     }
 }

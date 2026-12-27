@@ -4,3 +4,6 @@ PRODUCT_NAME = hexf
 PRODUCT_BUNDLE_IDENTIFIER = io.github.hooman.HexFiend.hexf
 SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated
 SKIP_INSTALL = YES
+
+// Otherwise Xcode (26.6) gives the tool an application identifier, which macOS may only accept with a provisioning profile.
+ENTITLEMENTS_REQUIRED = NO

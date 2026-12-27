@@ -62,7 +62,7 @@ private struct AppearanceSettings: View {
                     LabeledContent("Size", value: settings.style.fontSize, format: .number)
                 }
                 Picker("Text encoding", selection: $settings.style.encodingID) {
-                    ForEach(TextEncoding.all) { Text($0.name).tag($0.id) }
+                    ForEach(TextEncoding.all) { Text($0.localizedName).tag($0.id) }
                 }
             }
             Section {

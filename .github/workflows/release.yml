@@ -1,31 +1,81 @@
-# Publishes the app when a version is tagged: git tag v3.0 && git push origin v3.0
+# Publishes the app as a draft when a version is tagged: git tag v3.0 && git push origin v3.0
+# Started by hand, it does the same but publishes nothing. docs/Releasing.md has the secrets that signing needs.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 defaults:
   run:
     shell: bash -euo pipefail {0}
 
 jobs:
-  release:
+  build:
+    name: Build
     runs-on: macos-26-intel
+    env:
+      IS_SIGNED: ${{ secrets.DEVELOPER_ID_CERTIFICATE != '' }}
     steps:
-      - uses: actions/checkout@v5
-      - name: Build
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Build and sign
+        env:
+          DEVELOPER_ID_CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
+          DEVELOPER_ID_PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
         run: |
+          settings=()
+          [ "$GITHUB_REF_TYPE" != tag ] || settings+=(MARKETING_VERSION="${GITHUB_REF_NAME#v}")
+          if [ "$IS_SIGNED" = true ]; then
+            source Scripts/signing.sh
+            settings+=("${signing[@]}")
+          else
+            echo "::warning::There is no certificate, so the app is not signed by a team. Shortcuts will not run its actions."
+          fi
           xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release \
             -derivedDataPath build -destination "generic/platform=macOS" \
-            MARKETING_VERSION="${GITHUB_REF_NAME#v}" build | tail -5
-      - name: Publish
+            ${settings[@]+"${settings[@]}"} build | grep -E "error:|warning:|BUILD" | sort -u
+          mv "build/Build/Products/Release/Hex Fiend.app" .
+          codesign --verify --deep --strict "Hex Fiend.app"
+      - name: Notarize
+        if: env.IS_SIGNED == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: Scripts/notarize.sh "Hex Fiend.app"
+      - name: Run the tool as people get it
         run: |
-          ditto -c -k --keepParent "build/Build/Products/Release/Hex Fiend.app" "Hex.Fiend.zip"
+          "Hex Fiend.app/Contents/MacOS/hexf" --help > /dev/null
+      - run: ditto -c -k --keepParent "Hex Fiend.app" "Hex.Fiend.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Release
+          path: Hex.Fiend.zip
+      - name: Forget the certificate
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
+
+  # Only this job may write to the repository, and it runs nothing that comes from it.
+  publish:
+    name: Publish
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
           gh release create "$GITHUB_REF_NAME" "Hex.Fiend.zip#Hex Fiend.zip" --draft --generate-notes \
             --title "Hex Fiend ${GITHUB_REF_NAME#v}"

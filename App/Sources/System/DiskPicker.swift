@@ -63,7 +63,7 @@ struct DiskPicker: View {
                 window?.close()
                 problem = nil
             } catch {
-                problem = "\((error as? ByteError)?.description ?? error.localizedDescription)"
+                problem = error.localizedDescription
             }
         }
     }

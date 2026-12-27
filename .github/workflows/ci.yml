@@ -19,9 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.3
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - name: Check the style
-        run: swift format lint --strict --recursive Sources Tests App Examples Package.swift
+        run: swift format lint --strict --recursive Sources Tests App Examples Fuzzing/Sources Package.swift
       - name: Test
         run: swift test -Xswiftc -warnings-as-errors 2>&1 | grep -E 'Test run|Suite .*passed|✘|error|recorded' | tail -200
 
@@ -30,18 +32,22 @@ jobs:
     # Also on Apple silicon, in silicon.yml: those Macs can be busy for a long time.
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - run: sw_vers; swift --version
-      - name: Build
-        run: swift build --build-tests -Xswiftc -warnings-as-errors 2>&1 | grep -vE '^\[[0-9]+/[0-9]+\]' | tee build.log
       - name: Test
-        run: swift test --skip-build -Xswiftc -warnings-as-errors 2>&1 | grep -E 'Test run|Suite .*passed|✘|error|recorded' | tail -200
+        env:
+          SWIFT_FLAGS: -Xswiftc -warnings-as-errors
+        run: Scripts/coverage.sh
 
   documentation:
     name: Documentation
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - run: Scripts/docs.sh site
       - name: Compile the tutorial
         run: |
@@ -66,13 +72,22 @@ jobs:
     # Builds for both processors. Macs with Apple silicon are often hours away here (December 2026).
     runs-on: macos-26-intel
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - name: Build
         run: |
           xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release \
             -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES \
             -destination "generic/platform=macOS" build 2>&1 \
             | tee build.log | grep -E "error:|warning:|BUILD" | sort -u
+      - name: Compare the string catalogs with the source
+        run: |
+          Scripts/strings.sh build
+          git diff --exit-code -- "*.xcstrings" || {
+            echo "::error::The string catalogs are not up to date. Build the app in Xcode and commit them."
+            exit 1
+          }
       - name: Check
         run: |
           app="build/Build/Products/Release/Hex Fiend.app"
@@ -81,6 +96,14 @@ jobs:
           # Without these, Shortcuts does not see what the app can do.
           test -d "$app/Contents/Resources/Metadata.appintents"
           test -d "$app/Contents/Resources/Templates"
+          # The words of the view, for the app and for Quick Look.
+          words="Contents/Resources/HexFiend_HexFiend.bundle/Contents/Resources/en.lproj"
+          test -d "$app/$words"
+          test -d "$app/Contents/PlugIns/Hex Fiend Preview.appex/$words"
+          # macOS may refuse to start a tool with this entitlement but without a provisioning profile.
+          if codesign -d --entitlements - --xml "$app/Contents/MacOS/hexf" 2> /dev/null | grep application-identifier; then
+            exit 1
+          fi
           # The licence has to be with every copy.
           test -f "$app/Contents/Resources/License.txt"
           "$app/Contents/MacOS/hexf" template list | wc -l
@@ -88,14 +111,14 @@ jobs:
           du -sh "$app" "$app/Contents/MacOS/"* "$app/Contents/PlugIns"
           mkdir -p dist
           ditto -c -k --keepParent "$app" "dist/Hex Fiend.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Hex Fiend
           path: dist/Hex Fiend.zip
       - name: Take pictures
         timeout-minutes: 12
         run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: Pictures

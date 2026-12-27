@@ -108,6 +108,9 @@ final class TemplateHost {
     // MARK: - Commands
 
     /// Adds the commands to an interpreter.
+    ///
+    /// A command uses the interpreter that it is called with. If it held this one, neither would ever be freed, and with them
+    /// the document and its open file.
     func install(in interpreter: TclInterpreter) {
         installNumbers(interpreter)
         installTimes(interpreter)
@@ -141,7 +144,7 @@ final class TemplateHost {
     private func defineField(
         _ interpreter: TclInterpreter, _ name: String, size: Int, kind: String? = nil,
         options allowed: Set<String> = [],
-        read: @escaping (_ bytes: [UInt8], _ options: [String: TclValue]) throws(Interruption) -> Field
+        read: @escaping (TclInterpreter, _ bytes: [UInt8], _ options: [String: TclValue]) throws(Interruption) -> Field
     ) {
         interpreter.register(name) { [self] tcl, words throws(Interruption) in
             var (options, label) = ([String: TclValue](), String?.none)
@@ -165,7 +168,7 @@ final class TemplateHost {
             }
             guard let data = take(size) else { throw .failure("Failed to read \(kind ?? name) bytes") }
             let range = offset - size..<offset  // before `-cmd` runs, which may move elsewhere
-            let (result, shown) = try read(data, options)
+            let (result, shown) = try read(tcl, data, options)
             var text = shown
             if let command = options["-cmd"] {
                 text = try tcl.evaluate(.list(try tcl.list(command) + [.string(text)])).string
@@ -181,14 +184,14 @@ final class TemplateHost {
             // `-hex` is for the sizes that are a power of two, as it has always been.
             for name in size == 1 ? [name, "byte"] : [name] {
                 defineField(interpreter, name, size: size, kind: name, options: size == 3 ? [] : ["-hex"]) {
-                    [self] bytes, options throws(Interruption) in
+                    [self] _, bytes, options throws(Interruption) in
                     let value = UInt64(bytes: bytes, isBigEndian: isBigEndian)
                     let hex = "0x" + String(value, radix: 16, uppercase: true).padded(to: size * 2)
                     return (TclValue(value), options["-hex"] == nil ? String(value) : hex)
                 }
             }
             guard size != 3 else { continue }
-            defineField(interpreter, "int\(size * 8)", size: size) { [self] bytes, _ throws(Interruption) in
+            defineField(interpreter, "int\(size * 8)", size: size) { [self] _, bytes, _ throws(Interruption) in
                 // Move the sign to the top bit and back, so that the shift copies it down.
                 let unused = UInt64(64 - size * 8)
                 let value = Int64(bitPattern: UInt64(bytes: bytes, isBigEndian: isBigEndian) << unused) >> Int64(unused)
@@ -203,15 +206,15 @@ final class TemplateHost {
             }
         }
         // As many digits as it takes to tell any two numbers apart.
-        defineField(interpreter, "float", size: 4) { [self] bytes, _ throws(Interruption) in
+        defineField(interpreter, "float", size: 4) { [self] _, bytes, _ throws(Interruption) in
             let value = Double(Float(bitPattern: UInt32(bytes: bytes, isBigEndian: isBigEndian)))
             return (.double(value), printf("%.9g", value))
         }
-        defineField(interpreter, "double", size: 8) { [self] bytes, _ throws(Interruption) in
+        defineField(interpreter, "double", size: 8) { [self] _, bytes, _ throws(Interruption) in
             let value = Double(bitPattern: UInt64(bytes: bytes, isBigEndian: isBigEndian))
             return (.double(value), printf("%.17g", value))
         }
-        defineField(interpreter, "uuid", size: 16) { [self] bytes, _ throws(Interruption) in
+        defineField(interpreter, "uuid", size: 16) { [self] _, bytes, _ throws(Interruption) in
             let digits = HexText.string(Inspection.swappingUUID(bytes, isBigEndian))
             var text = digits
             for place in [20, 16, 12, 8] { text.insert("-", at: text.index(text.startIndex, offsetBy: place)) }
@@ -256,7 +259,7 @@ final class TemplateHost {
     private func installTimes(_ interpreter: TclInterpreter) {
         func defineTime(_ name: String, size: Int, kind: String, since epoch: CivilDate) {
             defineField(interpreter, name, size: size, kind: kind, options: ["-utcOffset"]) {
-                [self] bytes, options throws(Interruption) in
+                [self] tcl, bytes, options throws(Interruption) in
                 let raw = UInt64(bytes: bytes, isBigEndian: isBigEndian)
                 // The Mac counts without a sign up to 2040; Unix has one.
                 let isUnsigned = epoch == .macEpoch
@@ -265,7 +268,7 @@ final class TemplateHost {
                     size == 8 || isUnsigned ? Int(truncatingIfNeeded: raw) : Int(Int32(truncatingIfNeeded: raw))
                 let shift =
                     try options["-utcOffset"].map { value throws(Interruption) in
-                        try interpreter.integer(value)
+                        try tcl.integer(value)
                     } ?? 0
                 let text = epoch.adding(seconds: seconds)?.adding(seconds: shift)?.description
                 return (
@@ -277,13 +280,13 @@ final class TemplateHost {
         defineTime("unixtime32", size: 4, kind: "int32", since: .unixEpoch)
         defineTime("unixtime64", size: 8, kind: "int64", since: .unixEpoch)
         // Shown as they are, without a check: a template is a good way to find out that they are wrong.
-        defineField(interpreter, "fatdate", size: 2, kind: "int16") { [self] bytes, _ throws(Interruption) in
+        defineField(interpreter, "fatdate", size: 2, kind: "int16") { [self] _, bytes, _ throws(Interruption) in
             let value = UInt16(bytes: bytes, isBigEndian: isBigEndian)
             let parts = [Int(value >> 5 & 0xF), Int(value & 0x1F)].map { String($0).padded(to: 2) }
             let text = "\(1980 + Int(value >> 9))-\(parts.joined(separator: "-"))"
             return (.string(text), text)
         }
-        defineField(interpreter, "fattime", size: 2, kind: "int16") { [self] bytes, _ throws(Interruption) in
+        defineField(interpreter, "fattime", size: 2, kind: "int16") { [self] _, bytes, _ throws(Interruption) in
             let value = UInt16(bytes: bytes, isBigEndian: isBigEndian)
             let parts = [value >> 11, value >> 5 & 0x3F, (value & 0x1F) * 2].map { String($0).padded(to: 2) }
             let text = parts.joined(separator: ":")

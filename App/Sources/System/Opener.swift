@@ -49,14 +49,14 @@ enum Opener {
     }
 
     static func compare(_ left: URL, _ right: URL) {
-        do throws(ByteError) {
+        do {
             let sides = [
                 ComparisonModel.Side(name: left.lastPathComponent, contents: try ByteRope(contentsOf: left.path)),
                 ComparisonModel.Side(name: right.lastPathComponent, contents: try ByteRope(contentsOf: right.path)),
             ]
             ComparisonWindow.show(sides[0], sides[1])
         } catch {
-            NSAlert(error: error.forAlert).runModal()
+            NSAlert(error: error).runModal()
         }
     }
 
@@ -78,15 +78,6 @@ enum Opener {
         } catch {
             NSApp.presentError(error)
         }
-    }
-}
-
-extension ByteError {
-    /// The error in the form that AppKit shows best.
-    nonisolated var forAlert: NSError {
-        NSError(
-            domain: code == 0 ? "HexFiend" : NSPOSIXErrorDomain, code: Int(code),
-            userInfo: [NSLocalizedDescriptionKey: description])
     }
 }
 

@@ -54,3 +54,10 @@ try editor.contents.write(to: newURL.path, replacing: url.path)
 
 In a document-based app, let `NSDocument` choose the new place and swap the files. The source of the Hex Fiend app shows
 how, in `Document.swift`.
+
+### Speak the user's language
+
+The view brings its own words, for its menu, for undo and for errors, and shows them in the languages that both it and your
+app have. `ByteError` and `SearchError` explain themselves in `localizedDescription`.
+
+The bytes always run from left to right, also when your app is mirrored for Arabic or Hebrew.

@@ -222,8 +222,9 @@ private struct NodeRow: View {
             Text(node.label).fontWeight(node.isSection ? .medium : .regular).lineLimit(1)
             Spacer(minLength: 8)
             if !node.value.isEmpty {
-                Text(node.value).font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(
-                    .middle)
+                Text(node.value).font(.callout.monospaced()).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.middle)
+                    .environment(\.layoutDirection, .leftToRight)
             }
         }
         .help(help)

@@ -8,6 +8,7 @@ struct FindBar: View {
     @Bindable var session: Session
     @Bindable var find: FindModel
     @FocusState private var isFocused: Bool
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
@@ -18,6 +19,8 @@ struct FindBar: View {
                     .font(.body.monospaced())
                     .focused($isFocused)
                     .onSubmit { step(.forward) }
+                    // Hexadecimal digits have the order of the file. Only text goes the way of the language.
+                    .environment(\.layoutDirection, find.kind == .text ? direction : .leftToRight)
                     .onKeyPress(.return, phases: .down) { key in
                         guard key.modifiers.contains(.shift) else { return .ignored }
                         step(.backward)
@@ -92,7 +95,7 @@ struct FindBar: View {
                 .disabled(find.scope == nil && session.editor.selection.isCaret)
             if find.kind == .text {
                 Picker("Encoding", selection: $find.encodingID) {
-                    ForEach(TextEncoding.all) { Text($0.name).tag($0.id) }
+                    ForEach(TextEncoding.all) { Text($0.localizedName).tag($0.id) }
                 }
             }
         } label: {

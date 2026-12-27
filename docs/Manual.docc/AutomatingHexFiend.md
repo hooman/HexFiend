@@ -11,9 +11,9 @@ template that suits, and *Open File at Offset*.
 
 The app has to be in the *Applications* folder, or Shortcuts does not list them.
 
-> Note: In a copy that is not signed by an Apple developer team, such as one from this project's builds, the actions are
-> listed but may not run: macOS 27.3 stops with “The operation couldn’t be completed”. <doc:UsingTheTerminal> has the same
-> functions and always works.
+> Note: The actions only run in a copy that is signed by an Apple developer team. In other copies, such as those from this
+> project's builds, macOS lists them but stops after half a minute with “The operation couldn’t be completed” (27.3). To
+> sign your own, set your team in Xcode, or use <doc:UsingTheTerminal>, which needs no signature.
 
 ### Finder
 

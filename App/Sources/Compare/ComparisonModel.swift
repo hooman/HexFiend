@@ -46,7 +46,7 @@ final class ComparisonModel {
                 let result = try await ByteComparison(of: left.contents, and: right.contents, alignment: alignment)
                 if !Task.isCancelled { comparison = result }
             } catch {
-                if !Task.isCancelled { problem = "\(error)" }
+                if !Task.isCancelled { problem = error.localizedDescription }
             }
         }
     }

@@ -1,0 +1,32 @@
+# OpenSSF Scorecard: rates how this repository is protected, once a week and after every change. The badge in the README reads
+# the result from api.scorecard.dev, and the details appear under Security → Code scanning.
+name: Scorecard
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  rate:
+    name: Scorecard
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write  # for the details
+      id-token: write  # proves to the service that the result is from here
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif

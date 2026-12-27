@@ -75,7 +75,7 @@ struct FileTests {
             let path = folder.appending(path: "pipe").path
             try #require(mkfifo(path, 0o600) == 0)
             let error = #expect(throws: ByteError.self) { try ByteRope(contentsOf: path) }
-            #expect(error?.reason.contains("pipe") == true)
+            #expect(error?.reason == .notAFile)
         }
     }
 
@@ -179,5 +179,12 @@ struct FileTests {
         let words = String(decoding: text, as: UTF8.self).split(separator: " ")
         #expect(words.count == 300)
         #expect(Set(words) == ["alpha", "beta", "gamma", "delta"])
+    }
+
+    @Test func `a disk that lies about its size is refused`() {
+        #expect(FileSource.size(ofDiskWith: 4, blocksOf: 512) == 2048)
+        #expect(FileSource.size(ofDiskWith: 0, blocksOf: 0) == 0)
+        #expect(FileSource.size(ofDiskWith: 1 << 54, blocksOf: 512) == nil)
+        #expect(FileSource.size(ofDiskWith: .max, blocksOf: .max) == nil)
     }
 }

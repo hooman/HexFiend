@@ -57,7 +57,7 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
     func open(forWriting isWriting: Bool) async throws -> Int32 {
         var sockets: [Int32] = [0, 0]
         guard socketpair(AF_UNIX, SOCK_STREAM, 0, &sockets) == 0 else {
-            throw failure(String(cString: strerror(errno)))
+            throw ByteError(.open, path: path, .system(errno))
         }
         defer { close(sockets[0]) }
         let process = Process()
@@ -75,12 +75,11 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
         let descriptor = Self.receiveDescriptor(from: sockets[0])
         process.waitUntilExit()
         guard let descriptor else {
-            throw failure(String(localized: "You need an administrator’s permission to do that."))
+            throw ByteError(
+                .open, path: path, .other(String(localized: "You need an administrator’s permission to do that.")))
         }
         return descriptor
     }
-
-    private func failure(_ reason: String) -> ByteError { ByteError(operation: "open", path: path, reason: reason) }
 
     /// Receives a file descriptor that another process sends through a socket.
     private static func receiveDescriptor(from socket: Int32) -> Int32? {

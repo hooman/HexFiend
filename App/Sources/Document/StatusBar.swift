@@ -9,6 +9,7 @@ struct StatusBar: View {
         HStack(spacing: 14) {
             Button(position) { session.bar = .jump }
                 .help("The offset of the caret, in hexadecimal and decimal. Click to go somewhere else.")
+                .environment(\.layoutDirection, .leftToRight)
             if !selection.isEmpty { Text(selection).foregroundStyle(.secondary) }
             Spacer()
             if let progress = session.find.progress {
@@ -17,7 +18,7 @@ struct StatusBar: View {
             }
             Text(Int64(session.editor.count), format: .byteCount(style: .file))
                 .foregroundStyle(.secondary)
-                .help("\(session.editor.count.formatted()) bytes")
+                .help("\(session.editor.count) bytes")
             encodings
         }
         .buttonStyle(.plain)
@@ -39,16 +40,14 @@ struct StatusBar: View {
         let selection = session.editor.selection
         guard !selection.isCaret else { return "" }
         let end = selection.bounds.upperBound - 1 + session.firstOffset
-        let count =
-            selection.count == 1
-            ? String(localized: "1 byte selected") : String(localized: "\(selection.count) bytes selected")
+        let count = String(localized: "\(selection.count) bytes selected")
         return "– 0x\(String(end, radix: 16, uppercase: true)), \(count)"
     }
 
     private var encodings: some View {
-        Menu(session.style.encoding.name) {
+        Menu(session.style.encoding.localizedName) {
             ForEach(TextEncoding.all) { encoding in
-                Toggle(encoding.name, isOn: isUsing(encoding))
+                Toggle(encoding.localizedName, isOn: isUsing(encoding))
             }
         }
         .menuStyle(.button)

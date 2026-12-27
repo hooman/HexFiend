@@ -2,11 +2,14 @@
 # Starts the app, uses it a little, and takes pictures of its windows for the documentation.
 # Also a test that the finished app starts, edits and saves, which is why CI runs it.
 #
-# Usage: Scripts/screenshots.sh "path/to/Hex Fiend.app" <output folder>
+# Usage: Scripts/screenshots.sh "path/to/Hex Fiend.app" <output folder> [arguments for the app]
+# With arguments, the app speaks another language: -AppleLanguages "(de)" for one that it has, or, to find texts that are
+# cut off or cannot be translated, -NSDoubleLocalizedStrings YES.
 # The script that runs it needs permission to control the computer and to record the screen.
 set -euo pipefail
 app=$1
 out=$2
+shift 2
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 mkdir -p "$out"
@@ -78,7 +81,7 @@ swiftc -o "$work/icons" "$work/icons.swift"
 # The app must not be in use, and must not open the windows of last time, or somebody's documents end up in the pictures.
 ! pgrep -x "Hex Fiend" > /dev/null || fail "Hex Fiend is running. Quit it first."
 printf 'Hello' > "$work/note.txt"
-open -a "$app" "$work/note.txt" --args -ApplePersistenceIgnoreState YES
+open -a "$app" "$work/note.txt" --args -ApplePersistenceIgnoreState YES "$@"
 wait_for_window
 sleep 3
 keys 'keystroke "4a"'
@@ -91,9 +94,11 @@ expect 'Hello'
 keys 'keystroke "w" using command down'
 echo "Editing and saving work."
 
-recent='menu items of menu "File" of menu bar item "File" of menu bar 1 whose name is "Open Recent"'
-count=$(osascript -e "tell application \"System Events\" to tell process \"Hex Fiend\" to count ($recent)")
-[ "$count" = 1 ] || fail "The File menu should have “Open Recent” once but has it $count times."
+if [ $# = 0 ]; then  # or the menu has another name
+    recent='menu items of menu "File" of menu bar item "File" of menu bar 1 whose name is "Open Recent"'
+    count=$(osascript -e "tell application \"System Events\" to tell process \"Hex Fiend\" to count ($recent)")
+    [ "$count" = 1 ] || fail "The File menu should have “Open Recent” once but has it $count times."
+fi
 
 # Whatever this Mac uses, it gets back at the end, also if something fails.
 was_dark=$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode')

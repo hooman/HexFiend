@@ -1,10 +1,68 @@
-/// Why a search could not start, in words for the person who typed it.
-public struct SearchError: Error, Equatable, Sendable, CustomStringConvertible {
-    /// The explanation: a complete sentence.
-    public let description: String
+/// Why a search could not start: what is wrong with what was typed.
+///
+/// ``description`` is a complete English sentence, for logs and the command line. An app that imports `HexFiend` gets one in
+/// the user's language from `localizedDescription`.
+public enum SearchError: Error, Equatable, Sendable {
+    /// There is nothing to look for.
+    case empty
+    /// A character is not a hexadecimal digit.
+    case notADigit(Character)
+    /// The last byte has only one digit.
+    case oddDigits
+    /// A character does not exist in the encoding.
+    ///
+    /// Indirect, because every call of the recursive parser reserves room for this type, and a thread has little stack.
+    indirect case notInEncoding(Character, TextEncoding)
+    /// The expression also matches no bytes at all, and those are everywhere.
+    case matchesNothing
+    /// The expression would take too much memory.
+    case tooLarge
+    /// The parentheses are nested too deeply.
+    case tooDeep
+    /// There is a `)` without a `(`.
+    case unopenedParenthesis
+    /// A `(` is never closed.
+    case unclosedParenthesis
+    /// A `[` is never closed.
+    case unclosedBracket
+    /// A range in brackets ends before it starts, as in `[z-a]`.
+    case reversedRange
+    /// A `*`, `+`, `?` or `{` has nothing before it.
+    case nothingToRepeat(Character)
+    /// Something is to be repeated twice, as in `a**`.
+    case repeatedTwice
+    /// What is in braces is not a count.
+    case malformedCount
+    /// The expression ends with a backslash.
+    case unfinishedEscape
+    /// A `\\x` without two hexadecimal digits.
+    case malformedByte
+    /// A letter that has no meaning after a backslash.
+    case unknownEscape(Character)
+}
 
-    init(_ description: String) {
-        self.description = description
+extension SearchError: CustomStringConvertible {
+    /// The explanation in English.
+    public var description: String {
+        switch self {
+        case .empty: "There is nothing to look for."
+        case .notADigit(let character): "“\(character)” is not a hexadecimal digit."
+        case .oddDigits: "The last byte has only one digit."
+        case .notInEncoding(let character, let encoding): "“\(character)” does not exist in \(encoding.name)."
+        case .matchesNothing: "This expression also matches nothing at all."
+        case .tooLarge: "This expression is too large."
+        case .tooDeep: "The parentheses are nested too deeply."
+        case .unopenedParenthesis: "There is a “)” without a “(”."
+        case .unclosedParenthesis: "A “(” is never closed."
+        case .unclosedBracket: "A “[” is never closed."
+        case .reversedRange: "A range in brackets runs backward."
+        case .nothingToRepeat(let character): "There is nothing before “\(character)” to repeat."
+        case .repeatedTwice: "Put parentheses around what is to be repeated a second time."
+        case .malformedCount: "Write a count as {3}, {3,} or {3,5}, up to 1000."
+        case .unfinishedEscape: "There is nothing after the last “\\”."
+        case .malformedByte: "Write a byte as \\x and two hexadecimal digits."
+        case .unknownEscape(let character): "“\\\(character)” has no meaning here."
+        }
     }
 }
 

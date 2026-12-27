@@ -22,7 +22,12 @@ DEAD_CODE_STRIPPING = YES
 STRIP_SWIFT_SYMBOLS = YES
 ENABLE_USER_SCRIPT_SANDBOXING = YES
 
-// Signed to run on this Mac. To give the app to others, set your team here or on the command line.
+// Words come from string catalogs, and the compiler keeps those up to date (docs/decisions/0013-languages.md).
+SWIFT_EMIT_LOC_STRINGS = YES
+LOCALIZATION_PREFERS_STRING_CATALOGS = YES
+
+// Signed to run on this Mac. To give the app to others, set your team here or on the command line. Shortcuts needs a team, too:
+// without one, macOS refuses to connect to the app, and every action fails after half a minute (27.3, December 2026).
 CODE_SIGN_STYLE = Manual
 CODE_SIGN_IDENTITY = -
 ENABLE_HARDENED_RUNTIME = YES

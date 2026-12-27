@@ -1,0 +1,250 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A range in brackets runs backward." : {
+
+    },
+    "A “(” is never closed." : {
+
+    },
+    "A “[” is never closed." : {
+
+    },
+    "ASCII" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual",
+      "shouldTranslate" : false
+    },
+    "Base64" : {
+      "shouldTranslate" : false
+    },
+    "Bytes" : {
+      "comment" : "What VoiceOver calls the hex view."
+    },
+    "C Array" : {
+
+    },
+    "Central European (Windows)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Copy" : {
+
+    },
+    "Copy As" : {
+
+    },
+    "Could not open the bytes: %@" : {
+
+    },
+    "Could not open “%@”: %@" : {
+      "comment" : "The path of a file, and the reason as a sentence.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not open “%1$@”: %2$@"
+          }
+        }
+      }
+    },
+    "Could not read the bytes: %@" : {
+
+    },
+    "Could not read “%@”: %@" : {
+      "comment" : "The path of a file, and the reason as a sentence.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not read “%1$@”: %2$@"
+          }
+        }
+      }
+    },
+    "Could not save the bytes: %@" : {
+
+    },
+    "Could not save “%@”: %@" : {
+      "comment" : "The path of a file, and the reason as a sentence.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not save “%1$@”: %2$@"
+          }
+        }
+      }
+    },
+    "Cut" : {
+
+    },
+    "Cyrillic (KOI8-R)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Cyrillic (Windows)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Delete" : {
+
+    },
+    "Greek (Windows)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Hexadecimal" : {
+
+    },
+    "Hexadecimal with Spaces" : {
+
+    },
+    "It is a folder." : {
+
+    },
+    "It is a pipe or socket, not a file." : {
+
+    },
+    "Japanese (EUC)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Japanese (Shift JIS)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Korean (EUC)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Nothing was written." : {
+
+    },
+    "Paste" : {
+
+    },
+    "Put parentheses around what is to be repeated a second time." : {
+
+    },
+    "Select All" : {
+
+    },
+    "Services" : {
+      "comment" : "Undo: a service of another app has replaced the selection."
+    },
+    "Simplified Chinese (GBK)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Swift Array" : {
+
+    },
+    "The file is shorter than when it was opened." : {
+
+    },
+    "The last byte has only one digit." : {
+
+    },
+    "The name contains a zero byte." : {
+
+    },
+    "The number of bytes cannot change." : {
+
+    },
+    "The parentheses are nested too deeply." : {
+
+    },
+    "There is a “)” without a “(”." : {
+
+    },
+    "There is nothing after the last “\\”." : {
+
+    },
+    "There is nothing before “%@” to repeat." : {
+
+    },
+    "There is nothing to look for." : {
+
+    },
+    "This expression also matches nothing at all." : {
+
+    },
+    "This expression is too large." : {
+
+    },
+    "Too many bytes have moved to rearrange them in place." : {
+
+    },
+    "Traditional Chinese (Big 5)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Typing" : {
+      "comment" : "Undo: something was typed."
+    },
+    "Unicode (UTF-16 Big-Endian)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Unicode (UTF-16 Little-Endian)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Unicode (UTF-32 Big-Endian)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Unicode (UTF-32 Little-Endian)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Unicode (UTF-8)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Western (DOS, Code Page 437)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Western (EBCDIC)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Western (ISO Latin 1)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Western (Mac Roman)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Western (Windows)" : {
+      "comment" : "The name of a text encoding.",
+      "extractionState" : "manual"
+    },
+    "Write a byte as \\x and two hexadecimal digits." : {
+
+    },
+    "Write a count as {3}, {3,} or {3,5}, up to 1000." : {
+
+    },
+    "“%@” does not exist in %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” does not exist in %2$@."
+          }
+        }
+      }
+    },
+    "“%@” is not a hexadecimal digit." : {
+
+    },
+    "“\\%@” has no meaning here." : {
+
+    }
+  },
+  "version" : "1.0"
+}
