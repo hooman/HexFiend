@@ -6,40 +6,31 @@ internal import HexFiendCore
 // MARK: - The mouse
 
 extension HexView {
-    private func gap(at event: NSEvent, in area: HexLayout.Area) -> Int {
+    /// Where an event is in the document: the only place that knows about both the window and the scroll position.
+    private func place(of event: NSEvent) -> CGPoint {
         let point = convert(event.locationInWindow, from: nil)
-        return hexLayout.gap(at: CGPoint(x: point.x + origin.x, y: point.y + origin.y), in: area)
+        return CGPoint(x: point.x + origin.x, y: point.y + origin.y)
     }
 
     public override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
-        let point = convert(event.locationInWindow, from: nil)
-        let place = CGPoint(x: point.x + origin.x, y: point.y + origin.y)
-        let layout = hexLayout
-        guard let area = layout.area(at: place.x) else { return }
+        guard let area = hexLayout.area(at: place(of: event).x) else { return }
         if area != .offsets { activeColumn = area == .text ? .text : .hex }
 
         // One click puts the caret, two take a group, three a line; the offsets stand for whole lines.
-        let unit =
+        let unit: HexLayout.Unit? =
             switch (area, event.clickCount) {
-            case (.offsets, _), (_, 3...): layout.columns
-            case (_, 2): area == .text ? 1 : max(1, style.bytesPerGroup)
-            default: 0
+            case (.offsets, _), (_, 3...): .line
+            case (_, 2): area == .text ? .byte : .group
+            default: nil
             }
         let isAdding = event.modifierFlags.contains(.command)
         let isExtending = event.modifierFlags.contains(.shift)
         let before = editor.selection
-        let anchor: Range<Int>
-        if isExtending {
-            anchor = before.anchor..<before.anchor
-        } else {
-            anchor = unitRange(around: layout, place, area, unit)
-        }
+        let anchor = isExtending ? before.anchor..<before.anchor : target(of: event, unit, in: area)
 
         track(from: event) { [self] event in
-            let point = convert(event.locationInWindow, from: nil)
-            let place = CGPoint(x: point.x + origin.x, y: point.y + origin.y)
-            let end = unitRange(around: hexLayout, place, area, unit)
+            let end = target(of: event, unit, in: area)
             // Dragging back over the start keeps the unit that it started with.
             let isBackward = end.lowerBound < anchor.lowerBound
             let next = Selection(
@@ -55,20 +46,12 @@ extension HexView {
         }
     }
 
-    /// The caret position under the mouse for a unit of 0, and the whole group or line there otherwise.
-    private func unitRange(
-        around layout: HexLayout, _ place: CGPoint, _ area: HexLayout.Area, _ unit: Int
-    ) -> Range<Int> {
-        guard unit > 0 else {
-            let gap = layout.gap(at: place, in: area)
-            return gap..<gap
-        }
-        let byte =
-            area == .offsets
-            ? layout.gap(at: CGPoint(x: 0, y: place.y), in: .offsets) : layout.byte(at: place, in: area)
-        let lineStart = byte / layout.columns * layout.columns
-        let start = lineStart + (byte - lineStart) / unit * unit
-        return start..<min(start + unit, lineStart + layout.columns, editor.count)
+    /// The unit under the mouse, or the gap that is nearest to it if there is no unit.
+    private func target(of event: NSEvent, _ unit: HexLayout.Unit?, in area: HexLayout.Area) -> Range<Int> {
+        let (layout, place) = (hexLayout, place(of: event))
+        if let unit { return layout.range(of: unit, at: place, in: area) }
+        let gap = layout.gap(at: place, in: area)
+        return gap..<gap
     }
 
     /// Follows the mouse until the button comes up, scrolling when it leaves the view.
@@ -94,8 +77,7 @@ extension HexView {
     }
 
     public override func menu(for event: NSEvent) -> NSMenu? {
-        let point = convert(event.locationInWindow, from: nil)
-        let place = CGPoint(x: point.x + origin.x, y: point.y + origin.y)
+        let place = place(of: event)
         if let area = hexLayout.area(at: place.x), area != .offsets, editor.count > 0 {
             // A click outside of the selection is about the byte under it.
             let byte = hexLayout.byte(at: place, in: area)
@@ -162,10 +144,10 @@ extension HexView {
     }
 
     private func move(_ motion: Motion, isExtending: Bool) {
-        let columns = hexLayout.columns
+        let layout = hexLayout
+        let columns = layout.columns
         let caret = editor.selection.caret
-        let lineStart = caret / columns * columns
-        let group = max(1, style.bytesPerGroup)
+        let line = layout.range(of: .line, around: caret)
         // Whole lines of the page, less one to keep the eye oriented.
         let page = max(1, Int(bounds.height / metrics.lineHeight) - 1)
         switch motion {
@@ -175,17 +157,11 @@ extension HexView {
             if isScrollable { scroll(toY: origin.y + CGFloat(count * page) * metrics.lineHeight) }
             editor.moveCaret(by: count * page * columns, extending: isExtending)
         case .groups(let count):
-            // Groups begin anew in each line, and the last one is shorter if they do not divide it.
-            if count < 0 {
-                let before = max(caret - 1, 0)
-                move(to: before - before % columns % group, isExtending)
-            } else {
-                let next = ((caret - lineStart) / group + 1) * group
-                move(to: lineStart + min(next, columns), isExtending)
-            }
-        case .lineStart: move(to: lineStart, isExtending)
+            let group = layout.range(of: .group, around: count < 0 ? max(caret - 1, 0) : caret)
+            move(to: count < 0 ? group.lowerBound : group.upperBound, isExtending)
+        case .lineStart: move(to: line.lowerBound, isExtending)
         // After the last byte of a line is before the first of the next: one place, shown there.
-        case .lineEnd: move(to: lineStart + columns, isExtending)
+        case .lineEnd: move(to: line.upperBound, isExtending)
         case .start: move(to: 0, isExtending)
         case .end: move(to: editor.count, isExtending)
         }
@@ -282,10 +258,10 @@ extension HexView: @MainActor NSTextInputClient {
     public func firstRect(forCharacterRange range: NSRange, actualRange: NSRangePointer?) -> NSRect {
         let layout = hexLayout
         let caret = editor.selection.caret
-        let row = layout.row(of: caret)
         let rectangle = NSRect(
-            x: layout.x(ofColumn: caret - row * layout.columns, in: area(of: activeColumn)) - origin.x,
-            y: layout.y(ofRow: row) - origin.y, width: metrics.characterWidth, height: metrics.lineHeight)
+            x: layout.x(of: caret, in: area(of: activeColumn)) - origin.x,
+            y: layout.y(ofRow: layout.row(of: caret)) - origin.y, width: metrics.characterWidth,
+            height: metrics.lineHeight)
         return window?.convertToScreen(convert(rectangle, to: nil)) ?? .zero
     }
 }
