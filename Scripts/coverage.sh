@@ -14,8 +14,27 @@ llvm=
 log=.build/tests.log
 mkdir -p .build
 code=0
+limit=${TEST_MINUTES:-12}
 # shellcheck disable=SC2086  # several options, so without quotes
-swift test --enable-code-coverage ${SWIFT_FLAGS:-} > "$log" 2>&1 || code=$?
+swift test --enable-code-coverage ${SWIFT_FLAGS:-} > "$log" 2>&1 &
+job=$!
+# A test that waits for ever would keep CI waiting for hours, and leave nothing to read.
+SECONDS=0
+while kill -0 $job 2> /dev/null; do
+    if [ $SECONDS -gt $((limit * 60)) ]; then
+        echo "The tests hang: stopped after $limit minutes. These have started and not finished:"
+        comm -23 <(grep -vE '^◇ Test (case |run )' "$log" | sed -n 's/^◇ Test \(.*\) started\.$/\1/p' | sort) \
+            <(sed -nE 's/^(✔|✘) Test (.*) (passed|failed) after .*/\2/p' "$log" | sed -E 's/ with [0-9]+ test cases?$//' | sort)
+        process=$(pgrep -f HexFiendPackageTests | tail -1)
+        [ -z "$llvm" ] || sample "$process" 2 | grep -v "^ *$" | head -200
+        pkill -f HexFiendPackageTests || true
+        sleep 2
+        kill $job 2> /dev/null || true
+        break
+    fi
+    sleep 1
+done
+wait $job || code=$?
 grep -E "Test run with|✘|error:|warning:" "$log" || true
 # If a test stops the main run loop, as the event loop of AppKit does, the process exits halfway and Swift calls that a success
 # (6.3, December 2026). Only the last line proves that all tests have run.
