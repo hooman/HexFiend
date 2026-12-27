@@ -23,7 +23,7 @@ public final class FindModel {
     }
 
     /// Why there is no result, or no replacement.
-    public nonisolated enum Problem: Error, Equatable {
+    public nonisolated enum Problem: Equatable, Sendable {
         /// The pattern cannot be understood. While it is being typed, this is the normal state of affairs.
         case pattern(SearchError)
         /// Some bytes could not be read.
