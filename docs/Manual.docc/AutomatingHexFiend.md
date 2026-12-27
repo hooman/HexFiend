@@ -13,8 +13,9 @@ template that suits, and *Open File at Offset*.
 
 Select a file and choose *Services → Open in Hex Fiend* from its context menu.
 
-Press the space bar to preview a file that no other app can show. If there is no preview, turn on *Hex Fiend Preview* in
-*System Settings → General → Login Items & Extensions → Quick Look*.
+Press the space bar to see the bytes of a program, a `.bin` file or a file without an extension. If there is no preview,
+turn on *Hex Fiend Preview* in *System Settings → General → Login Items & Extensions → Quick Look*. For a file with an
+extension that no app knows, such as `.dat`, macOS shows its own card: open it with the service instead.
 
 ### Links
 

@@ -25,12 +25,13 @@ jobs:
           SWIFT
           swiftc -o w w.swift
           look() { echo "== $1"; date; ./w | tr -d '\n'; echo; screencapture -x "$1.png"; sips -s format jpeg -Z 1400 "$1.png" --out "pictures/$1.png" >/dev/null; }
-          open -a "$app"; sleep 8; look 0-start; pkill -x "Hex Fiend"; sleep 1
-          Scripts/screenshots.sh "$app" pictures; look 1-after
-          for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done; rm pictures/*
-          open -a "$app" "hexfiend://open?path=$PWD/docs/images/icon.png&panel=template"; sleep 14; look 2-cold
-          pkill -x "Hex Fiend"; head -c 5000 docs/images/icon.png > /tmp/nothing; cp /tmp/nothing /tmp/a.bin; cp /tmp/nothing /tmp/b.dat; cp /bin/ls /tmp/prog
-          for f in nothing a.bin b.dat prog; do mdls -name kMDItemContentType /tmp/$f; (qlmanage -p /tmp/$f > ql.log 2>&1 &) ; sleep 7; look ql-$f; pkill qlmanage; sleep 1; done
-          log show --last 1m --predicate 'process CONTAINS "Hex Fiend Preview"' --style compact | grep -iE " E | F |error|sandbox" | tail -15 | cut -c1-300
+          ls ~/Library/"Saved Application State" ; defaults read io.github.hooman.HexFiend
+          probe() { sleep 9; look $1; sample "Hex Fiend" 1 -mayDie -file s.txt >/dev/null 2>&1; echo "SAMPLE $1"; sed -n '/Call graph/,/Thread_.*NSEventThread/p' s.txt | cut -c1-190 | head -75; }
+          open -a "$app"; probe a-first; pkill -x "Hex Fiend"; sleep 1
+          open -a "$app"; probe b-after-kill; pkill -x "Hex Fiend"; sleep 1
+          open -a "$app" docs/images/icon.png; probe c-file; osascript -e 'quit app "Hex Fiend"'; sleep 3; pgrep -lx "Hex Fiend"
+          open -a "$app"; probe d-after-quit; pkill -9 -x "Hex Fiend"; sleep 1
+          open -a "$app" docs/images/icon.png; probe e-after-kill9
+          log show --last 90s --predicate 'process == "Hex Fiend"' --style compact 2>/dev/null | grep -iE "restor|persist|exception|modal" | cut -c1-260 | tail -40
           for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done
           for f in ~/Library/Logs/DiagnosticReports/Hex*.ips; do [ -f "$f" ] && head -c 20000 "$f"; done; true
