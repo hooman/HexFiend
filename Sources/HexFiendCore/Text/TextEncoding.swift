@@ -210,8 +210,10 @@ public struct TextEncoding: Sendable, Identifiable {
         var index = 0
         while index < bytes.count {
             let decoded = decode(bytes, at: index)
-            // 4 bytes are never cut off.
-            guard decoded.character != nil || index > bytes.count - 4 else { return false }
+            // No character has more than 4 bytes, and those after the first are not ASCII in the ones that are cut off here:
+            // in Shift JIS there is only one left.
+            let isCutOff = index > bytes.count - 4 && bytes[(index + 1)...].allSatisfy { $0 >= 0x80 }
+            guard decoded.character != nil || isCutOff else { return false }
             index += decoded.length
         }
         return true
