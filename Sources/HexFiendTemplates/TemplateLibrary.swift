@@ -20,7 +20,7 @@ public struct TemplateLibrary: Sendable {
         for folder in folders {
             for path in Self.scripts(in: folder) where found[path] == nil {
                 let url = folder.appending(path: path)
-                guard let source = Self.read(url) else { continue }
+                guard let source = Self.read(url) else { continue }  // one bad file must not hide all the others
                 let name = url.deletingPathExtension().lastPathComponent
                 found[path] = Template(id: path, name: name, source: source, url: url)
             }
@@ -34,6 +34,8 @@ public struct TemplateLibrary: Sendable {
         return files.compactMap { $0 as? String }.filter { $0.lowercased().hasSuffix(".tcl") && !$0.hasPrefix(".") }
     }
 
+    /// The text of a script, or `nil` if it cannot be read. Bytes that are not UTF-8 are replaced: they are usually in
+    /// comments, by someone whose name has an accent.
     private static func read(_ url: URL) -> String? {
         (try? Data(contentsOf: url)).map { String(decoding: $0, as: UTF8.self) }
     }
@@ -71,6 +73,7 @@ public struct TemplateLibrary: Sendable {
         return ranked.sorted { $0.rank > $1.rank }.map(\.template)
     }
 
+    /// What follows the last dot, or nothing if there is no dot or only the one that hides the file.
     static func fileExtension(of name: String) -> String {
         guard let dot = name.lastIndex(of: "."), dot != name.startIndex else { return "" }
         return String(name[name.index(after: dot)...])

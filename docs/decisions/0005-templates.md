@@ -28,4 +28,8 @@ around, and the file under examination may come from an attacker. A template is 
 - A script that uses an exotic part of Tcl gets an error that names the command. We compare about 400 scripts with
   the results of the real Tcl, and run all bundled templates on random data in the tests.
 - Scripts can be stopped at any time. Every loop looks for that.
-- The interpreter recurses on the stack like the script does, so it runs in a thread with a large one.
+- The interpreter recurses on the stack like the script does, so it runs in a thread with a large one, and everything
+  that can be nested has a limit. `HostileTests` holds scripts that try to break out of them.
+- A command refuses an option that it does not know. Ignoring it would show a wrong value that looks right.
+- There is no limit for the memory of a script as a whole, only for each text and list. A template can waste memory until
+  someone stops it.

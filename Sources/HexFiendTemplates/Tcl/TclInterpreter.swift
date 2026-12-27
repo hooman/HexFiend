@@ -2,7 +2,13 @@
 ///
 /// It has the language and the commands that work on values, and nothing that reaches outside: no files, no processes,
 /// no network. A template from the internet can therefore show you nonsense, but it cannot do harm.
-/// docs/decisions/0005-templates.md explains why this exists, and `TclCommands.swift` holds the commands.
+/// docs/decisions/0005-templates.md explains why this exists; the files in `Commands` hold the commands.
+///
+/// A script is untrusted. It must not be able to crash the process, which is why everything it can nest has a limit
+/// (``depthLimit``, `TclExpression.depthLimit`, `TclParser.depthLimit`, `TclValue.depthLimit`), and why arithmetic on its
+/// numbers reports overflow instead of trapping. It may run forever, but not past the next ``checkCancellation()``.
+///
+/// Not thread-safe, and in need of a large stack: `Template` gives each run an interpreter and a thread of its own.
 package final class TclInterpreter {
     typealias Command = (TclInterpreter, [TclValue]) throws(Interruption) -> TclValue
 
@@ -53,9 +59,16 @@ package final class TclInterpreter {
     private var dictionaries: [String: TclDictionary] = [:]
     private var steps = 0
     private var depth = 0
+    /// How many expressions are inside one another right now, over all the scripts on the stack.
+    var expressionDepth = 0
 
-    /// Deep enough for real recursion, and shallow enough for the stack ``TemplateRun`` gives us.
+    /// Deep enough for real recursion, and shallow enough for the stack that `Template` gives us.
     private static let depthLimit = 500
+    /// The most text that one variable can hold, in bytes. A loop that goes on adding should end with a message before the
+    /// computer runs out of memory.
+    private static let textLimit = 64 << 20
+    /// The most items that a list in a variable can hold.
+    private static let listLimit = 1 << 24
 
     /// Commands that only decide what runs next. They do not appear in error traces, because the reference
     /// implementation compiles them away.
@@ -114,6 +127,11 @@ package final class TclInterpreter {
         return script
     }
 
+    /// Stops the script if the user has asked for it. Anything that takes long without running a script calls this.
+    func checkCancellation() throws(Interruption) {
+        if isCancelled() { throw .stopped("The template was stopped.") }
+    }
+
     private func run(_ script: TclScript) throws(Interruption) -> TclValue {
         guard depth < Self.depthLimit else {
             throw .failure("too many nested evaluations (infinite loop?)")
@@ -122,9 +140,13 @@ package final class TclInterpreter {
         defer { depth -= 1 }
         // Every loop and every call passes through here.
         steps += 1
-        if steps & 0x3FF == 0, isCancelled() { throw .stopped("The template was stopped.") }
+        if steps & 0x3FF == 0 { try checkCancellation() }
         var result = TclValue.empty
-        for command in script.commands { result = try run(command) }
+        for command in script.commands {
+            // Let go of the last result: `lappend` returned the very list that the next one wants to grow.
+            result = .empty
+            result = try run(command)
+        }
         return result
     }
 
@@ -257,6 +279,8 @@ package final class TclInterpreter {
     }
 
     /// Runs something in the variables of a caller, as `uplevel` does.
+    ///
+    /// - Precondition: `index` is a valid index of ``frames``, such as `frameIndex` returns.
     func evaluate(_ script: TclValue, atLevel index: Int) throws(Interruption) -> TclValue {
         let saved = frames
         frames = Array(frames[...index])
@@ -347,6 +371,13 @@ package final class TclInterpreter {
 
     @discardableResult
     func set(_ name: String, to value: TclValue) throws(Interruption) -> TclValue {
+        switch value {
+        case .string(let text) where text.utf8.count > Self.textLimit:
+            throw .failure("the text for \"\(name)\" is too long")
+        case .nested(let items, _) where items.count > Self.listLimit:
+            throw .failure("the list for \"\(name)\" is too long")
+        default: break
+        }
         let (base, element) = TclVariableName.split(name)
         guard let variable = variable(base, creating: true) else { return value }
         switch (variable.storage, element) {
@@ -362,7 +393,8 @@ package final class TclInterpreter {
         return value
     }
 
-    /// Changes a variable in place. The value is taken out while `body` runs, so that growing a list does not copy it.
+    /// Changes a variable in place. The value is taken out while `body` runs, so that growing a list does not copy it; for
+    /// the same reason nothing else may hold on to it. A `body` that throws must leave the value as it was.
     func update(
         _ name: String, orCreate initial: TclValue?, _ body: (inout TclValue) throws(Interruption) -> Void
     ) throws(Interruption) -> TclValue {
@@ -371,11 +403,10 @@ package final class TclInterpreter {
         if TclVariableName.split(name).element == nil {
             variable(name, creating: false)?.storage = .unset
         }
-        let original = value
         do throws(Interruption) {
             try body(&value)
         } catch {
-            try set(name, to: original)
+            try set(name, to: value)
             throw error
         }
         return try set(name, to: value)
@@ -427,6 +458,12 @@ package final class TclInterpreter {
         if self[keyPath: cache].count > 500 { self[keyPath: cache].removeAll() }
         self[keyPath: cache][text] = result
         return result
+    }
+
+    /// The bytes of a value. Unlike `TclValue.bytes` this fails if there are none to be had, rather than letting a command
+    /// go on with nothing and call it a success.
+    func bytes(_ value: TclValue) throws(Interruption) -> [UInt8] {
+        try value.bytes.orThrow("the bytes cannot be read, or there are too many")
     }
 
     func integer(_ value: TclValue) throws(Interruption) -> Int {

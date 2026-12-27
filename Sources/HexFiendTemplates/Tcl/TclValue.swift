@@ -5,16 +5,50 @@ internal import HexFiendCore
 /// To a script everything is text. Converting to and from text at every step would be slow and, for bytes, lossy, so a
 /// value keeps the form it was made in and becomes text only when a command looks at it as text (what the reference
 /// implementation calls "dual-ported objects").
+///
+/// Make lists and dictionaries with ``list(_:)`` and ``dictionary(_:)``. They keep the nesting within ``depthLimit``, on
+/// which everything that walks a value depends, including Swift when it frees one.
 enum TclValue {
     case string(String)
     case integer(Int128)
     case double(Double)
-    case list([TclValue])
-    case dictionary(TclDictionary)
+    /// A list, and how deeply lists and dictionaries are nested in it, itself included.
+    case nested([TclValue], depth: Int)
+    case table(TclDictionary)
     /// Raw bytes. A rope, so that `bytes eof` on a huge file reads nothing until someone looks.
     case bytes(ByteRope)
 
     static let empty = TclValue.string("")
+
+    /// How deeply lists and dictionaries can be nested before they are written out as text. To a script that makes no
+    /// difference, only to how fast it runs.
+    static let depthLimit = 500
+
+    static func list(_ items: [TclValue]) -> TclValue {
+        let depth = (items.lazy.map(\.depth).max() ?? 0) + 1
+        return depth > depthLimit ? .string(TclList.text(items)) : .nested(items, depth: depth)
+    }
+
+    static func dictionary(_ dictionary: TclDictionary) -> TclValue {
+        dictionary.depth > depthLimit ? .string(TclList.text(dictionary.flattened)) : .table(dictionary)
+    }
+
+    var depth: Int {
+        switch self {
+        case .nested(_, let depth): depth
+        case .table(let dictionary): dictionary.depth
+        default: 0
+        }
+    }
+
+    /// Adds items at the end, in constant time for each. (``list(_:)`` looks at all of them.)
+    ///
+    /// - Parameter items: What this value was a list of. Passed in so that it is not copied.
+    static func appending(_ new: ArraySlice<TclValue>, to items: consuming [TclValue], depth: Int) -> TclValue {
+        items += new
+        let depth = max(depth, (new.lazy.map(\.depth).max() ?? 0) + 1, 1)
+        return depth > depthLimit ? .string(TclList.text(items)) : .nested(items, depth: depth)
+    }
 
     init(_ value: Bool) { self = .integer(value ? 1 : 0) }
     init(_ value: some BinaryInteger) { self = .integer(Int128(value)) }
@@ -26,8 +60,9 @@ enum TclValue {
         case .string(let text): text
         case .integer(let value): String(value)
         case .double(let value): Self.text(value)
-        case .list(let items): TclList.text(items)
-        case .dictionary(let dictionary): TclList.text(dictionary.flattened)
+        case .nested(let items, _): TclList.text(items)
+        case .table(let dictionary): TclList.text(dictionary.flattened)
+        // Asking for text cannot fail in Tcl. Commands for which bytes matter use `TclInterpreter.bytes`, which can.
         case .bytes: TextEncoding.latin1Text(bytes ?? [])
         }
     }
@@ -53,7 +88,8 @@ enum TclValue {
 
     // MARK: As other things
 
-    /// The bytes this value stands for: raw bytes as they are, and text by the low byte of each character.
+    /// The bytes this value stands for: raw bytes as they are, and text by the low byte of each character. `nil` if there
+    /// are too many, or if they cannot be read.
     var bytes: [UInt8]? {
         switch self {
         case .bytes(let rope):
@@ -66,8 +102,8 @@ enum TclValue {
     /// The items of a list, or `nil` if this is not well-formed as one.
     var list: [TclValue]? {
         switch self {
-        case .list(let items): items
-        case .dictionary(let dictionary): dictionary.flattened
+        case .nested(let items, _): items
+        case .table(let dictionary): dictionary.flattened
         case .integer, .double: [self]
         case .string, .bytes: TclList.items(string)
         }
@@ -75,7 +111,7 @@ enum TclValue {
 
     /// The dictionary, or `nil` if this is not a list with an even number of items.
     var dictionary: TclDictionary? {
-        if case .dictionary(let dictionary) = self { return dictionary }
+        if case .table(let dictionary) = self { return dictionary }
         guard let items = list, items.count.isMultiple(of: 2) else { return nil }
         var result = TclDictionary()
         for index in stride(from: 0, to: items.count, by: 2) { result[items[index].string] = items[index + 1] }
@@ -88,8 +124,8 @@ enum TclValue {
         case .integer, .double: self
         case .string(let text): Self.number(text)
         case .bytes: Self.number(string)
-        case .list(let items): items.count == 1 ? items[0].number : nil
-        case .dictionary: nil
+        case .nested(let items, _): items.count == 1 ? items[0].number : nil
+        case .table: nil
         }
     }
 
@@ -124,7 +160,10 @@ enum TclValue {
             let prefix = digits.dropFirst().first.map { $0 | 0x20 }
             let radix = [UInt8(ascii: "x"): 16, UInt8(ascii: "b"): 2, UInt8(ascii: "o"): 8][prefix ?? 0]
             if let radix {
-                guard let value = Int128(Substring(digits.dropFirst(2)), radix: radix) else { return nil }
+                // Without the first check, Swift would accept a second sign, and negating the smallest number would trap.
+                let body = digits.dropFirst(2)
+                guard body.first.flatMap(HexText.nibble) != nil, let value = Int128(Substring(body), radix: radix)
+                else { return nil }
                 return .integer(isNegative ? -value : value)
             }
             // A leading zero means octal in Tcl 8, so `08` is not a number at all.
@@ -170,6 +209,9 @@ extension TextEncoding {
 struct TclDictionary {
     private(set) var keys: [String] = []
     private var values: [String: TclValue] = [:]
+    /// How deeply the values are nested, with this dictionary. It is not reduced when one is removed: finding out would
+    /// mean looking at all of them, and too high a number does no harm.
+    private(set) var depth = 1
 
     var count: Int { keys.count }
     var flattened: [TclValue] { keys.flatMap { [.string($0), values[$0] ?? .empty] } }
@@ -177,6 +219,7 @@ struct TclDictionary {
     subscript(key: String) -> TclValue? {
         get { values[key] }
         set {
+            depth = max(depth, (newValue?.depth ?? 0) + 1)
             let old = newValue.map { values.updateValue($0, forKey: key) } ?? values.removeValue(forKey: key)
             if old == nil, newValue != nil { keys.append(key) }
             if old != nil, newValue == nil { keys.removeAll { $0 == key } }
@@ -185,9 +228,10 @@ struct TclDictionary {
 
     /// Changes a value deep inside nested dictionaries, making the ones on the way as needed.
     ///
-    /// Returns `false` if something on the way is not a dictionary.
+    /// Returns `false` if something on the way is not a dictionary, or if the path is longer than ``TclValue/depthLimit``.
     mutating func set(_ value: TclValue?, at path: ArraySlice<TclValue>) -> Bool {
         guard let first = path.first?.string else { return true }
+        guard path.count <= TclValue.depthLimit else { return false }
         guard path.count > 1 else {
             self[first] = value
             return true

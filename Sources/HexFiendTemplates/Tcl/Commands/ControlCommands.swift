@@ -1,4 +1,4 @@
-/// Commands that decide what runs, and in what order.
+/// Commands that decide what runs, and in what order. Here, too, are the commands that are missing on purpose.
 extension TclInterpreter {
     func registerStandardCommands() {
         registerControlCommands()
@@ -189,11 +189,17 @@ extension TclInterpreter {
 
     private func runSwitch(_ words: [TclValue]) throws(Interruption) -> TclValue {
         var (index, style, ignoresCase) = (1, "-exact", false)
-        while index < words.count - 1, words[index].string.hasPrefix("-") {
+        // With two arguments the first is always the string: it may be a negative number.
+        options: while index < words.count - 2 {
             let option = words[index].string
+            guard option.hasPrefix("-") else { break }
             index += 1
-            if option == "--" { break }
-            if option == "-nocase" { ignoresCase = true } else { style = option }
+            switch option {
+            case "--": break options
+            case "-nocase": ignoresCase = true
+            case "-exact", "-glob", "-regexp": style = option
+            default: throw .failure("bad option \"\(option)\": must be -exact, -glob, -nocase, -regexp, or --")
+            }
         }
         guard index + 1 < words.count else {
             throw .usage("switch ?-option ...? string ?pattern body ...? ?default body?")
@@ -239,11 +245,11 @@ extension TclInterpreter {
             case "-code":
                 guard
                     let known = Self.codes[value.string]
-                        ?? value.integer.flatMap({ Interruption.Code(rawValue: Int($0)) })
+                        ?? value.integer.flatMap({ Int(exactly: $0) }).flatMap(Interruption.Code.init)
                 else { throw .failure("bad completion code \"\(value.string)\"") }
                 code = known
             case "-level": level = try integer(value)
-            default: break
+            default: break  // `-errorcode` and the like: nothing here ever looks at them
             }
             index += 2
         }
@@ -330,7 +336,7 @@ extension TclInterpreter {
     func frameIndex(_ level: Level, _ word: TclValue) throws(Interruption) -> Int {
         let index =
             switch level {
-            case .above(let count): frames.count - 1 - count
+            case .above(let count): count < 0 ? -1 : frames.count - 1 - count
             case .absolute(let index): index
             }
         guard frames.indices.contains(index) else { throw .failure("bad level \"\(word.string)\"") }

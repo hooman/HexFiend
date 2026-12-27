@@ -13,7 +13,8 @@ private import Synchronization
 /// print(result.text)  // Size: 1
 /// ```
 ///
-/// A template cannot read other files, start programs or use the network, so it is safe to run one you do not know.
+/// A template cannot read other files, start programs or use the network, so it is safe to run one you do not know. The
+/// worst it can do is waste time and memory until you cancel it.
 public struct Template: Identifiable, Sendable {
     /// Identifies the template in its library: the path within the templates folder, such as `Images/PNG.tcl`.
     public let id: String
@@ -52,7 +53,8 @@ public struct Template: Identifiable, Sendable {
 
     /// Finds the `requires` commands that run no matter what: those outside any other command, with plain arguments.
     ///
-    /// Knowing them without running the script is what lets a library find the right template for a file.
+    /// Knowing them without running the script is what lets a library find the right template for a file. A script with a
+    /// mistake in it has none; the mistake is reported when somebody runs it.
     private static func requirements(in source: String) -> [Requirement] {
         guard source.contains("requires"), let script = try? TclParser.parse(source) else { return [] }
         return script.commands.compactMap { command in
@@ -67,7 +69,7 @@ public struct Template: Identifiable, Sendable {
         }
     }
 
-    /// Whether the bytes are what the script requires, or `nil` if it does not say.
+    /// Whether the bytes are what the script requires, or `nil` if it does not say. Bytes that cannot be read are not.
     func accepts(_ bytes: ByteRope, at anchor: Int = 0) -> Bool? {
         guard !requirements.isEmpty else { return nil }
         return requirements.allSatisfy { requirement in
@@ -86,6 +88,7 @@ public struct Template: Identifiable, Sendable {
     /// This never fails: if the script does, the result says why and holds what was found until then. The script runs
     /// on a thread of its own, and cancelling the task stops it.
     ///
+    /// - Precondition: `anchor` is not negative, and not past the end of `bytes`.
     /// - Parameters:
     ///   - bytes: The document.
     ///   - anchor: Where in the document to start. The template sees this as position 0.
@@ -98,7 +101,8 @@ public struct Template: Identifiable, Sendable {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 // The interpreter uses the stack for the script's own nesting, and the threads that Swift's tasks run
-                // on have little of it. 64 MB are reserved, not used.
+                // on have little of it, 512 KB. The limits in `TclInterpreter` and `TclExpression` are chosen for these
+                // 64 MB, which are only reserved until they are used.
                 let thread = Thread {
                     continuation.resume(
                         returning: evaluate(bytes, anchor, fileName, library, isStopped: { isStopped.value }))

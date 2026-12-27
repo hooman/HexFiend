@@ -1,0 +1,85 @@
+import HexFiendCore
+import HexFiendTemplates
+import Testing
+
+// Templates and the files they read come from strangers. Each of these once crashed the app, hung it, or gave a wrong
+// answer without a word; now each ends with a message or the right answer.
+
+struct HostileTests {
+    private func run(_ script: String, on bytes: ByteRope = ByteRope(repeating: 0, count: 64)) async -> TemplateResult {
+        await Template(name: "Hostile", source: script).run(on: bytes)
+    }
+
+    private static let deep = 100_000
+
+    @Test(
+        .timeLimit(.minutes(1)),
+        arguments: [
+            ("goto 9223372036854775807; uint8 a", "Failed to read"),
+            ("goto -9223372036854775808; bytes eof x", "Failed to read"),
+            ("requires 9223372036854775807 00", "do not match"),
+            ("lrepeat 9223372036854775807 a b", "bad count"),
+            ("lrepeat 9223372036854775807", "bad count"),
+            ("format %*d -9223372036854775808 1", "too wide"),
+            ("format %99999999999999999999d 1", "too wide"),
+            ("binary scan abc a99999999999999999999 v", "too long"),
+            ("return -code 99999999999999999999 x", "bad completion code"),
+            ("clock scan \"9000000000000000000-01-01\"", "out of range"),
+            ("uplevel -9223372036854775808 x", "bad level"),
+            ("set x {}; lset x [lrepeat 1000000 0] v", "nested too deeply"),
+            ("dict set d {*}[lrepeat 100000 a] v", "missing value"),
+            ("set x a; while 1 {append x $x}", "too long"),
+            ("set x a; while 1 {lappend x {*}$x}", "too long"),
+            ("proc f {} {expr {[f]+1+1+1}}; f", "too many nested evaluations"),
+            ("set x [expr {1 << 126}]; expr {-(-$x - $x)}", "too large"),
+            ("set x [expr {1 << 126}]; incr x $x", "too large"),
+        ])
+    func `is refused with a message`(script: String, expected: String) async {
+        let message = await run(script).problem?.message
+        #expect(message?.contains(expected) == true, "\(message ?? "no problem")")
+    }
+
+    @Test(
+        .timeLimit(.minutes(1)),
+        arguments: [
+            String(repeating: "[", count: deep), "set a " + String(repeating: "$a(", count: deep),
+            "expr {" + String(repeating: "[", count: deep) + "}",
+            "expr {1" + String(repeating: "+1", count: deep) + "}",
+            "expr {1" + String(repeating: "**1", count: deep) + "}",
+        ])
+    func `nesting without end is refused`(script: String) async {
+        #expect(await run(script).problem != nil)
+        // This one is parsed for its requirements, on whatever thread that happens.
+        #expect(Template(name: "", source: "requires 0 00\n" + script).name.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("string match {[ab} a", "1"), ("string last a abc -9223372036854775808", "-1"),
+        ("lreplace {a b} 0 9223372036854775807", ""), ("format %.*s -1 abc", "abc"),
+        ("switch -5 {-5 {format yes}}", "yes"), ("binary scan abc x3X*a1 v; set v", "a"),
+        ("string length [encoding convertto ascii aéb]", "3"), ("catch {binary decode hex zz}", "1"),
+        ("catch {regexp -start 1 a ab}", "1"), ("catch {clock format 0 -timezone :Europe/Berlin}", "1"),
+        ("string map -nocase {A x} bab", "bxb"),
+    ])
+    func `gives the right answer`(script: String, expected: String) async {
+        let result = await run("entry Result [\(script.replacing("; ", with: "\n"))]")
+        #expect(result.problem == nil)
+        #expect(result.root.children.first?.value == expected)
+    }
+
+    @Test func `a number too long for a script is not a crash`() async {
+        let bytes = ByteRope([UInt8](repeating: 0xFF, count: 18) + [3])
+        #expect(await run("uleb128 Size", on: bytes).problem != nil)
+    }
+
+    @Test func `lists nested thousands deep are still lists`() async {
+        let result = await run(
+            """
+            set x end
+            for {set i 0} {$i < 3000} {incr i} {set x [list $x a]}
+            for {set i 0} {$i < 3000} {incr i} {set x [lindex $x 0]}
+            entry Result $x
+            """)
+        #expect(result.root.children.first?.value == "end")
+    }
+}

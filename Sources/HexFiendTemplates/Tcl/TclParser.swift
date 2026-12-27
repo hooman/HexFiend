@@ -33,10 +33,17 @@ final class TclScript {
 }
 
 /// Reads scripts according to the twelve rules of the Tcl manual page, `Tcl(n)`.
+///
+/// Scripts are also parsed while a library is loaded, on a thread with a small stack, so nesting has a limit here that is
+/// lower than elsewhere. Braces do not count: what is in them is only text until it runs.
 struct TclParser {
     private let text: [UInt8]
     private var index = 0
     private var line = 1
+    private var depth = 0
+
+    /// How many brackets and array indices can be inside one another.
+    private static let depthLimit = 100
 
     static func parse(_ text: String) throws(Interruption) -> TclScript {
         var parser = Self(text: Array(text.utf8))
@@ -174,6 +181,9 @@ struct TclParser {
 
     /// Reads text and substitutions up to, not including, a byte that ends the word.
     private mutating func parts(until isEnd: (UInt8) -> Bool) throws(Interruption) -> [TclScript.Part] {
+        guard depth < Self.depthLimit else { throw .failure("too many nested brackets") }
+        depth += 1
+        defer { depth -= 1 }
         var parts: [TclScript.Part] = []
         var pending: [UInt8] = []
         func flush() {
@@ -320,6 +330,7 @@ struct TclParser {
             return count > 0 ? value : nil
         }
         func append(_ value: UInt32?) {
+            // Half of a surrogate pair is not a character. Like a sequence without digits, it stands for its letter.
             guard let value, let scalar = Unicode.Scalar(value) else { return result.append(escaped) }
             result += String(Character(scalar)).utf8
         }

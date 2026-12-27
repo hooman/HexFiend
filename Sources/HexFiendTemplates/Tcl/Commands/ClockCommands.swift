@@ -1,6 +1,8 @@
 internal import Foundation
 internal import HexFiendCore
 
+// `clock(n)`, as far as templates need it.
+
 /// The `clock` command, in Coordinated Universal Time only: a file should read the same everywhere.
 extension TclInterpreter {
     func registerClockCommands() {
@@ -10,6 +12,9 @@ extension TclInterpreter {
             guard words.count >= 3 || name.hasSuffix("seconds") || name == "clicks" else {
                 throw .usage("clock \(name) ?arg ...?")
             }
+            // An option that is not honoured must not be ignored: the time shown would be wrong.
+            let zone = Self.option("-timezone", in: words)?.string.uppercased().filter { $0 != ":" } ?? "UTC"
+            guard zone == "UTC" || zone == "GMT" else { throw .failure("time zone \"\(zone)\" not found: only UTC is") }
             let now = Date().timeIntervalSince1970
             switch name {
             case "seconds": return TclValue(Int(now))

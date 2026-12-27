@@ -1,5 +1,7 @@
 /// Anything that stops a command before its natural end: a failure, or a `return`, `break` or `continue` on its way to
 /// whatever it applies to.
+///
+/// One error type for all of them, because Tcl treats them as one thing: `catch` sees each as a number.
 enum Interruption: Error {
     case failed(Failure)
     /// `level` is how many procedures are still to be left; `code` is what the last one then reports.

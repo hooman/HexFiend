@@ -1,4 +1,7 @@
 /// Commands that work on lists.
+///
+/// An index in a script can be any number. ``index(_:count:)`` makes an `Int` of it, and whoever uses that as an index
+/// brings it into range before calculating with it.
 extension TclInterpreter {
     func registerListCommands() {
         register("list") { _, words throws(Interruption) in .list(Array(words.dropFirst())) }
@@ -36,7 +39,9 @@ extension TclInterpreter {
         register("lrepeat") { tcl, words throws(Interruption) in
             guard words.count >= 2 else { throw .usage("lrepeat count ?value ...?") }
             let count = try tcl.integer(words[1])
-            guard count >= 0, count * (words.count - 2) <= 1 << 24 else { throw .failure("bad count \"\(count)\"") }
+            guard (0...1 << 24).contains(count), count * (words.count - 2) <= 1 << 24 else {
+                throw .failure("bad count \"\(count)\"")
+            }
             return .list((0..<count).flatMap { _ in words.dropFirst(2) })
         }
         register("linsert") { tcl, words throws(Interruption) in
@@ -51,13 +56,15 @@ extension TclInterpreter {
             guard words.count >= 4 else { throw .usage("lreplace list first last ?element ...?") }
             var items = try tcl.list(words[1])
             let first = min(max(try tcl.index(words[2], count: items.count), 0), items.count)
-            let end = min(max(try tcl.index(words[3], count: items.count) + 1, first), items.count)
+            let last = min(try tcl.index(words[3], count: items.count), items.count - 1)
+            let end = max(last + 1, first)
             items.replaceSubrange(first..<end, with: words.dropFirst(4))
             return .list(items)
         }
         register("lset") { tcl, words throws(Interruption) in
             guard words.count >= 3 else { throw .usage("lset listVar ?index? ?index ...? value") }
             let path = words.count == 4 ? try tcl.list(words[2]) : Array(words[2..<(words.count - 1)])
+            guard path.count <= TclValue.depthLimit else { throw .failure("the list is nested too deeply") }
             return try tcl.update(words[1].string, orCreate: nil) { value throws(Interruption) in
                 value = try tcl.replacing(path[...], in: value, with: words[words.count - 1])
             }
@@ -83,7 +90,8 @@ extension TclInterpreter {
 
     // MARK: Indices
 
-    /// Reads an index: `3`, `end`, `end-1`, `2+1`.
+    /// Reads an index: `3`, `end`, `end-1`, `2+1`. One too large or too small for an `Int` becomes the largest or smallest,
+    /// which is out of range for any list just the same.
     func index(_ value: TclValue, count: Int) throws(Interruption) -> Int {
         if let number = value.integer { return Int(clamping: number) }
         let text = value.string
@@ -128,7 +136,8 @@ extension TclInterpreter {
             switch option {
             case "-exact", "-glob", "-regexp": style = option
             case "-integer", "-real": options.insert(option)
-            case "-inline", "-all", "-not", "-nocase", "-ascii", "-sorted", "-dictionary": options.insert(option)
+            case "-inline", "-all", "-not", "-nocase": options.insert(option)
+            case "-ascii", "-sorted": break  // the first is the default, and the second only a hint to make it faster
             case "-index", "-start":
                 if option == "-index" { path = try list(words[position]) } else { start = try integer(words[position]) }
                 position += 1
@@ -181,8 +190,8 @@ extension TclInterpreter {
             case "-command", "-index":
                 if option == "-index" { path = try list(words[position]) } else { command = words[position] }
                 position += 1
-            case "-integer", "-real", "-decreasing", "-increasing", "-unique", "-nocase", "-ascii", "-dictionary":
-                options.insert(option)
+            case "-integer", "-real", "-decreasing", "-unique", "-nocase": options.insert(option)
+            case "-ascii", "-increasing": break  // the defaults
             default: throw .failure("bad option \"\(option)\"")
             }
         }

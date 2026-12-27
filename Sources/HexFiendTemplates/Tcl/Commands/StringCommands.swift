@@ -1,7 +1,7 @@
 internal import Foundation
 internal import HexFiendCore
 
-/// Commands that work on text.
+/// Commands that work on text: `string(n)`, `regexp(n)`, `regsub(n)` and a few small ones.
 extension TclInterpreter {
     func registerStringCommands() {
         register("string") { tcl, words throws(Interruption) in
@@ -21,7 +21,7 @@ extension TclInterpreter {
             tcl.log(text)
             return .empty
         }
-        register("encoding") { _, words throws(Interruption) in
+        register("encoding") { tcl, words throws(Interruption) in
             guard words.count >= 2 else { throw .usage("encoding subcommand ?arg ...?") }
             switch words[1].string {
             case "names": return .list(TextEncoding.all.map { .string($0.name) })
@@ -31,11 +31,13 @@ extension TclInterpreter {
                 let name = words.count > 3 ? words[2].string : "utf-8"
                 let value = words[words.count - 1]
                 if name == "identity" || name == "binary" || name == "iso8859-1" {
-                    return .bytes(ByteRope(value.bytes ?? []))
+                    return .bytes(ByteRope(try tcl.bytes(value)))
                 }
                 guard let encoding = TextEncoding(named: name) else { throw .failure("unknown encoding \"\(name)\"") }
-                if words[1].string == "convertfrom" { return .string(encoding.string(value.bytes ?? [])) }
-                return .bytes(ByteRope(encoding.encode(value.string) ?? []))
+                if words[1].string == "convertfrom" { return .string(encoding.string(try tcl.bytes(value))) }
+                // As in Tcl, a character that the encoding does not have becomes a question mark.
+                let unknown = encoding.encode("?") ?? []
+                return .bytes(ByteRope(value.string.flatMap { encoding.encode(String($0)) ?? unknown }))
             case let name: throw .failure("unknown or ambiguous subcommand \"\(name)\"")
             }
         }
@@ -45,8 +47,9 @@ extension TclInterpreter {
 
     private func runString(_ name: String, _ words: [TclValue]) throws(Interruption) -> TclValue {
         // Tcl counts code points, not what a reader sees as one character.
-        let text = words[0].string
-        let scalars = { Array(text.unicodeScalars) }
+        // Worked out only when needed: the length of a gigabyte of raw bytes is known without reading them.
+        var text: String { words[0].string }
+        let scalars = { Array(words[0].string.unicodeScalars) }
         func require(_ range: some RangeExpression<Int>, _ usage: String) throws(Interruption) {
             guard range.contains(words.count) else { throw .usage("string \(name) \(usage)") }
         }
@@ -61,8 +64,7 @@ extension TclInterpreter {
         case "range":
             try require(3...3, "string first last")
             if case .bytes(let rope) = words[0] {
-                let range = try range(words[1], words[2], count: rope.count)
-                return .bytes(ByteRope((try? rope.read(range)) ?? []))
+                return .bytes(rope[try range(words[1], words[2], count: rope.count)])
             }
             return Self.value(scalars()[try range(words[1], words[2], count: scalars().count)])
         case "replace":
@@ -159,7 +161,9 @@ extension TclInterpreter {
             let start = words.count > 2 ? max(0, try index(words[2], count: text.count)) : 0
             return TclValue(start <= limit ? (start...limit).first(where: isMatch) ?? -1 : -1)
         }
-        let end = words.count > 2 ? min(limit, try index(words[2], count: text.count) - needle.count + 1) : limit
+        let last =
+            words.count > 2 ? min(max(try index(words[2], count: text.count), -1), text.count - 1) : text.count - 1
+        let end = last - needle.count + 1
         return TclValue(end >= 0 ? (0...end).last(where: isMatch) ?? -1 : -1)
     }
 
@@ -174,7 +178,7 @@ extension TclInterpreter {
         while !rest.isEmpty {
             let rule = rules.first { key, _ in
                 !key.isEmpty
-                    && (ignoresCase ? rest.lowercased().hasPrefix(key.lowercased()) : rest.hasPrefix(key))
+                    && (ignoresCase ? rest.prefix(key.count).lowercased() == key.lowercased() : rest.hasPrefix(key))
             }
             if let rule {
                 result += rule.1
@@ -259,7 +263,7 @@ extension TclInterpreter {
                 isMatch = isMatch || (min(low, high)...max(low, high)).contains(character)
                 position += isRange ? 3 : 1
             }
-            return isMatch ? position + 1 : nil
+            return isMatch ? min(position + 1, pattern.count) : nil  // the “]” may be missing
         case let other: return other == character ? index + 1 : nil
         }
     }
@@ -280,29 +284,59 @@ extension TclInterpreter {
     static func contains(
         _ text: String, _ pattern: String, ignoringCase: Bool
     ) throws(Interruption) -> Bool {
-        try regex(pattern, ignoringCase: ignoringCase).firstMatch(in: text, range: whole(text)) != nil
+        try !find(regex(pattern, ignoringCase: ignoringCase), in: text, stopsAtFirst: true).isEmpty
     }
 
-    private func patternOptions(_ words: [TclValue]) -> (options: Set<String>, rest: ArraySlice<TclValue>) {
+    /// The matches of a regular expression in a text.
+    ///
+    /// These expressions, unlike `ByteRegex`, can take longer than the age of the universe. So the search reports back now
+    /// and then, and `check` gets to stop it.
+    private static func find(
+        _ regex: NSRegularExpression, in text: String, stopsAtFirst: Bool,
+        check: () throws(Interruption) -> Void = {}
+    ) throws(Interruption) -> [NSTextCheckingResult] {
+        var matches: [NSTextCheckingResult] = []
+        var problem: Interruption?
+        withoutActuallyEscaping(check) { check in
+            unsafe regex.enumerateMatches(in: text, options: .reportProgress, range: whole(text)) {
+                match, flags, stop in
+                if let match { matches.append(match) }
+                // The engine gives up when it runs out of memory. “No match” would be the wrong thing to say then.
+                if flags.contains(.internalError) { problem = .failure("the regular expression is too complex") }
+                do throws(Interruption) { try check() } catch { problem = error }
+                if problem != nil || stopsAtFirst && match != nil { unsafe stop.pointee = true }
+            }
+        }
+        if let problem { throw problem }
+        return matches
+    }
+
+    /// Splits the words of a command into options and the rest. An unknown option is an error: ignoring `-start` would give
+    /// the wrong answer and take the number after it for the pattern.
+    private func patternOptions(
+        _ words: [TclValue], allowed: Set<String>
+    ) throws(Interruption) -> (options: Set<String>, rest: ArraySlice<TclValue>) {
         var (options, rest) = (Set<String>(), words.dropFirst())
         while let option = rest.first?.string, option.hasPrefix("-") {
             rest.removeFirst()
             if option == "--" { break }
+            guard allowed.contains(option) else {
+                throw .failure("bad option \"\(option)\": must be \(allowed.sorted().joined(separator: ", ")), or --")
+            }
             options.insert(option)
         }
         return (options, rest)
     }
 
     private func runMatch(_ words: [TclValue]) throws(Interruption) -> TclValue {
-        let (options, rest) = patternOptions(words)
+        let (options, rest) = try patternOptions(words, allowed: ["-all", "-indices", "-inline", "-nocase"])
         guard rest.count >= 2 else { throw .usage("regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?") }
         let arguments = Array(rest)
         let text = arguments[1].string
         let regex = try Self.regex(arguments[0].string, ignoringCase: options.contains("-nocase"))
-        let found =
-            options.contains("-all")
-            ? regex.matches(in: text, range: Self.whole(text))
-            : regex.firstMatch(in: text, range: Self.whole(text)).map { [$0] } ?? []
+        let found = try Self.find(regex, in: text, stopsAtFirst: !options.contains("-all")) {
+            () throws(Interruption) in try checkCancellation()
+        }
         func group(_ match: NSTextCheckingResult, _ index: Int) -> TclValue {
             let range = index < match.numberOfRanges ? match.range(at: index) : NSRange(location: NSNotFound, length: 0)
             if options.contains("-indices") {
@@ -322,7 +356,7 @@ extension TclInterpreter {
     }
 
     private func runReplace(_ words: [TclValue]) throws(Interruption) -> TclValue {
-        let (options, rest) = patternOptions(words)
+        let (options, rest) = try patternOptions(words, allowed: ["-all", "-nocase"])
         guard (3...4).contains(rest.count) else {
             throw .usage("regsub ?-option ...? exp string subSpec ?varName?")
         }
@@ -342,8 +376,10 @@ extension TclInterpreter {
             default: template.append(next)
             }
         }
-        let count = options.contains("-all") ? regex.numberOfMatches(in: text, range: Self.whole(text)) : 1
-        guard let first = regex.firstMatch(in: text, range: Self.whole(text)) else {
+        let found = try Self.find(regex, in: text, stopsAtFirst: !options.contains("-all")) {
+            () throws(Interruption) in try checkCancellation()
+        }
+        guard let first = found.first else {
             if arguments.count > 3 { try set(arguments[3].string, to: arguments[1]) }
             return arguments.count > 3 ? TclValue(0) : arguments[1]
         }
@@ -351,6 +387,6 @@ extension TclInterpreter {
         let result = TclValue.string(regex.stringByReplacingMatches(in: text, range: range, withTemplate: template))
         guard arguments.count > 3 else { return result }
         try set(arguments[3].string, to: result)
-        return TclValue(count)
+        return TclValue(found.count)
     }
 }

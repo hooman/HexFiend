@@ -8,7 +8,7 @@ internal import HexFiendCore
 
 /// The language inside `expr` and the conditions of `if`, `while` and `for`.
 ///
-/// Parsed once into a tree. Unlike the rest of Tcl it has numbers, operators and precedence, much like C.
+/// Parsed once into a tree. Unlike the rest of Tcl it has numbers, operators and precedence, much like C: see `expr(n)`.
 indirect enum TclExpression {
     case value(TclValue)
     /// A variable, a command, or a quoted string with either inside.
@@ -66,6 +66,9 @@ indirect enum TclExpression {
 // MARK: - Parsing
 
 extension TclExpression {
+    /// The most operators in one expression. A row of them, `1+1+1+…`, makes a tree as deep as it is long.
+    private static let operatorLimit = 5000
+
     static func parse(_ text: String) throws(Interruption) -> TclExpression {
         var parser = Parser(text: Array(text.utf8), original: text)
         let result = try parser.ternary()
@@ -79,6 +82,7 @@ extension TclExpression {
         let original: String
         var index = 0
         var depth = 0
+        var operatorCount = 0
 
         var isAtEnd: Bool {
             mutating get {
@@ -107,6 +111,8 @@ extension TclExpression {
             var left = try unary()
             while let (`operator`, length) = peekOperator(), `operator`.precedence >= precedence {
                 index += length
+                operatorCount += 1
+                guard operatorCount <= TclExpression.operatorLimit else { throw .failure("expression is too long") }
                 // `**` groups to the right: 2**3**2 is 2**9.
                 let right = try binary(atLeast: `operator`.precedence + (`operator` == .power ? 0 : 1))
                 left = .binary(`operator`, left, right)
@@ -222,6 +228,9 @@ extension TclExpression {
 
         /// Moves past `$name`, `$name(…)`, `${…}` or `[…]`.
         private mutating func skipSubstitution() throws(Interruption) {
+            depth += 1
+            defer { depth -= 1 }
+            guard depth < 200 else { throw .failure("expression is nested too deeply") }
             if text[index] == UInt8(ascii: "[") {
                 index += 1
                 while index < text.count, text[index] != UInt8(ascii: "]") {
@@ -286,7 +295,16 @@ extension TclExpression {
 // MARK: - Evaluating
 
 extension TclExpression {
+    /// How many levels of expressions can be evaluated inside one another, over all scripts on the stack. A script can nest
+    /// 500 deep, with a long expression at each level; together those would not fit on any stack.
+    private static let depthLimit = 20_000
+
     func evaluate(in interpreter: TclInterpreter) throws(Interruption) -> TclValue {
+        guard interpreter.expressionDepth < Self.depthLimit else {
+            throw .failure("too many nested evaluations (infinite loop?)")
+        }
+        interpreter.expressionDepth += 1
+        defer { interpreter.expressionDepth -= 1 }
         switch self {
         case .value(let value):
             return value
@@ -320,7 +338,7 @@ extension TclExpression {
     private static func apply(_ symbol: Character, to value: TclValue) throws(Interruption) -> TclValue {
         if symbol == "!", let truth = value.boolean { return TclValue(!truth) }
         switch (symbol, value.number) {
-        case ("-", .integer(let value)?): return .integer(0 &- value)
+        case ("-", .integer(let value)?): return try integer(.subtract, 0, value)
         case ("-", .double(let value)?): return .double(-value)
         case ("+", let number?): return number
         case ("~", .integer(let value)?): return .integer(~value)
@@ -389,7 +407,8 @@ extension TclExpression {
         }
     }
 
-    private static func integer(_ operator: Operator, _ a: Int128, _ b: Int128) throws(Interruption) -> TclValue {
+    /// Calculates with whole numbers. An overflow is an error: a wrong number would be believed.
+    static func integer(_ operator: Operator, _ a: Int128, _ b: Int128) throws(Interruption) -> TclValue {
         let (value, overflow): (Int128, Bool)
         switch `operator` {
         case .add: (value, overflow) = a.addingReportingOverflow(b)
@@ -466,7 +485,9 @@ extension TclExpression {
             return TclValue(truth)
         case "abs":
             try requireCount(1...1)
-            if case .integer(let value) = numbers[0] { return .integer(value < 0 ? 0 &- value : value) }
+            if case .integer(let value) = numbers[0] {
+                return value < 0 ? try integer(.subtract, 0, value) : numbers[0]
+            }
             return .double(abs(numbers[0].doubleValue))
         case "double":
             try requireCount(1...1)

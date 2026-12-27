@@ -1,7 +1,9 @@
 internal import Foundation
 internal import HexFiendCore
 
-/// Commands that turn values into text or bytes by a pattern, and back: `format`, `scan` and `binary`.
+/// Commands that turn values into text or bytes by a pattern, and back: `format(n)`, `scan(n)` and `binary(n)`.
+///
+/// Widths and counts come from the script and are checked before anything of that size is made.
 extension TclInterpreter {
     func registerFormatCommands() {
         register("format") { tcl, words throws(Interruption) in
@@ -16,7 +18,7 @@ extension TclInterpreter {
             case "scan":
                 guard words.count > 3 else { throw .usage("binary scan value formatString ?varName ...?") }
                 return try tcl.unpackBytes(words[2], words[3].string, names: words[4...])
-            case "encode", "decode": return try Self.convertBytes(words)
+            case "encode", "decode": return try tcl.convertBytes(words)
             case let name: throw .failure("unknown or ambiguous subcommand \"\(name)\"")
             }
         }
@@ -32,6 +34,9 @@ extension TclInterpreter {
         var size = ""
         var kind: Character = "%"
     }
+
+    /// Reads digits. A number too large for an `Int` becomes `Int.max`, which every limit refuses, rather than nothing.
+    private static func count(_ digits: Substring) -> Int? { digits.isEmpty ? nil : Int(digits) ?? .max }
 
     private func format(_ pattern: String, _ values: ArraySlice<TclValue>) throws(Interruption) -> String {
         var result = ""
@@ -59,22 +64,23 @@ extension TclInterpreter {
             while let flag = rest.first, "-+ 0#".contains(flag) { conversion.flags.insert(rest.removeFirst()) }
             if rest.first == "*" {
                 rest.removeFirst()
-                conversion.width = try integer(next())
-                if conversion.width < 0 { conversion.flags.insert("-") }
-                conversion.width = abs(conversion.width)
+                let width = try integer(next())
+                if width < 0 { conversion.flags.insert("-") }
+                conversion.width = Int(clamping: width.magnitude)
             } else {
                 let digits = rest.prefix(while: \.isWholeNumber)
-                conversion.width = Int(digits) ?? 0
+                conversion.width = Self.count(digits) ?? 0
                 rest = rest.dropFirst(digits.count)
             }
             if rest.first == "." {
                 rest.removeFirst()
                 if rest.first == "*" {
                     rest.removeFirst()
-                    conversion.precision = try integer(next())
+                    let precision = try integer(next())
+                    conversion.precision = precision < 0 ? nil : precision  // as in C, negative means none
                 } else {
                     let digits = rest.prefix(while: \.isWholeNumber)
-                    conversion.precision = Int(digits) ?? 0
+                    conversion.precision = Self.count(digits) ?? 0
                     rest = rest.dropFirst(digits.count)
                 }
             }
@@ -94,12 +100,14 @@ extension TclInterpreter {
         switch conversion.kind {
         case "s": digits = conversion.precision.map { String(value.string.prefix($0)) } ?? value.string
         case "c":
-            digits = Unicode.Scalar(UInt32(truncatingIfNeeded: try wholeNumber(value))).map { String($0) } ?? "\u{FFFD}"
+            digits =
+                UInt32(exactly: try wholeNumber(value)).flatMap(Unicode.Scalar.init).map { String($0) } ?? "\u{FFFD}"
         case "d", "i", "u", "x", "X", "o", "b": (sign, digits) = try integerText(value, conversion)
         case "e", "E", "f", "F", "g", "G", "a", "A":
             guard let number = value.number?.doubleValue else {
                 throw .failure("expected floating-point number but got \"\(value.string)\"")
             }
+            guard conversion.precision ?? 0 <= 1000 else { throw .failure("the field is too wide") }  // see `printf`
             let flags = conversion.flags.contains("#") ? "#" : ""
             let pattern = "%\(flags).\(conversion.precision ?? 6)\(conversion.kind)"
             digits = printf(pattern, abs(number))
@@ -126,7 +134,7 @@ extension TclInterpreter {
         // Without a size, a number has 64 bits, as `long` does. With `ll` it has as many as it needs, and a sign.
         let bits = ["h": 16, "ll": 128][conversion.size] ?? 64
         let mask = bits == 128 ? UInt128.max : (UInt128(1) << UInt128(bits)) - 1
-        let pattern = UInt128(truncatingIfNeeded: whole) & mask
+        let pattern = UInt128(truncatingIfNeeded: whole) & mask  // the higher bits are meant to go
         let isSigned = conversion.kind == "d" || conversion.kind == "i" || bits == 128
         let isNegative = isSigned && pattern >> UInt128(bits - 1) == 1
         let magnitude = isNegative ? (~pattern & mask) + 1 : pattern
@@ -162,7 +170,7 @@ extension TclInterpreter {
             let isIgnored = pattern.first == "*"
             if isIgnored { pattern.removeFirst() }
             let digits = pattern.prefix(while: \.isWholeNumber)
-            let width = Int(digits) ?? .max
+            let width = Self.count(digits) ?? .max
             pattern = pattern.dropFirst(digits.count).drop { "hlLq".contains($0) }
             guard let kind = pattern.popFirst() else { throw .failure("bad scan conversion character") }
             let value: TclValue
@@ -195,6 +203,7 @@ extension TclInterpreter {
             if !isIgnored { results.append(value) }
         }
         guard words.count > 3 else { return .list(results) }
+        // As in C, fields that did not match leave their variables alone; the number returned says how many did.
         for (name, value) in zip(words.dropFirst(3), results) { try set(name.string, to: value) }
         return TclValue(results.isEmpty && text.isEmpty ? -1 : results.count)
     }
@@ -219,8 +228,8 @@ extension TclInterpreter {
         var length = 0
         let sign = text.first == "-" || text.first == "+" ? 1 : 0
         if "feg".contains(kind) {
-            // The longest beginning that is a number.
-            let candidate = text.prefix { "+-.0123456789eE".contains($0) }
+            // The longest beginning that is a number. Longer ones than this are noise, and trying each length takes time.
+            let candidate = text.prefix(1000).prefix { "+-.0123456789eE".contains($0) }
             length = candidate.count
             while length > 0 {
                 if let value = Double(candidate.prefix(length)) { return (.double(value), length) }
@@ -244,23 +253,26 @@ extension TclInterpreter {
         let kind: Character
         /// `nil` for none given, `.max` for `*`.
         let count: Int?
+        /// Whether a `u` asks for a number without a sign.
+        let isUnsigned: Bool
     }
 
     private static func fields(_ pattern: String) throws(Interruption) -> [Field] {
         var fields: [Field] = []
         var rest = pattern.filter { !$0.isWhitespace }[...]
         while let kind = rest.popFirst() {
-            if rest.first == "u" { rest.removeFirst() }
+            let isUnsigned = rest.first == "u"
+            if isUnsigned { rest.removeFirst() }
             if rest.first == "*" {
                 rest.removeFirst()
-                fields.append(Field(kind: kind, count: .max))
+                fields.append(Field(kind: kind, count: .max, isUnsigned: isUnsigned))
                 continue
             }
             let digits = rest.prefix(while: \.isWholeNumber)
             rest = rest.dropFirst(digits.count)
-            let count = Int(digits)
+            let count = count(digits)
             guard count ?? 0 <= 1 << 24 else { throw .failure("the field is too long") }
-            fields.append(Field(kind: kind, count: digits.isEmpty ? nil : count))
+            fields.append(Field(kind: kind, count: count, isUnsigned: isUnsigned))
         }
         return fields
     }
@@ -277,6 +289,7 @@ extension TclInterpreter {
         var output: [UInt8] = []
         var queue = values
         for field in try Self.fields(pattern) {
+            guard output.count <= 64 << 20 else { throw .failure("the result is too long") }
             if field.kind == "x" {
                 output += Array(repeating: 0, count: min(field.count ?? 1, 1 << 24))
                 continue
@@ -294,7 +307,7 @@ extension TclInterpreter {
                         }
                         bits = size == 4 ? UInt64(Float(number).bitPattern) : number.bitPattern
                     } else {
-                        bits = UInt64(truncatingIfNeeded: try wholeNumber(item))
+                        bits = UInt64(truncatingIfNeeded: try wholeNumber(item))  // Tcl keeps the low bytes as well
                     }
                     let bytes = (0..<size).map { UInt8(truncatingIfNeeded: bits >> UInt64($0 * 8)) }
                     output += isBigEndian ? bytes.reversed() : bytes
@@ -303,7 +316,7 @@ extension TclInterpreter {
             }
             switch field.kind {
             case "a", "A":
-                let bytes = value.bytes ?? []
+                let bytes = try bytes(value)
                 let count = field.count == .max ? bytes.count : field.count ?? 1
                 output += bytes.prefix(count)
                 output += Array(repeating: field.kind == "a" ? 0 : 0x20, count: max(0, count - bytes.count))
@@ -334,15 +347,14 @@ extension TclInterpreter {
     private func unpackBytes(
         _ value: TclValue, _ pattern: String, names: ArraySlice<TclValue>
     ) throws(Interruption) -> TclValue {
-        guard let bytes = value.bytes else { throw .failure("the value is too large") }
+        let bytes = try bytes(value)
         var (offset, converted) = (0, 0)
         var names = names
-        // `u` after the kind asks for an unsigned number; `fields` drops it, so look at the pattern again here.
-        let unsigned = Self.unsignedFields(pattern)
-        for (index, field) in try Self.fields(pattern).enumerated() {
+        for field in try Self.fields(pattern) {
             let rest = bytes.count - offset
             if "xX@".contains(field.kind) {
-                let count = field.count == .max ? rest : field.count ?? 1
+                // `*` means as far as possible, whatever the direction.
+                let count = min(field.count ?? 1, bytes.count)
                 offset = field.kind == "@" ? count : offset + (field.kind == "x" ? count : -count)
                 offset = min(max(offset, 0), bytes.count)
                 continue
@@ -359,7 +371,7 @@ extension TclInterpreter {
                         return .double(
                             size == 4 ? Double(Float(bitPattern: UInt32(bits))) : Double(bitPattern: bits))
                     }
-                    if unsigned.contains(index) { return TclValue(bits) }
+                    if field.isUnsigned { return TclValue(bits) }
                     let shift = UInt64(64 - size * 8)
                     return TclValue(Int64(bitPattern: bits << shift) >> Int64(shift))
                 }
@@ -392,22 +404,17 @@ extension TclInterpreter {
         return TclValue(converted)
     }
 
-    private static func unsignedFields(_ pattern: String) -> Set<Int> {
-        var (result, index) = (Set<Int>(), -1)
-        for character in pattern where character.isLetter || character == "@" {
-            if character == "u" { result.insert(index) } else { index += 1 }
-        }
-        return result
-    }
-
-    private static func convertBytes(_ words: [TclValue]) throws(Interruption) -> TclValue {
-        try require(words, 4...4, "binary \(words[1].string) format data")
-        let bytes = words[3].bytes ?? []
+    private func convertBytes(_ words: [TclValue]) throws(Interruption) -> TclValue {
+        try Self.require(words, 4...4, "binary \(words[1].string) format data")
         switch (words[1].string, words[2].string) {
-        case ("encode", "hex"): return .string(HexText.string(bytes).lowercased())
-        case ("encode", "base64"): return .string(Base64.encode(bytes))
-        case ("decode", "hex"): return .bytes(ByteRope(HexText.bytes(words[3].string) ?? []))
-        case ("decode", "base64"): return .bytes(ByteRope(Base64.decode(words[3].string.utf8) ?? []))
+        case ("encode", "hex"): return .string(HexText.string(try bytes(words[3])).lowercased())
+        case ("encode", "base64"): return .string(Base64.encode(try bytes(words[3])))
+        case ("decode", "hex"):
+            guard let bytes = HexText.bytes(words[3].string) else { throw .failure("invalid hexadecimal digits") }
+            return .bytes(ByteRope(bytes))
+        case ("decode", "base64"):
+            guard let bytes = Base64.decode(words[3].string.utf8) else { throw .failure("invalid base64 character") }
+            return .bytes(ByteRope(bytes))
         case (_, let format): throw .failure("unknown or ambiguous subcommand \"\(format)\"")
         }
     }
@@ -415,14 +422,16 @@ extension TclInterpreter {
 
 /// Formats a number as C does, which is what Tcl does.
 ///
-/// Not `String(format:)`, which strict memory safety judges differently on macOS and on Linux.
+/// Not `String(format:)`, which strict memory safety judges differently on macOS and on Linux (Swift 6.3.3, December 2026).
 ///
 /// - Parameters:
 ///   - pattern: One conversion for a `double`, such as `%.9g`, and nothing else.
 ///   - number: What to format.
+/// - Precondition: `pattern` takes exactly one `double`; anything else would read memory that is not there. It has at most
+///   1000 digits after the point, or the result would be cut off.
 func printf(_ pattern: String, _ number: Double) -> String {
     unsafe withVaList([number]) { arguments in
-        // The largest double has 309 digits before the point; Tcl scripts rarely want as many after it.
+        // 309 digits before the point are the most a `double` can have, and 1000 after it the most we allow.
         var buffer = [CChar](repeating: 0, count: 2048)
         let length = unsafe vsnprintf(&buffer, buffer.count, pattern, arguments)
         let digits = buffer.prefix(min(max(Int(length), 0), buffer.count - 1))

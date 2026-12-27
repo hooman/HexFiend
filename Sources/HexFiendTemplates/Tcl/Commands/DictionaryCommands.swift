@@ -1,4 +1,4 @@
-/// The `dict` command.
+/// The `dict` command: `dict(n)`.
 extension TclInterpreter {
     func registerDictionaryCommands() {
         register("dict") { tcl, words throws(Interruption) in
@@ -43,6 +43,7 @@ extension TclInterpreter {
         "exists": .init(minimum: 2, usage: "dictionary key ?key ...?") { tcl, words throws(Interruption) in
             var value = words[0]
             for key in words.dropFirst() {
+                // What is not a dictionary does not have the key. Tcl, too, answers no here instead of failing.
                 guard let next = (try? tcl.dictionary(value))?[key.string] else { return TclValue(false) }
                 value = next
             }
@@ -77,7 +78,7 @@ extension TclInterpreter {
             let step = words.count > 2 ? try tcl.wholeNumber(words[2]) : 1
             return try tcl.changeDictionary(words[0]) { dictionary throws(Interruption) in
                 let old = try tcl.wholeNumber(dictionary[words[1].string] ?? TclValue(0))
-                dictionary[words[1].string] = .integer(old &+ step)
+                dictionary[words[1].string] = try TclExpression.integer(.add, old, step)
             }
         },
         "append": .init(minimum: 2, usage: "dictVarName key ?value ...?") { tcl, words throws(Interruption) in
@@ -126,7 +127,9 @@ extension TclInterpreter {
             _ = try tcl.changeDictionary(words[0]) { dictionary throws(Interruption) in
                 for key in keys {
                     let value = tcl.exists(key) ? try tcl.get(key) : nil
-                    _ = dictionary.set(value, at: (Array(path) + [.string(key)])[...])
+                    guard dictionary.set(value, at: (Array(path) + [.string(key)])[...]) else {
+                        throw .failure("missing value to go with key")
+                    }
                 }
             }
             return result
@@ -138,9 +141,10 @@ extension TclInterpreter {
     ) throws(Interruption) -> TclValue {
         try update(name.string, orCreate: .empty) { value throws(Interruption) in
             var dictionary = try self.dictionary(value)
-            value = .empty
+            value = .empty  // so that `dictionary` can change in place
+            // Also after an error: every `body` checks before it changes something, so this is still the old dictionary.
+            defer { value = .dictionary(dictionary) }
             try body(&dictionary)
-            value = .dictionary(dictionary)
         }
     }
 }

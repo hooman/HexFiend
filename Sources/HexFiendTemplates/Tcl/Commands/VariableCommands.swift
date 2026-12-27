@@ -20,7 +20,7 @@ extension TclInterpreter {
             try Self.require(words, 2...3, "incr varName ?increment?")
             let step = words.count > 2 ? try tcl.wholeNumber(words[2]) : 1
             return try tcl.update(words[1].string, orCreate: TclValue(0)) { value throws(Interruption) in
-                value = .integer(try tcl.wholeNumber(value) &+ step)
+                value = try TclExpression.integer(.add, try tcl.wholeNumber(value), step)
             }
         }
         register("append") { tcl, words throws(Interruption) in
@@ -35,10 +35,10 @@ extension TclInterpreter {
         register("lappend") { tcl, words throws(Interruption) in
             guard words.count >= 2 else { throw .usage("lappend varName ?value ...?") }
             return try tcl.update(words[1].string, orCreate: .empty) { value throws(Interruption) in
-                var items = try tcl.list(value)
-                value = .empty
-                items += words.dropFirst(2)
-                value = .list(items)
+                let depth = value.depth
+                let items = try tcl.list(value)
+                value = .empty  // so that `items` is the only one left and can grow in place
+                value = .appending(words.dropFirst(2), to: consume items, depth: depth)
             }
         }
         register("global") { tcl, words throws(Interruption) in

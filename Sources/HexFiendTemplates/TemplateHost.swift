@@ -2,6 +2,9 @@ internal import Foundation
 internal import HexFiendCore
 
 /// The commands that templates add to Tcl, and the state behind them: a place in a document and a tree of entries.
+///
+/// Scripts and documents both come from strangers. Whatever number they contain, the arithmetic here must not overflow, and
+/// no entry may cover bytes that do not exist.
 final class TemplateHost {
     private let bytes: ByteRope
     /// Where the template starts. Positions in scripts count from here.
@@ -9,7 +12,11 @@ final class TemplateHost {
     private let fileName: String
     private let include: (String) -> String?
 
-    private var position = 0
+    /// Where the next field is read. A script may move it anywhere, also outside the document, where reading fails; it is
+    /// only kept from getting so large that adding to it would overflow. No file comes close to 2^62 bytes.
+    private var position = 0 {
+        didSet { position = min(max(position, -1 << 62), 1 << 62) }
+    }
     private var isBigEndian = false
     /// The sections being built, outermost first. The first one is the root and never closes.
     private var open: [TemplateNode]
@@ -42,6 +49,8 @@ final class TemplateHost {
     // MARK: - Reading
 
     private var offset: Int { anchor + position }
+    /// The offset, or the end of the document that it is beyond.
+    private var place: Int { min(max(offset, 0), bytes.count) }
     private var remaining: Int { max(0, bytes.count - offset) }
 
     /// Reads bytes and moves past them, or returns `nil` if there are not that many.
@@ -51,6 +60,7 @@ final class TemplateHost {
         return result
     }
 
+    /// Reads bytes, or returns `nil` if there are not that many or the disk fails. Scripts are told the same either way.
     private func peek(_ count: Int, at start: Int) -> [UInt8]? {
         guard count >= 0, start >= 0, start <= bytes.count, count <= bytes.count - start else { return nil }
         guard count <= Self.windowSize else { return try? bytes.read(start..<start + count) }
@@ -154,12 +164,13 @@ final class TemplateHost {
                 }
             }
             guard let data = take(size) else { throw .failure("Failed to read \(kind ?? name) bytes") }
+            let range = offset - size..<offset  // before `-cmd` runs, which may move elsewhere
             let (result, shown) = try read(data, options)
             var text = shown
             if let command = options["-cmd"] {
                 text = try tcl.evaluate(.list(try tcl.list(command) + [.string(text)])).string
             }
-            if let label { try add(label, text, range: offset - size..<offset) }
+            if let label { try add(label, text, range: range) }
             return options["-cmd"] == nil ? result : .string(text)
         }
     }
@@ -178,6 +189,7 @@ final class TemplateHost {
             }
             guard size != 3 else { continue }
             defineField(interpreter, "int\(size * 8)", size: size) { [self] bytes, _ throws(Interruption) in
+                // Move the sign to the top bit and back, so that the shift copies it down.
                 let unused = UInt64(64 - size * 8)
                 let value = Int64(bitPattern: UInt64(bytes: bytes, isBigEndian: isBigEndian) << unused) >> Int64(unused)
                 return (TclValue(value), String(value))
@@ -207,10 +219,13 @@ final class TemplateHost {
         }
         define(interpreter, "uleb128", "?label?") { [self] _, words throws(Interruption) in
             let found = peek(min(remaining, 19), at: offset).flatMap { LEB128.readUnsigned($0) }
-            guard let (value, length) = found else { throw .failure("Failed to read bytes") }
+            // Numbers of more than 127 bits do not fit a script's numbers. They are read by accident only.
+            guard let (wide, length) = found, let value = Int128(exactly: wide) else {
+                throw .failure("Failed to read bytes")
+            }
             position += length
             if let label = words.first { try add(label.string, String(value), range: offset - length..<offset) }
-            return TclValue(value)
+            return .integer(value)
         }
         define(interpreter, "sleb128", "?label?") { [self] _, words throws(Interruption) in
             let found = peek(min(remaining, 19), at: offset).flatMap { LEB128.readSigned($0) }
@@ -245,6 +260,7 @@ final class TemplateHost {
                 let raw = UInt64(bytes: bytes, isBigEndian: isBigEndian)
                 // The Mac counts without a sign up to 2040; Unix has one.
                 let isUnsigned = epoch == .macEpoch
+                // Truncating keeps every bit: it only says whether the top one is a sign.
                 let seconds =
                     size == 8 || isUnsigned ? Int(truncatingIfNeeded: raw) : Int(Int32(truncatingIfNeeded: raw))
                 let shift =
@@ -379,7 +395,7 @@ final class TemplateHost {
             let start = try tcl.integer(words[0])
             guard start >= 0 else { throw .failure("Offset must be >= 0, but was \(start)") }
             let wanted = HexText.bytes(words[1].string)
-            guard let wanted, peek(wanted.count, at: anchor + start) == wanted else {
+            guard let wanted, peek(wanted.count, at: anchor + min(start, bytes.count)) == wanted else {
                 isNotApplicable = true
                 throw .failure("Bytes at offset \(start) do not match \"\(words[1].string)\"")
             }
@@ -397,7 +413,7 @@ final class TemplateHost {
             guard open.count < 1000 else { throw .failure("sections are nested too deeply") }
             guard nextID < Self.entryLimit else { throw .stopped("The template made too many entries.") }
             var section = TemplateNode(
-                id: nextID, label: arguments[0].string, value: "", range: offset..<offset, isSection: true)
+                id: nextID, label: arguments[0].string, value: "", range: place..<place, isSection: true)
             section.isCollapsed = isCollapsed
             nextID += 1
             open.append(section)
@@ -445,11 +461,11 @@ final class TemplateHost {
             return .empty
         }
         define(interpreter, "entry", "label value ?length? ?offset?") { [self] tcl, words throws(Interruption) in
-            var range = offset..<offset
+            var range = place..<place
             if words.count > 2 {
                 let count = try tcl.integer(words[2])
                 guard count > 0 else { throw .failure("Length must be greater than 0, but was \(count).") }
-                let start = words.count > 3 ? try tcl.integer(words[3]) : position
+                let start = words.count > 3 ? try tcl.integer(words[3]) : max(place - anchor, 0)
                 guard start >= 0 else { throw .failure("Offset must be >= 0, but was \(start)") }
                 // An entry may claim to go past the end, if that is what the file says; the view shows what exists.
                 let first = min(anchor + min(start, bytes.count), bytes.count)
@@ -464,6 +480,7 @@ final class TemplateHost {
 
     private func installFiles(_ interpreter: TclInterpreter) {
         define(interpreter, "include", "path") { [self] tcl, words throws(Interruption) in
+            // Only within the folders of the library, however the path is written.
             let path = words[0].string
             guard !path.split(separator: "/").contains(".."), let script = include(path) else {
                 throw .failure("Include file not found: \"\(path)\"")

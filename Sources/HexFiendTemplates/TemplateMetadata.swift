@@ -54,6 +54,7 @@ extension Template {
             return types.contains { type in
                 if type.count > 2, type.hasPrefix("/"), type.hasSuffix("/") {
                     let pattern = String(type.dropFirst().dropLast())
+                    // A pattern with a mistake in it fits nothing. There is nobody to tell while a file is being opened.
                     return (try? TclInterpreter.contains(fileName, pattern, ignoringCase: true)) ?? false
                 }
                 return typeIdentifiers.contains(type)
