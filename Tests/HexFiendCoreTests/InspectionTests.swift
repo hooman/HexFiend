@@ -119,6 +119,15 @@ struct TextTests {
         }
     }
 
+    @Test func `ASCII ends at 7F`() {
+        // Fails without a limit of our own if the program that runs the tests was built with an old SDK, as in the
+        // toolchains of swift.org for the Mac.
+        #expect(TextEncoding.ascii.encode("é") == nil)
+        for byte in UInt8.min...UInt8.max {
+            #expect((TextEncoding.ascii.decode([byte], at: 0).character != nil) == (byte < 0x80))
+        }
+    }
+
     @Test func `Shift JIS mixes one- and two-byte characters`() {
         let bytes: [UInt8] = [0x41, 0x93, 0xFA, 0x96, 0x7B, 0xB1]
         #expect(TextEncoding.shiftJIS.string(bytes) == "A日本ｱ")

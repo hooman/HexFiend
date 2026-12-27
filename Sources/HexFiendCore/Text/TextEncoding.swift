@@ -290,11 +290,14 @@ private final class CharacterTable: Sendable {
             else { return nil }
             return character
         }
-        for byte in UInt8.min...UInt8.max {
+        // In a program built with an old SDK, Foundation reads the upper half of ASCII as Latin 1.
+        let isASCII = encoding == .ascii
+        for byte in 0...(isASCII ? 0x7F : UInt8.max) {
             guard let character = convert([byte]) else { continue }
             contents.single[Int(byte)] = character
             contents.codes[character] = contents.codes[character] ?? [byte]
         }
+        if isASCII { return contents }
         for lead in UInt8(0x81)...0xFE where contents.single[Int(lead)] == nil {
             for trail in UInt8(0x40)...0xFE {
                 guard let character = convert([lead, trail]) else { continue }
