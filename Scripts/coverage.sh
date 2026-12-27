@@ -13,7 +13,8 @@ llvm=
 
 # shellcheck disable=SC2086  # several options, so without quotes
 swift test --enable-code-coverage ${SWIFT_FLAGS:-} 2>&1 | grep -E "Test run with|✘|error:|warning:" | tee .build/tests.log
-# If something calls `exit(0)` halfway, as AppKit can, Swift reports success (6.3, December 2026). Only the last line proves it.
+# If a test stops the main run loop, as the event loop of AppKit does, the process exits halfway and Swift calls that a success
+# (6.3, December 2026). Only the last line proves that all tests have run.
 grep -q "Test run with .* passed" .build/tests.log || { echo "The tests did not run to the end."; exit 1; }
 folder=$(dirname "$(swift test --show-codecov-path)")
 # The tests start the tool as a program of its own. Swift's report leaves that out, although the counts are there.

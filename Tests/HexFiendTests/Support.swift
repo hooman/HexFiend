@@ -4,12 +4,23 @@ import Testing
 
 @testable import HexFiend
 
+/// A window that hands out prepared events instead of waiting for real ones.
+///
+/// Waiting starts the event loop of AppKit. When that ends, it also stops the run loop in which Swift runs the tests, and the
+/// process exits as if all had passed. It also moves the place of an event if the window was never shown (macOS 26.7).
+private final class ScriptedWindow: NSWindow {
+    var script: [NSEvent] = []
+
+    override func nextEvent(matching mask: NSEvent.EventTypeMask) -> NSEvent? {
+        script.isEmpty ? nil : script.removeFirst()
+    }
+}
+
 /// A view in a window that is never shown.
 func makeView(_ contents: ByteRope, mode: HexEditor.Mode = .insert) -> (HexView, NSWindow) {
-    _ = NSApplication.shared  // events are queued there
     let view = HexView(editor: HexEditor(contents, mode: mode))
     view.style.columns = .fixed(16)
-    let window = NSWindow(
+    let window = ScriptedWindow(
         contentRect: NSRect(x: 0, y: 0, width: 700, height: 400), styleMask: [.titled], backing: .buffered,
         defer: false)
     window.isReleasedWhenClosed = false
@@ -41,14 +52,14 @@ extension HexView {
     /// Presses the mouse button at the first point, goes to the others and lets go.
     ///
     /// The view follows the mouse in a loop of its own until the button is up, so everything after the first event has to be
-    /// in the queue before that begins.
+    /// ready before that begins.
     func drag(_ points: NSPoint..., clicks: Int = 1, holding modifiers: NSEvent.ModifierFlags = []) throws {
         let (first, last) = (try #require(points.first), try #require(points.last))
-        for point in points.dropFirst() {
-            window?.postEvent(try event(.leftMouseDragged, point, clicks, modifiers), atStart: false)
-        }
-        window?.postEvent(try event(.leftMouseUp, last, clicks, modifiers), atStart: false)
+        let window = try #require(window as? ScriptedWindow)
+        window.script = try points.dropFirst().map { try event(.leftMouseDragged, $0, clicks, modifiers) }
+        window.script.append(try event(.leftMouseUp, last, clicks, modifiers))
         mouseDown(with: try event(.leftMouseDown, first, clicks, modifiers))
+        #expect(window.script.isEmpty)
     }
 
     func event(
