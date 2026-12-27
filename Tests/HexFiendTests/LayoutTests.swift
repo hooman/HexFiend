@@ -43,6 +43,36 @@ import Testing
         }
     }
 
+    /// The mouse and the keyboard ask for units, the picture has gaps: they must agree, above all where nothing divides evenly.
+    @Test(arguments: [0, 1, 3, 4, 8, 16], [1, 3, 8, 10, 16, 17]) func `takes the groups that it draws`(
+        group: Int, columns: Int
+    ) {
+        for count in [0, 1, columns, columns + 1, columns * 3 - 1] {
+            let layout = layout(count: count) {
+                $0.columns = .fixed(columns)
+                $0.bytesPerGroup = group
+            }
+            for unit in [HexLayout.Unit.byte, .group, .line] {
+                // One after the other, they cover everything.
+                var offset = 0
+                while offset < count {
+                    let range = layout.range(of: unit, around: offset)
+                    #expect(range.lowerBound == offset && !range.isEmpty)
+                    #expect(range.allSatisfy { layout.range(of: unit, around: $0) == range })
+                    #expect(layout.row(of: offset) == layout.row(of: range.upperBound - 1))
+                    offset = range.upperBound
+                }
+                #expect(offset == count && layout.range(of: unit, around: count).upperBound == count)
+            }
+            guard group > 1 else { continue }
+            for offset in 1..<max(count, 1) where layout.column(of: offset) > 0 {
+                let gap = layout.x(of: offset, in: .hex) - layout.x(of: offset - 1, in: .hex)
+                let isWide = gap > layout.cellWidth(in: .hex) + metrics.characterWidth * 0.8
+                #expect(isWide == (layout.range(of: .group, around: offset).lowerBound == offset))
+            }
+        }
+    }
+
     @Test func `covers a selection line by line`() {
         let layout = layout { $0.columns = .fixed(16) }
         let rectangles = layout.rectangles(for: 10..<40, in: .text, rows: 0..<10)
