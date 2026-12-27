@@ -1,0 +1,63 @@
+# Looks for ways to break the engine: docs/decisions/0014-hostile-input.md.
+name: Robustness
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: "23 4 * * 3"  # Wednesdays, and then for longer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robustness-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  fuzz:
+    name: Fuzzing
+    runs-on: ubuntu-latest
+    container: swift:6.3
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - run: Scripts/fuzz.sh ${{ github.event_name == 'schedule' && 600 || 40 }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: Crashes
+          path: Fuzzing/.build/crashes
+
+  memory:
+    name: AddressSanitizer
+    runs-on: ubuntu-latest
+    container: swift:6.3
+    timeout-minutes: 30
+    env:
+      ASAN_OPTIONS: detect_leaks=0  # finds only false ones: see Scripts/fuzz.sh
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - run: swift test --sanitize address 2>&1 | grep -E 'Test run|✘|ERROR|SUMMARY|error:'
+
+  threads:
+    name: ThreadSanitizer
+    runs-on: ubuntu-latest
+    container: swift:6.3
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      # Only the engine: a template runs on one thread, and under this sanitizer those tests take half an hour.
+      - run: swift test --sanitize thread --filter HexFiendCoreTests 2>&1 | grep -E 'Test run|✘|WARNING|SUMMARY|error:'

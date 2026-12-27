@@ -92,4 +92,26 @@ import Testing
         let version = try hexf("--version").output.split(whereSeparator: \.isWhitespace).last ?? ""
         #expect(settings.contains("MARKETING_VERSION = \(version)"))
     }
+
+    @Test func `explains one place`() throws {
+        let path = try file("a", "AB")
+        #expect(try hexf("inspect", path).output.contains("16961"))
+        #expect(try hexf("inspect", "--big-endian", path).output.contains("16706"))
+        #expect(try hexf("inspect", path, "x").output.contains("is not an offset"))
+    }
+
+    @Test func `finds a template in every way`() throws {
+        let path = try file("a.pair", "AB")
+        let template = try file("Pair.tcl", "requires 0 4142\nuint8 First\nuint8 Second\nuint8 Third")
+        #expect(try hexf("template", "--templates", folder.path, "list").output.contains("Pair.tcl"))
+        for name in ["auto", "pair", template] {
+            let result = try hexf("template", "--templates", folder.path, name, path)
+            #expect(result.output.contains("Second: 66"))
+            // What it found is shown, and that there was more to find is not hidden.
+            #expect(result.output.contains("Failed to read uint8 bytes"))
+            #expect(result.code == 1)
+        }
+        #expect(try hexf("template", "--templates", folder.path, "auto", try file("b", "")).code == 2)
+        #expect(try hexf("template", "missing", path).code == 2)
+    }
 }

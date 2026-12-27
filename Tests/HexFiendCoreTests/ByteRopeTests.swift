@@ -180,4 +180,11 @@ struct FileTests {
         #expect(words.count == 300)
         #expect(Set(words) == ["alpha", "beta", "gamma", "delta"])
     }
+
+    @Test func `a disk that lies about its size is refused`() {
+        #expect(FileSource.size(ofDiskWith: 4, blocksOf: 512) == 2048)
+        #expect(FileSource.size(ofDiskWith: 0, blocksOf: 0) == 0)
+        #expect(FileSource.size(ofDiskWith: 1 << 54, blocksOf: 512) == nil)
+        #expect(FileSource.size(ofDiskWith: .max, blocksOf: .max) == nil)
+    }
 }

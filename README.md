@@ -3,7 +3,15 @@
 <p align="center">A fast and clever hex editor for macOS, and a hex view for your own app.</p>
 
 <p align="center">
-<a href="https://github.com/hooman/HexFiend/actions/workflows/ci.yml"><img src="https://github.com/hooman/HexFiend/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="https://github.com/hooman/HexFiend/actions/workflows/ci.yml"><img src="https://github.com/hooman/HexFiend/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
+<a href="https://github.com/hooman/HexFiend/actions/workflows/robustness.yml"><img src="https://github.com/hooman/HexFiend/actions/workflows/robustness.yml/badge.svg?branch=master" alt="Robustness"></a>
+<a href="Scripts/coverage.sh"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhooman.github.io%2FHexFiend%2Fbadges%2Fcoverage.json" alt="Test coverage of the libraries and the tool"></a>
+<a href="https://scorecard.dev/viewer/?uri=github.com/hooman/HexFiend"><img src="https://api.scorecard.dev/projects/github.com/hooman/HexFiend/badge" alt="OpenSSF Scorecard"></a>
+<br>
+<a href="https://hooman.github.io/HexFiend/"><img src="https://img.shields.io/badge/documentation-DocC-blue" alt="Documentation"></a>
+<img src="https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white" alt="Swift 6.2 or later">
+<img src="https://img.shields.io/badge/platforms-macOS%2026%2B%20%7C%20Linux%20(engine)-lightgrey" alt="macOS 26 or later; the engine also on Linux">
+<a href="License.txt"><img src="https://img.shields.io/badge/license-BSD--2--Clause-green" alt="License: BSD, two clauses"></a>
 </p>
 
 <picture>
@@ -65,7 +73,8 @@ See it at work in the [PNG Explorer](Examples/PNGExplorer), an example of about 
 
 The source is meant to be read. Begin with the illustrated tour in [ARCHITECTURE.md](ARCHITECTURE.md), then see
 [why it is the way it is](docs/decisions/README.md) and [what became of every open request](docs/Triage.md). If you want
-to change something, [CONTRIBUTING.md](CONTRIBUTING.md) says how.
+to change something, [CONTRIBUTING.md](CONTRIBUTING.md) says how, and [AGENTS.md](AGENTS.md) tells your agent. What Hex Fiend
+promises about files from strangers is in [SECURITY.md](SECURITY.md).
 
 ## License
 

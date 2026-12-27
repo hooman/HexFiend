@@ -87,4 +87,21 @@ import Testing
             """)
         #expect(result.root.children.first?.value == "end")
     }
+
+    @Test func `lets go of the document afterwards`() async throws {
+        /// Stands for a file. As long as it is alive, its disk cannot be ejected.
+        final class Source: ByteSource {
+            let count = 64
+            func read(_ range: Range<Int>, into buffer: inout MutableRawSpan, at position: Int) {}
+        }
+        weak var kept: Source?
+        do {
+            let source = Source()
+            kept = source
+            #expect(await run("uint8 a\nerror stop", on: ByteRope(source)).problem != nil)
+        }
+        // The thread of the script may be a moment behind its result.
+        for _ in 0..<100 where kept != nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(kept == nil)
+    }
 }

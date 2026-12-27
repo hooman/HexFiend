@@ -71,14 +71,24 @@ public final class FileSource: ByteSource {
                 var blockCount: UInt64 = 0
                 try posix(.open, path) { unsafe ioctl(descriptor, 0x4004_6418, &blockSize) }
                 try posix(.open, path) { unsafe ioctl(descriptor, 0x4008_6419, &blockCount) }
-                // Both come from the driver. A disk of 2^63 bytes does not exist; one that claims to is a trap, not data.
-                return Int(blockSize) * Int(blockCount)
+                guard let size = size(ofDiskWith: blockCount, blocksOf: blockSize) else {
+                    throw ByteError(.open, path: path, .system(EOVERFLOW))
+                }
+                return size
             #else
                 return Int(try posix(.open, path) { lseek(descriptor, 0, SEEK_END) })
             #endif
         default:
             throw ByteError(.open, path: path, .notAFile)
         }
+    }
+
+    /// The size of a disk, or `nil` if it is more than a file on this system can have.
+    ///
+    /// Both numbers come from the disk, and somebody can build a USB stick that lies.
+    package static func size(ofDiskWith blockCount: UInt64, blocksOf blockSize: UInt32) -> Int? {
+        let (size, overflow) = blockCount.multipliedReportingOverflow(by: UInt64(blockSize))
+        return overflow ? nil : Int(exactly: size)
     }
 
     /// Reads from the file; a file that has shrunk since it was opened is reported, never padded with made-up bytes.

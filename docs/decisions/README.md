@@ -19,5 +19,6 @@ the way it is. Comments in the source point here.
 | [11](0011-permissions.md) | Disks without a helper | macOS asks for the password; we never hold the rights. |
 | [12](0012-drawing.md) | One view that draws | No tiles, no line views, nothing to recycle. |
 | [13](0013-languages.md) | Languages | The engine says what happened, the interface finds the words. |
+| [14](0014-hostile-input.md) | Hostile input | A fuzzer looks for the attacks that we did not think of. |
 
 To propose a change to one of these, add a page with the next number and link the two.

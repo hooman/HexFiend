@@ -178,7 +178,7 @@ public final class HexEditor {
         var next = state
         next.contents = contents
         next.selection = next.selection.clamped(to: contents.count)
-        next.bookmarks = next.bookmarks.filter { $0.range.upperBound <= contents.count }
+        next.bookmarks = next.bookmarks.filter { $0.isInside(contents) }
         commit(next, named: name)
     }
 
@@ -324,10 +324,10 @@ public final class HexEditor {
         return bookmark
     }
 
-    /// Replaces the bookmarks, which is how one is renamed or removed.
+    /// Replaces the bookmarks, which is how one is renamed or removed. Any that are not inside the document are left out.
     public func setBookmarks(_ bookmarks: [Bookmark], named name: String) {
         var next = state
-        next.bookmarks = bookmarks
+        next.bookmarks = bookmarks.filter { $0.isInside(contents) }
         commit(next, named: name, affectsBytes: false)
     }
 
@@ -356,9 +356,7 @@ public final class HexEditor {
         revision += 1
         state = State(
             contents: contents, selection: selection.clamped(to: contents.count),
-            bookmarks: (bookmarks ?? self.bookmarks).filter {
-                $0.range.lowerBound >= 0 && $0.range.upperBound <= contents.count
-            })
+            bookmarks: (bookmarks ?? self.bookmarks).filter { $0.isInside(contents) })
     }
 
     private func commit(
@@ -382,5 +380,12 @@ extension HexEditor.State {
     /// Removes ranges back to front, so that removing one does not move the next.
     fileprivate mutating func remove(_ ranges: RangeSet<Int>) {
         for range in ranges.ranges.reversed() { replace(range, with: []) }
+    }
+}
+
+extension Bookmark {
+    /// Whether all its bytes exist. Bookmarks also come from a file on disk, which anyone may have changed.
+    fileprivate func isInside(_ contents: ByteRope) -> Bool {
+        range.lowerBound >= 0 && range.upperBound <= contents.count
     }
 }
