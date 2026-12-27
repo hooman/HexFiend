@@ -1,0 +1,36 @@
+name: Debug
+on:
+  push:
+    branches: ["claude/**"]
+jobs:
+  look:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release -derivedDataPath build \
+            ARCHS=x86_64 -destination "generic/platform=macOS" build 2>&1 | tee build.log | grep -E "error:|BUILD" | sort -u
+      - name: Look
+        run: |
+          set +e +o pipefail
+          app="$PWD/build/Build/Products/Release/Hex Fiend.app"; mkdir -p pictures; work=$(mktemp -d)
+          ls -R "$app/Contents" | grep -v tcl | head -60; plutil -p "$app/Contents/Info.plist" | grep -E "Class|Name"
+          grep -B2 -A2 "Metadata extraction skipped" build.log | cut -c1-300
+          cat > w.swift <<'SWIFT'
+          import CoreGraphics
+          for w in CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? [] where (w["kCGWindowOwnerName"] as? String ?? "").contains("Hex") || (w["kCGWindowLayer"] as? Int ?? 0) == 0 || (w["kCGWindowLayer"] as? Int ?? 0) == 8 {
+            print(w["kCGWindowOwnerName"] ?? "", w["kCGWindowLayer"] ?? "", w["kCGWindowIsOnscreen"] ?? 0, w["kCGWindowBounds"] ?? "", w["kCGWindowNumber"] ?? "")
+          }
+          SWIFT
+          swiftc -o w w.swift
+          look() { echo "== $1"; date; ./w | tr -d '\n'; echo; screencapture -x "$1.png"; sips -s format jpeg -Z 1400 "$1.png" --out "pictures/$1.png" >/dev/null; }
+          look 0-before
+          cp docs/images/icon.png $work/icon.png
+          open -a "$app" $work/icon.png; sleep 12; look 1-file
+          sample "Hex Fiend" 1 -mayDie 2>/dev/null | head -60
+          open -a "$app" "hexfiend://open?path=$work/icon.png&offset=16&length=8&template=Images/PNG.tcl&panel=template"; sleep 10; look 2-link
+          Scripts/screenshots.sh "$app" pictures; look 3-script
+          log show --last 3m --predicate 'process == "Hex Fiend"' --style compact 2>/dev/null | grep -iE "error|fault|exception|fail|hexfiend" | cut -c1-300 | tail -40
+          for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done
+          for f in ~/Library/Logs/DiagnosticReports/Hex*.ips; do [ -f "$f" ] && head -c 20000 "$f"; done; true
