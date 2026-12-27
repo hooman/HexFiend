@@ -4,13 +4,17 @@ on:
     branches: ["claude/**"]
 jobs:
   look:
-    runs-on: macos-26-intel
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
     steps:
       - uses: actions/checkout@v5
       - name: Build
         run: |
           xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release -derivedDataPath build \
-            ARCHS=x86_64 -destination "generic/platform=macOS" build 2>&1 | tee build.log | grep -E "error:|BUILD" | sort -u
+            ARCHS=$(uname -m) -destination "generic/platform=macOS" build 2>&1 | tee build.log | grep -E "error:|BUILD" | sort -u
       - name: Look
         timeout-minutes: 9
         run: |
@@ -26,8 +30,10 @@ jobs:
           SWIFT
           swiftc -o w w.swift
           look() { echo "== $1"; date; ./w | tr -d '\n'; echo; screencapture -x "$1.png"; sips -s format jpeg -Z 1400 "$1.png" --out "pictures/$1.png" >/dev/null; }
-          Scripts/screenshots.sh "$app" pictures; look 1-after; pkill -x "Hex Fiend"; sleep 1
-          open -a "$app" "hexfiend://open?path=$PWD/docs/images/icon.png&panel=template"; sleep 14; look 2-cold
-          osascript -e 'quit app "Hex Fiend"'; sleep 2; pgrep -lx "Hex Fiend"; open -a "$app"; sleep 6; look 3-restored
+          probe() { sample "$1" 1 -mayDie -file s.txt >/dev/null 2>&1; echo "SAMPLE $1"; sed -n '/Call graph/,/Thread_/p' s.txt | tail -1; grep -m3 -E "ISIcon|WindowControllers|XPC_ERR|WAITING_FOR" s.txt | cut -c1-200; }
+          echo hi > /tmp/t.txt; open -a TextEdit /tmp/t.txt; sleep 15; look 0-textedit; probe TextEdit; pkill -x TextEdit
+          Scripts/screenshots.sh "$app" pictures; look 1-after; probe "Hex Fiend"; pkill -x "Hex Fiend"; sleep 1
+          open -a "$app" "hexfiend://open?path=$PWD/docs/images/icon.png&panel=template"; sleep 14; look 2-cold; probe "Hex Fiend"
+          timeout=1; osascript -e 'with timeout of 10 seconds' -e 'quit app "Hex Fiend"' -e 'end timeout'; sleep 2; pgrep -lx "Hex Fiend"; open -a "$app"; sleep 6; look 3-restored
           for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done
           for f in ~/Library/Logs/DiagnosticReports/Hex*.ips; do [ -f "$f" ] && head -c 20000 "$f"; done; true
