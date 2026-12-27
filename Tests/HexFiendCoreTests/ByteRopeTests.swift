@@ -1,5 +1,6 @@
 import Foundation
 import HexFiendCore
+import TestSupport
 import Testing
 
 struct ByteRopeTests {
@@ -11,7 +12,7 @@ struct ByteRopeTests {
 
     @Test(arguments: [1, 2, 3])
     func `random edits agree with an array`(seed: UInt64) throws {
-        var generator = SeededGenerator(state: seed)
+        var generator = SeededGenerator(seed: seed)
         var array = generator.bytes(5000)
         var rope = ByteRope(array)
         for _ in 0..<2000 {
@@ -106,7 +107,7 @@ struct FileTests {
     @Test(arguments: [true, false])
     func `saving writes the edited bytes`(replacing: Bool) async throws {
         try await withTemporaryFolder { folder in
-            var generator = SeededGenerator(state: 7)
+            var generator = SeededGenerator(seed: 7)
             var array = generator.bytes(3 << 20)
             let original = folder.appending(path: "original")
             try Data(array).write(to: original)

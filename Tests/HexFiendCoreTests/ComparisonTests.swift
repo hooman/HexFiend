@@ -1,4 +1,5 @@
 import HexFiendCore
+import TestSupport
 import Testing
 
 struct ComparisonTests {
@@ -35,7 +36,7 @@ struct ComparisonTests {
     }
 
     @Test func `edits scattered over a large file are found where they are`() async throws {
-        var generator = SeededGenerator(state: 5)
+        var generator = SeededGenerator(seed: 5)
         let left = generator.bytes(3 << 20)
         var right = left
         right.replaceSubrange(2_500_000..<2_500_100, with: [])
@@ -48,7 +49,7 @@ struct ComparisonTests {
 
     @Test(arguments: 1...40)
     func `random edits always give a correct result`(seed: UInt64) async throws {
-        var generator = SeededGenerator(state: seed)
+        var generator = SeededGenerator(seed: seed)
         // A small alphabet makes false matches common.
         let left = generator.bytes(Int.random(in: 0...20_000, using: &generator), below: 4)
         var right = left

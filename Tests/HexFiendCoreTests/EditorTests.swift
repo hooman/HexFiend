@@ -1,5 +1,6 @@
 import Foundation
 import HexFiendCore
+import TestSupport
 import Testing
 
 @MainActor

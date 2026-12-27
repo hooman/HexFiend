@@ -1,5 +1,6 @@
 import HexFiendCore
 import HexFiendTemplates
+import TestSupport
 import Testing
 
 // Templates and the files they read come from strangers. Each of these once crashed the app, hung it, or gave a wrong
@@ -94,14 +95,11 @@ import Testing
             let count = 64
             func read(_ range: Range<Int>, into buffer: inout MutableRawSpan, at position: Int) {}
         }
-        weak var kept: Source?
-        do {
+        let isReleased = try await isReleased {
             let source = Source()
-            kept = source
             #expect(await run("uint8 a\nerror stop", on: ByteRope(source)).problem != nil)
+            return source
         }
-        // The thread of the script may be a moment behind its result.
-        for _ in 0..<100 where kept != nil { try await Task.sleep(for: .milliseconds(20)) }
-        #expect(kept == nil)
+        #expect(isReleased)
     }
 }

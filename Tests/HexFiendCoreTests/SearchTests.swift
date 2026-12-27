@@ -1,5 +1,6 @@
 import Foundation
 import HexFiendCore
+import TestSupport
 import Testing
 
 struct SearchTests {
@@ -96,7 +97,7 @@ struct SearchTests {
 
     /// Checks our matcher against Foundation's on random expressions from a small alphabet, where collisions are likely.
     @Test func `regular expressions agree with Foundation`() async throws {
-        var generator = SeededGenerator(state: 99)
+        var generator = SeededGenerator(seed: 99)
         func expression(_ depth: Int) -> String {
             switch Int.random(in: 0..<(depth > 0 ? 8 : 3), using: &generator) {
             case 0: "a"

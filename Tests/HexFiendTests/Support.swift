@@ -43,10 +43,9 @@ extension HexView {
     /// A point in the left half of a byte, where a click puts the caret before it.
     func point(at offset: Int, in area: HexLayout.Area = .hex) -> NSPoint {
         let layout = hexLayout
-        let row = layout.row(of: offset)
         return NSPoint(
-            x: layout.x(ofColumn: offset - row * layout.columns, in: area) + layout.cellWidth(in: area) / 4 - origin.x,
-            y: layout.y(ofRow: row) + metrics.lineHeight / 2 - origin.y)
+            x: layout.x(of: offset, in: area) + layout.cellWidth(in: area) / 4 - origin.x,
+            y: layout.y(ofRow: layout.row(of: offset)) + metrics.lineHeight / 2 - origin.y)
     }
 
     /// Presses the mouse button at the first point, goes to the others and lets go.
