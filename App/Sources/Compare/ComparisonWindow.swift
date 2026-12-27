@@ -1,10 +1,12 @@
 import AppKit
 import HexFiend
+import HexFiendModels
 import SwiftUI
 
 /// The window that shows two files side by side.
 final class ComparisonWindow: NSWindowController, NSWindowDelegate {
-    let model: ComparisonModel
+    private let model: ComparisonModel
+    private let views = PairedViews()
     /// Open windows. Nobody else holds on to them, as there is no document.
     private static var open: Set<ComparisonWindow> = []
 
@@ -14,13 +16,16 @@ final class ComparisonWindow: NSWindowController, NSWindowDelegate {
         controller.showWindow(nil)
     }
 
+    /// The comparison in the window in front.
+    static var current: ComparisonWindow? { NSApp.mainWindow?.windowController as? ComparisonWindow }
+
     private init(_ model: ComparisonModel) {
         self.model = model
-        let content = NSHostingController(rootView: ComparisonView(model: model))
+        let content = NSHostingController(rootView: ComparisonView(model: model, views: views))
         content.sceneBridgingOptions = [.toolbars]
         content.sizingOptions = [.minSize]
         let window = NSWindow(contentViewController: content)
-        window.title = String(localized: "\(model.sides.left.name) and \(model.sides.right.name)")
+        window.title = String(localized: "\(model.content(.left).name) and \(model.content(.right).name)")
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.setContentSize(NSSize(width: 1100, height: 600))
         window.center()
@@ -33,20 +38,39 @@ final class ComparisonWindow: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Windows are made in code.") }
 
+    /// Goes to the next difference in a direction.
+    func step(_ direction: HexEditor.Direction) { model.step(direction, showingIn: views) }
+
     func windowWillClose(_ notification: Notification) {
         model.stop()
         Self.open.remove(self)
     }
 }
 
+extension ComparisonModel {
+    fileprivate func step(_ direction: HexEditor.Direction, showingIn views: PairedViews) {
+        if let difference = step(direction) { views.reveal(difference) } else { NSSound.beep() }
+    }
+
+    /// The numbers in one line, or what went wrong.
+    fileprivate var summary: String {
+        if let problem { return problem.localizedDescription }
+        guard let differences = comparison?.differences else { return String(localized: "Comparing…") }
+        guard !differences.isEmpty else { return String(localized: "The bytes are the same.") }
+        guard let current else { return String(localized: "\(differences.count) differences") }
+        return String(localized: "Difference \(current + 1) of \(differences.count)")
+    }
+}
+
 private struct ComparisonView: View {
     @Bindable var model: ComparisonModel
+    let views: PairedViews
 
     var body: some View {
         HStack(spacing: 0) {
-            side(.left, model.sides.left)
+            side(.left)
             Divider()
-            side(.right, model.sides.right)
+            side(.right)
         }
         // The text below and the arguments of `hexf compare` say which file is on the left, in every language.
         .environment(\.layoutDirection, .leftToRight)
@@ -72,19 +96,24 @@ private struct ComparisonView: View {
             }
             ToolbarItem {
                 ControlGroup {
-                    Button("Previous Difference", systemImage: "chevron.up") { model.step(.backward) }
-                    Button("Next Difference", systemImage: "chevron.down") { model.step(.forward) }
+                    Button("Previous Difference", systemImage: "chevron.up") { step(.backward) }
+                    Button("Next Difference", systemImage: "chevron.down") { step(.forward) }
                 }
                 .disabled(model.comparison?.differences.isEmpty ?? true)
             }
         }
     }
 
-    private func side(_ side: ByteComparison.Side, _ content: ComparisonModel.Side) -> some View {
-        VStack(spacing: 0) {
+    private func step(_ direction: HexEditor.Direction) { model.step(direction, showingIn: views) }
+
+    private func side(_ side: ByteComparison.Side) -> some View {
+        let content = model.content(side)
+        let color = side == .left ? NSColor.systemRed : .systemGreen
+        let highlights = Highlights(model.differences(on: side), color: color.withAlphaComponent(0.25))
+        return VStack(spacing: 0) {
             Text(content.name).font(.callout.bold()).lineLimit(1).truncationMode(.middle).padding(6)
             Divider()
-            ComparedBytes(model: model, side: side, style: style(content), highlights: model.highlights(side))
+            ComparedBytes(model: model, views: views, side: side, style: style(content), highlights: highlights)
         }
     }
 
@@ -97,20 +126,16 @@ private struct ComparisonView: View {
 
 private struct ComparedBytes: NSViewRepresentable {
     let model: ComparisonModel
+    let views: PairedViews
     let side: ByteComparison.Side
     let style: HexStyle
-    let highlights: [Highlights]
+    let highlights: Highlights
 
-    func makeNSView(context: Context) -> HexView {
-        let view = HexView(editor: side == .left ? model.left : model.right)
-        if side == .left { model.leftView = view } else { model.rightView = view }
-        view.onScroll = { [weak model] in model?.follow(side) }
-        return view
-    }
+    func makeNSView(context: Context) -> HexView { views.makeView(side, of: model) }
 
     func updateNSView(_ view: HexView, context: Context) {
         view.style = style
-        view.highlights = highlights
+        view.highlights = [highlights]
     }
 }
 

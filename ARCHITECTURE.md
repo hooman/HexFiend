@@ -14,7 +14,7 @@ The reasons behind the design are in [docs/decisions](docs/decisions/README.md).
 | [`Sources/HexFiend`](Sources/HexFiend) | The view that shows and edits bytes | the main actor; macOS |
 | [`Sources/hexf`](Sources/hexf) | The command line tool | macOS, Linux |
 | [`App`](App) | The app and the Quick Look preview | macOS |
-| [`Sources/HexFiendModels`](Sources/HexFiendModels) | The part of the app that needs no window: so far, finding and replacing | the main actor; macOS, Linux |
+| [`Sources/HexFiendModels`](Sources/HexFiendModels) | The part of the app that needs no window: finding, replacing and comparing | the main actor; macOS, Linux |
 | [`Templates`](Templates) | The templates, by topic | |
 
 [`Examples`](Examples) shows how to use the libraries from outside, in packages of their own.
@@ -88,8 +88,8 @@ suit a file.
 drawing, input and editing. `HexEditorView` wraps it for SwiftUI.
 
 **The app** ([`App/Sources`](App/Sources)). `Session` is all that one window shows. `MainMenu` lists all commands.
-`Document` reads and saves. Each panel is one file. `FindModel` is in [`HexFiendModels`](Sources/HexFiendModels), where tests
-reach it; the other models can follow.
+`Document` reads and saves. Each panel is one file. `FindModel` and `ComparisonModel` are in
+[`HexFiendModels`](Sources/HexFiendModels), where tests reach them; the model of the template panel can follow.
 
 ![A window](docs/images/window.svg)
 
