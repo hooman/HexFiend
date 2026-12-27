@@ -1,4 +1,5 @@
 import HexFiendCore
+import TestSupport
 import Testing
 
 struct InspectionTests {
@@ -66,7 +67,7 @@ struct InspectionTests {
     }
 
     @Test func `an overview finds the blank and the busy parts`() async throws {
-        var generator = SeededGenerator(state: 3)
+        var generator = SeededGenerator(seed: 3)
         var rope = ByteRope(repeating: 0, count: 1 << 20)
         rope.append(ByteRope(generator.bytes(1 << 20)))
         let overview = try await ByteOverview(of: rope, blockCount: 4)

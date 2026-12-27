@@ -17,6 +17,9 @@ struct HexLayout: Equatable {
     /// The parts of a line.
     enum Area: CaseIterable, Equatable { case offsets, hex, binary, text }
 
+    /// What a click or a key takes as one. Without groups, a group is a single byte.
+    enum Unit { case byte, group, line }
+
     let metrics: Metrics
     /// The number of bytes in a line.
     let columns: Int
@@ -24,7 +27,9 @@ struct HexLayout: Equatable {
     let count: Int
     /// The number of digits in an offset.
     let digits: Int
+    /// Where the wider gaps are. Without groups, further apart than any line is long.
     private let bytesPerGroup: Int
+    private let hasGroups: Bool
     private let shown: [Area]
     private let starts: [Area: CGFloat]
     /// How wide everything is together.
@@ -86,6 +91,7 @@ struct HexLayout: Equatable {
         self.count = count
         self.digits = digits
         self.shown = shown
+        self.hasGroups = hasGroups
         bytesPerGroup = group
     }
 
@@ -147,7 +153,30 @@ struct HexLayout: Equatable {
         min(rows.lowerBound * columns, count)..<min(rows.upperBound * columns, count)
     }
 
+    // MARK: Units
+
+    /// The byte, group or line around a byte, as the display shows it: groups begin anew in each line, and the last one is
+    /// shorter if they do not divide it.
+    ///
+    /// Nothing outside this type may do this arithmetic, so that the mouse, the keyboard and the picture cannot disagree.
+    ///
+    /// - Parameter offset: From 0 to `count`. The unit at `count` is what there is of its group or line, and may be empty.
+    func range(of unit: Unit, around offset: Int) -> Range<Int> {
+        let length =
+            switch unit {
+            case .byte: 1
+            case .group: hasGroups ? bytesPerGroup : 1
+            case .line: columns
+            }
+        let lineStart = offset - column(of: offset)
+        let start = offset - column(of: offset) % length
+        return start..<min(start + length, lineStart + columns, count)
+    }
+
     // MARK: Columns
+
+    /// The place of a byte in its line.
+    func column(of offset: Int) -> Int { offset % columns }
 
     /// Whether an area is there at all.
     func shows(_ area: Area) -> Bool { shown.contains(area) }
@@ -165,6 +194,9 @@ struct HexLayout: Equatable {
             CGFloat(column) * Self.characters(in: area) + (CGFloat(column) - breaks) * inside + breaks * between
         return (starts[area] ?? 0) + characters * metrics.characterWidth
     }
+
+    /// The left edge of a byte.
+    func x(of offset: Int, in area: Area) -> CGFloat { x(ofColumn: column(of: offset), in: area) }
 
     func cellWidth(in area: Area) -> CGFloat { Self.characters(in: area) * metrics.characterWidth }
 
@@ -197,6 +229,12 @@ struct HexLayout: Equatable {
     /// The byte under a point, or the nearest one in the line, with `y` counted from the start of the document.
     func byte(at point: CGPoint, in area: Area) -> Int {
         min(rowStart(at: point) + column(at: point.x, in: area), max(count - 1, 0))
+    }
+
+    /// What a click on a point takes: whole lines among the offsets, even the empty one at the end, and units of bytes elsewhere.
+    func range(of unit: Unit, at point: CGPoint, in area: Area) -> Range<Int> {
+        area == .offsets
+            ? range(of: .line, around: rowStart(at: point)) : range(of: unit, around: byte(at: point, in: area))
     }
 
     /// The gap between two bytes that is nearest to a point: where a click puts the caret.

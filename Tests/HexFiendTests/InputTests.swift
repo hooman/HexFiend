@@ -1,5 +1,6 @@
 import AppKit
 import HexFiendCore
+import TestSupport
 import Testing
 
 @testable import HexFiend
@@ -168,7 +169,7 @@ import Testing
 
     /// Every command, in any order and with every length of line, leaves a selection inside the document and in view.
     @Test func `the caret never gets lost`() throws {
-        var random = SplitMix(seed: 2026)
+        var random = SeededGenerator(seed: 2026)
         let names = [
             "moveLeft", "moveRight", "moveWordLeft", "moveWordRight", "moveUp", "moveDown", "pageUp", "pageDown",
             "moveToBeginningOfLine", "moveToEndOfLine", "moveToBeginningOfDocument", "moveToEndOfDocument",
@@ -326,19 +327,5 @@ import Testing
         #expect(view.accessibilitySelectedText() == "AD BE")
         view.press("moveToEndOfDocument")
         #expect(view.accessibilityValue() as? String == "00000003: ")
-    }
-}
-
-/// Random numbers that are the same every time.
-private struct SplitMix: RandomNumberGenerator {
-    private var state: UInt64
-    init(seed: UInt64) { state = seed }
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var mixed = state
-        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mixed ^ (mixed >> 31)
     }
 }

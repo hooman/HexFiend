@@ -1,6 +1,7 @@
 import Foundation
 import HexFiendCore
 import HexFiendTemplates
+import TestSupport
 import Testing
 
 @Suite struct TemplateTests {
@@ -229,7 +230,7 @@ import Testing
     /// Almost all of them fail, as they should. What matters is how: never because the interpreter lacks something.
     @Test(arguments: library.templates.map(\.id)) func `understands every bundled template`(_ id: String) async throws {
         let template = try #require(Self.library[id])
-        var generator = SplitMix(state: 1)
+        var generator = SeededGenerator(seed: 1)
         for _ in 0..<4 {
             var bytes = (0..<4096).map { _ in UInt8.random(in: 0...255, using: &generator) }
             for (offset, wanted) in template.requiredBytes where offset + wanted.count <= bytes.count {
@@ -242,17 +243,5 @@ import Testing
             ]
             #expect(!signs.contains { message.contains($0) }, "\(result.problem?.trace ?? "")")
         }
-    }
-}
-
-/// A small random generator with a seed, so that a failure can be repeated.
-private struct SplitMix: RandomNumberGenerator {
-    var state: UInt64
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
     }
 }

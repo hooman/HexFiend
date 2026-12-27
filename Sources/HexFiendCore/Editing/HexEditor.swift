@@ -49,7 +49,7 @@ public final class HexEditor {
         public let affectsBytes: Bool
     }
 
-    /// The bytes, selection and bookmarks.
+    /// The bytes, selection and bookmarks. The selection and the bookmarks always lie inside the bytes.
     public private(set) var state: State
     /// Changes with every edit, also when it is undone. Compare it to find out if work on the bytes is out of date.
     public private(set) var revision = 0
@@ -177,8 +177,6 @@ public final class HexEditor {
         finishTyping()
         var next = state
         next.contents = contents
-        next.selection = next.selection.clamped(to: contents.count)
-        next.bookmarks = next.bookmarks.filter { $0.isInside(contents) }
         commit(next, named: name)
     }
 
@@ -326,8 +324,10 @@ public final class HexEditor {
 
     /// Replaces the bookmarks, which is how one is renamed or removed. Any that are not inside the document are left out.
     public func setBookmarks(_ bookmarks: [Bookmark], named name: String) {
+        // Or undoing this would also take back what is typed next.
+        finishTyping()
         var next = state
-        next.bookmarks = bookmarks.filter { $0.isInside(contents) }
+        next.bookmarks = bookmarks
         commit(next, named: name, affectsBytes: false)
     }
 
@@ -354,16 +354,14 @@ public final class HexEditor {
     public func reset(to contents: ByteRope, bookmarks: [Bookmark]? = nil) {
         finishTyping()
         revision += 1
-        state = State(
-            contents: contents, selection: selection.clamped(to: contents.count),
-            bookmarks: (bookmarks ?? self.bookmarks).filter { $0.isInside(contents) })
+        state = State(contents: contents, selection: selection, bookmarks: bookmarks ?? self.bookmarks).trimmed()
     }
 
     private func commit(
         _ next: State, named name: String, continuesPrevious: Bool = false, affectsBytes: Bool = true
     ) {
         let before = state
-        state = next
+        state = next.trimmed()
         revision += 1
         onChange?(
             Change(name: name, before: before, continuesPrevious: continuesPrevious, affectsBytes: affectsBytes))
@@ -377,15 +375,17 @@ extension HexEditor.State {
         bookmarks = bookmarks.compactMap { $0.adjusted(forReplacing: range, withCount: bytes.count) }
     }
 
+    /// This state without what lies outside of the bytes. Every new state passes through here, wherever it comes from: a
+    /// caller may hand in anything, and bookmarks also come from a file on disk, which anyone may have changed.
+    fileprivate func trimmed() -> Self {
+        var result = self
+        result.selection = selection.clamped(to: contents.count)
+        result.bookmarks.removeAll { $0.range.lowerBound < 0 || $0.range.upperBound > contents.count }
+        return result
+    }
+
     /// Removes ranges back to front, so that removing one does not move the next.
     fileprivate mutating func remove(_ ranges: RangeSet<Int>) {
         for range in ranges.ranges.reversed() { replace(range, with: []) }
-    }
-}
-
-extension Bookmark {
-    /// Whether all its bytes exist. Bookmarks also come from a file on disk, which anyone may have changed.
-    fileprivate func isInside(_ contents: ByteRope) -> Bool {
-        range.lowerBound >= 0 && range.upperBound <= contents.count
     }
 }

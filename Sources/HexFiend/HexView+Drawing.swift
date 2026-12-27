@@ -84,9 +84,8 @@ extension HexView {
     /// The rectangle of the byte at the caret, from the top left of the view.
     private func caretCell(_ layout: HexLayout, in area: HexLayout.Area) -> NSRect {
         let caret = editor.selection.caret
-        let row = layout.row(of: caret)
         return NSRect(
-            x: layout.x(ofColumn: caret - row * layout.columns, in: area), y: layout.y(ofRow: row),
+            x: layout.x(of: caret, in: area), y: layout.y(ofRow: layout.row(of: caret)),
             width: layout.cellWidth(in: area), height: metrics.lineHeight
         ).offsetBy(dx: -origin.x, dy: -origin.y)
     }
@@ -179,16 +178,15 @@ extension HexView {
         for offset in range {
             let byte = bytes[offset - start]
             guard byte != 0 || style.zeros != .hidden else { continue }
-            let row = offset / layout.columns
-            let y = baseline(ofRow: row, layout)
+            let y = baseline(ofRow: layout.row(of: offset), layout)
             let color = colors[offset - range.lowerBound]
             if layout.shows(.hex) {
-                let x = layout.x(ofColumn: offset - row * layout.columns, in: .hex)
+                let x = layout.x(of: offset, in: .hex)
                 batches[color].add(glyphs.digit(byte >> 4), at: CGPoint(x: x, y: y))
                 batches[color].add(glyphs.digit(byte & 15), at: CGPoint(x: x + metrics.characterWidth, y: y))
             }
             if layout.shows(.binary) {
-                let x = layout.x(ofColumn: offset - row * layout.columns, in: .binary)
+                let x = layout.x(of: offset, in: .binary)
                 for bit in 0..<8 {
                     let place = CGPoint(x: x + CGFloat(bit) * metrics.characterWidth, y: y)
                     batches[color].add(glyphs.digit(byte >> (7 - UInt8(bit)) & 1), at: place)
@@ -203,9 +201,8 @@ extension HexView {
                 let offset = start + index
                 defer { index += decoded.length }
                 guard offset >= range.lowerBound, bytes[index] != 0 || style.zeros != .hidden else { continue }
-                let row = offset / layout.columns
                 let place = CGPoint(
-                    x: layout.x(ofColumn: offset - row * layout.columns, in: .text), y: baseline(ofRow: row, layout))
+                    x: layout.x(of: offset, in: .text), y: baseline(ofRow: layout.row(of: offset), layout))
                 switch glyphs.glyph(for: decoded.character) {
                 case .glyph(let glyph): batches[colors[offset - range.lowerBound]].add(glyph, at: place)
                 case .line(let line): batches[colors[offset - range.lowerBound]].add(line, at: place)

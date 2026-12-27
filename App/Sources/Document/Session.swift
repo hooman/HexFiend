@@ -1,5 +1,6 @@
 import AppKit
 import HexFiend
+import HexFiendModels
 import HexFiendTemplates
 
 /// Everything that one document window shows and remembers besides the bytes.

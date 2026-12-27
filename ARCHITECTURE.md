@@ -14,6 +14,7 @@ The reasons behind the design are in [docs/decisions](docs/decisions/README.md).
 | [`Sources/HexFiend`](Sources/HexFiend) | The view that shows and edits bytes | the main actor; macOS |
 | [`Sources/hexf`](Sources/hexf) | The command line tool | macOS, Linux |
 | [`App`](App) | The app and the Quick Look preview | macOS |
+| [`Sources/HexFiendModels`](Sources/HexFiendModels) | The part of the app that needs no window: so far, finding and replacing | the main actor; macOS, Linux |
 | [`Templates`](Templates) | The templates, by topic | |
 
 [`Examples`](Examples) shows how to use the libraries from outside, in packages of their own.
@@ -87,7 +88,8 @@ suit a file.
 drawing, input and editing. `HexEditorView` wraps it for SwiftUI.
 
 **The app** ([`App/Sources`](App/Sources)). `Session` is all that one window shows. `MainMenu` lists all commands.
-`Document` reads and saves. Each panel is one file.
+`Document` reads and saves. Each panel is one file. `FindModel` is in [`HexFiendModels`](Sources/HexFiendModels), where tests
+reach it; the other models can follow.
 
 ![A window](docs/images/window.svg)
 
@@ -95,6 +97,7 @@ drawing, input and editing. `HexEditorView` wraps it for SwiftUI.
 
 - The engine is tested on Linux and macOS. Ropes, selections and searches are compared with a simple, slow version of
   the same thing on random input.
+- Random editing sessions run beside a plain array, and check after every step what must always be true.
 - The Tcl interpreter is compared with the results of the real one, and has to survive scripts that are made to break it.
 - Every template that comes with the app runs on random data, to see that it uses nothing that we do not support.
 - A fuzzer makes up input for everything that comes from outside ([why](docs/decisions/0014-hostile-input.md)).
