@@ -62,6 +62,7 @@ Comments are part of the work, not decoration. They follow this
 - Where something can go wrong without a word, say what keeps it from doing so: conversions that drop bits, wrapping
   arithmetic, `unsafe`, `try?`, an error that is ignored.
 - Facts about a system or a tool that may change get the version and the date.
+- A `TODO` says what has to happen first, and links to it.
 - A wrong comment is a bug. Leave out history, commented-out code and what the line says anyway.
 
 If you cannot explain a line honestly, that is usually because the line is wrong. Fix it instead.

@@ -59,7 +59,8 @@ jobs:
 
   app:
     name: App
-    runs-on: macos-26
+    # Builds for both processors. Macs with Apple silicon are often hours away here (December 2026).
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v5
       - name: Build

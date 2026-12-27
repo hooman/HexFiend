@@ -21,7 +21,8 @@ import Testing
             if line.hasPrefix(" ") { scripts[scripts.count - 1] += "\n" + line } else { scripts.append(String(line)) }
         }
         let expected = lines("expected.txt")
-        precondition(scripts.count == expected.count, "run record.tcl again")
+        // Without the files there would be no cases, and a test without cases passes.
+        precondition(!scripts.isEmpty && scripts.count == expected.count, "run record.tcl again")
         return zip(scripts, expected).map { Case(script: $0, expected: String($1)) }
     }()
 

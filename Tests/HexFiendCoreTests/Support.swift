@@ -1,7 +1,8 @@
 import Foundation
 import HexFiendCore
 
-/// The same "random" numbers every time, so that a failure can be repeated.
+/// The same "random" numbers every time, so that a failure can be repeated. The algorithm is SplitMix64 (Steele, Lea and
+/// Flood, 2014), which is short and good enough for tests; wrapping around is part of it.
 struct SeededGenerator: RandomNumberGenerator {
     var state: UInt64
 

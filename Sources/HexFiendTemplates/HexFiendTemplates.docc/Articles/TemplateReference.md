@@ -136,3 +136,10 @@ the bytes wins over one that is only about the name.
 Templates run in an interpreter that is made for them. It knows control structures, procedures, lists, dictionaries,
 arrays, `string`, `format`, `scan`, `binary`, `regexp`, `regsub`, `expr` and `clock format`. Commands for files,
 processes, sockets and packages do not exist.
+
+### Limits
+
+A template that goes too far ends with a message, and what it found so far stays. It can make 2 million entries, nest
+sections 1000 deep and procedures 500 deep. A text in a variable can have 64 MB, and a list 4 million items. Whole numbers have
+128 bits; a result that does not fit is an error rather than a wrong number. The same is true for an option that a command
+does not know.

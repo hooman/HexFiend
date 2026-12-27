@@ -62,6 +62,11 @@ package final class TclInterpreter {
     /// How many expressions are inside one another right now, over all the scripts on the stack.
     var expressionDepth = 0
 
+    // TODO: When a Swift release that we require has guaranteed tail calls, see whether the script's nesting can leave the
+    // stack, and this limit and the large thread with it. `become` was pitched in December 2026:
+    // https://forums.swift.org/t/pitch-guaranteed-tail-calls-with-become/91738
+    // It takes more than a new keyword here; docs/decisions/0005-templates.md explains why ("Tail calls").
+
     /// Deep enough for real recursion, and shallow enough for the stack that `Template` gives us.
     private static let depthLimit = 500
     /// The most text that one variable can hold, in bytes. A loop that goes on adding should end with a message before the
