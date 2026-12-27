@@ -87,7 +87,7 @@ jobs:
           name: Hex Fiend
           path: dist/Hex Fiend.zip
       - name: Take pictures
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures
       - uses: actions/upload-artifact@v4
         if: always()

@@ -34,8 +34,9 @@ fail() { echo "error: $1"; exit 1; }
 keys() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
 link() { open -a "$app" "hexfiend://$1"; sleep 2; }
 
-# Whether the system still hands out icons of files. On a virtual Mac that was just set up it may never answer
-# (macOS 26.7, December 2026). Every app, TextEdit included, waits for it before it shows a window with a file.
+# Whether the system hands out icons of files. On a virtual Mac that was just set up, that can take minutes (macOS 26.7,
+# December 2026), and every app, TextEdit included, waits for it before it shows a window with a file. Starting the service
+# again does not help: it begins from the start.
 has_icons() {
     "$work/icons" "$work/note.txt" &
     local request=$!
@@ -44,16 +45,13 @@ has_icons() {
     return 1
 }
 
-restart_icons() { sudo killall iconservicesd iconservicesagent 2> /dev/null || true; }
-
 wait_for_window() {
-    for second in $(seq 90); do
+    for _ in $(seq "$([ -z "${CI:-}" ] && echo 30 || echo 300)"); do
         [ -z "$("$work/window")" ] || return 0
-        [ -z "${CI:-}" ] || [ $((second % 20)) != 0 ] || restart_icons
         sleep 1
     done
     if [ -n "${CI:-}" ] && ! has_icons; then
-        echo "::warning::The icon service of this Mac does not answer, so no app can show a file. The app was not tried."
+        echo "::warning::This Mac has no icons for files after 5 minutes, so no app can show one. The app was not tried."
         pkill -x "Hex Fiend"
         exit 0
     fi
