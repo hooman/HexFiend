@@ -97,3 +97,7 @@ If you cannot explain a line honestly, that is usually because the line is wrong
 Say what you did, what you expected and what happened, with the versions of the app and of macOS. A small file that
 shows the problem is worth more than anything else. If it is a security problem, please report it privately through
 *Security → Report a vulnerability* on GitHub.
+
+## Release
+
+[Releasing](docs/Releasing.md) is for maintainers: certificates, a trial run, and publishing.

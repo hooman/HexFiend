@@ -92,6 +92,10 @@ jobs:
           words="Contents/Resources/HexFiend_HexFiend.bundle/Contents/Resources/en.lproj"
           test -d "$app/$words"
           test -d "$app/Contents/PlugIns/Hex Fiend Preview.appex/$words"
+          # macOS may refuse to start a tool with this entitlement but without a provisioning profile.
+          if codesign -d --entitlements - --xml "$app/Contents/MacOS/hexf" 2> /dev/null | grep application-identifier; then
+            exit 1
+          fi
           # The licence has to be with every copy.
           test -f "$app/Contents/Resources/License.txt"
           "$app/Contents/MacOS/hexf" template list | wc -l
