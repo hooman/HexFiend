@@ -80,14 +80,28 @@ public struct TextEncoding: Sendable, Identifiable {
 
     /// Decodes a run of bytes, with `replacement` for anything that is not text.
     public func string(_ bytes: [UInt8], replacement: Character = "\u{FFFD}") -> String {
-        var text = ""
+        characters(bytes).reduce(into: "") { $0.append($1 ?? replacement) }
+    }
+
+    /// Decodes a run of bytes for a single line on screen, with a dot for what cannot be seen, as in a hex view.
+    ///
+    /// That is everything that is not text, and also characters that would break the line or turn its direction around.
+    public func visibleString(_ bytes: [UInt8]) -> String {
+        // One by one: in a string, a carriage return and a newline are a single character.
+        characters(bytes).reduce(into: "") { text, character in
+            text.append(character.flatMap { $0.isPrintable ? $0 : nil } ?? "·")
+        }
+    }
+
+    private func characters(_ bytes: [UInt8]) -> [Character?] {
+        var characters: [Character?] = []
         var index = 0
         while index < bytes.count {
             let decoded = decode(bytes, at: index)
-            text.append(decoded.character ?? replacement)
+            characters.append(decoded.character)
             index += decoded.length
         }
-        return text
+        return characters
     }
 
     private static func unit<Unit: FixedWidthInteger>(
@@ -298,5 +312,18 @@ extension String.Encoding {
     /// The high bit is how `CFStringConvertEncodingToNSStringEncoding` maps these.
     fileprivate static func coreFoundation(_ number: UInt) -> Self {
         Self(rawValue: 0x8000_0000 | number)
+    }
+}
+
+extension Character {
+    /// Whether it can be shown between others without doing something to them. A space can.
+    package var isPrintable: Bool {
+        unicodeScalars.allSatisfy {
+            switch $0.properties.generalCategory {
+            // Format characters would turn the direction of the text around, or combine with what is next to them.
+            case .control, .format, .surrogate, .privateUse, .unassigned, .lineSeparator, .paragraphSeparator: false
+            default: true
+            }
+        }
     }
 }

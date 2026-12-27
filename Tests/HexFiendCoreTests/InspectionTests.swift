@@ -110,6 +110,15 @@ struct TextTests {
         #expect(TextEncoding.utf16BigEndian.decode([0xD8], at: 0) == .init(character: nil, length: 1))
     }
 
+    @Test func `text for a line on screen has a dot for each thing that cannot be seen`() {
+        #expect(TextEncoding.utf8.visibleString(Array("a b\r\n\t\0é".utf8) + [0xFF, 0x80]) == "a b····é··")
+        // Turns what follows around, and has no width of its own.
+        #expect(TextEncoding.utf8.visibleString(Array("a\u{202E}b\u{200B}".utf8)) == "a·b·")
+        for byte in UInt8.min...UInt8.max {
+            #expect(TextEncoding.latin1.visibleString([byte, byte]).count == 2)
+        }
+    }
+
     @Test func `Shift JIS mixes one- and two-byte characters`() {
         let bytes: [UInt8] = [0x41, 0x93, 0xFA, 0x96, 0x7B, 0xB1]
         #expect(TextEncoding.shiftJIS.string(bytes) == "A日本ｱ")

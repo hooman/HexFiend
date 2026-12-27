@@ -326,14 +326,7 @@ struct GlyphCache {
     }
 
     private func makeEntry(_ character: Character) -> Entry {
-        let isPrintable = character.unicodeScalars.allSatisfy {
-            switch $0.properties.generalCategory {
-            // Format characters would turn the direction of the text around, or combine with what is next to them.
-            case .control, .format, .surrogate, .privateUse, .unassigned, .lineSeparator, .paragraphSeparator: false
-            default: true
-            }
-        }
-        guard isPrintable else { return .unprintable(dot) }
+        guard character.isPrintable else { return .unprintable(dot) }
         let units = Array(String(character).utf16)
         if units.count == 1, let glyph = Self.find(units, in: font) { return .glyph(glyph) }
         let attributes: [NSAttributedString.Key: Any] = [

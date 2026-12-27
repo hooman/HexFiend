@@ -246,10 +246,11 @@ animation templates
 keys 'keystroke "w" using command down'
 
 link "compare?left=$work/before.txt&right=$work/after.txt"
+resize 1100 400
 picture compare
 resize 1000 460
 step 2 "" "Two versions of a recipe, side by side"
-for text in "Something was added" "Something was changed" "Something was removed, and the end still lines up"; do
+for text in "Something was added" "Something was changed" "Something was removed"; do
     keys 'keystroke "]" using command down'
     step 2 "⌘]" "$text"
 done
