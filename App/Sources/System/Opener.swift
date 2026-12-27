@@ -1,5 +1,6 @@
 import AppKit
 import HexFiend
+import HexFiendModels
 
 /// Opens files and follows `hexfiend:` links, which is how the command line tool and other apps talk to this one.
 ///

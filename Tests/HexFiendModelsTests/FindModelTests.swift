@@ -1,7 +1,5 @@
-import Foundation
 import HexFiendCore
 import HexFiendModels
-import Synchronization
 import TestSupport
 import Testing
 
@@ -103,38 +101,20 @@ import Testing
     }
 
     @Test func `an edit wins over a replacement that is still going on`() async throws {
-        /// Zeros that arrive only when the test says so.
-        nonisolated final class SlowDisk: ByteSource {
-            let count = 100
-            let state = Mutex((isAsked: false, isReady: false))
-            func read(_ range: Range<Int>, into buffer: inout MutableRawSpan, at position: Int) {
-                state.withLock { $0.isAsked = true }
-                while !state.withLock({ $0.isReady }) { usleep(1000) }
-            }
-        }
-        let disk = SlowDisk()
+        let disk = InterruptedDisk()
         let editor = HexEditor(ByteRope(disk))
         let find = FindModel(editor: editor)
         (find.kind, find.pattern, find.replacement) = (.hex, "00", "01 01")
-        async let isReplaced = find.replaceAll(named: "")
-        while !disk.state.withLock({ $0.isAsked }) { try await Task.sleep(for: .milliseconds(1)) }
-        editor.type([1], named: "")
-        disk.state.withLock { $0.isReady = true }
-        #expect(await !isReplaced)
+        disk.interrupt { editor.type([1], named: "") }
+        #expect(await !find.replaceAll(named: ""))
         #expect(editor.count == 101)
     }
 
     @Test func `a disk that fails is a problem and not an end`() async {
-        final class Broken: ByteSource {
-            let count = 100
-            func read(_ range: Range<Int>, into buffer: inout MutableRawSpan, at position: Int) throws(ByteError) {
-                throw ByteError(.read, .other("The disk is gone."))
-            }
-        }
-        let find = FindModel(editor: HexEditor(ByteRope(Broken())))
+        let find = FindModel(editor: HexEditor(ByteRope(BrokenDisk())))
         find.pattern = "a"
         await find.finish()
-        #expect(find.problem == .reading(ByteError(.read, .other("The disk is gone."))) && find.progress == nil)
+        #expect(find.problem == .reading(BrokenDisk.error) && find.progress == nil)
     }
 
     @Test func `lets go of the document when it stops`() async throws {

@@ -288,11 +288,11 @@ enum MainMenu {
                 command("Go to Offset…", "l") { $0.bar = .jump },
                 command("Go to Selection", "j") { $0.view?.revealSelection() },
                 line,
-                command("Next Difference", "]", isEnabled: { ComparisonModel.current != nil }) {
-                    ComparisonModel.current?.step(.forward)
+                command("Next Difference", "]", isEnabled: { ComparisonWindow.current != nil }) {
+                    ComparisonWindow.current?.step(.forward)
                 },
-                command("Previous Difference", "[", isEnabled: { ComparisonModel.current != nil }) {
-                    ComparisonModel.current?.step(.backward)
+                command("Previous Difference", "[", isEnabled: { ComparisonWindow.current != nil }) {
+                    ComparisonWindow.current?.step(.backward)
                 },
                 line,
                 command("Next Change", "]", [.command, .option]) { $0.goToEdit(.forward) },

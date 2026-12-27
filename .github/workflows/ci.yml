@@ -31,6 +31,7 @@ jobs:
     name: Libraries on macOS
     # Also on Apple silicon, in silicon.yml: those Macs can be busy for a long time.
     runs-on: macos-26-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -44,6 +45,7 @@ jobs:
   documentation:
     name: Documentation
     runs-on: macos-26-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -71,6 +73,7 @@ jobs:
     name: App
     # Builds for both processors. Macs with Apple silicon are often hours away here (December 2026).
     runs-on: macos-26-intel
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
