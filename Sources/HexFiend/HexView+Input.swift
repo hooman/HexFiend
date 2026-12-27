@@ -175,8 +175,14 @@ extension HexView {
             if isScrollable { scroll(toY: origin.y + CGFloat(count * page) * metrics.lineHeight) }
             editor.moveCaret(by: count * page * columns, extending: isExtending)
         case .groups(let count):
-            let target = count < 0 ? (caret - 1) / group * group : (caret / group + 1) * group
-            move(to: target, isExtending)
+            // Groups begin anew in each line, and the last one is shorter if they do not divide it.
+            if count < 0 {
+                let before = max(caret - 1, 0)
+                move(to: before - before % columns % group, isExtending)
+            } else {
+                let next = ((caret - lineStart) / group + 1) * group
+                move(to: lineStart + min(next, columns), isExtending)
+            }
         case .lineStart: move(to: lineStart, isExtending)
         // After the last byte of a line is before the first of the next: one place, shown there.
         case .lineEnd: move(to: lineStart + columns, isExtending)
@@ -194,13 +200,16 @@ extension HexView {
     }
 
     public override func insertTab(_ sender: Any?) {
-        guard style.showsText, style.showsHex || style.showsBinary else { return nextKeyView() }
-        activeColumn = activeColumn == .hex ? .text : .hex
+        if hasTwoColumns { changeColumn() } else { window?.selectNextKeyView(sender) }
     }
 
-    public override func insertBacktab(_ sender: Any?) { insertTab(sender) }
+    public override func insertBacktab(_ sender: Any?) {
+        if hasTwoColumns { changeColumn() } else { window?.selectPreviousKeyView(sender) }
+    }
 
-    private func nextKeyView() { window?.selectNextKeyView(self) }
+    private var hasTwoColumns: Bool { style.showsText && (style.showsHex || style.showsBinary) }
+
+    private func changeColumn() { activeColumn = activeColumn == .hex ? .text : .hex }
 
     public override func insertNewline(_ sender: Any?) {
         guard activeColumn == .text else { return NSSound.beep() }

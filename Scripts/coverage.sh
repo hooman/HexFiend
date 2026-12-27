@@ -4,14 +4,17 @@
 # Usage: Scripts/coverage.sh [file for the badge]
 #
 # With a file, also writes the number the way that the badge in the README wants it (https://shields.io/badges/endpoint-badge).
-# `SWIFT_FLAGS` holds more options for `swift test`. The app is not part of it: CI tries that by using it. On Linux, the view is missing as well.
+# `SWIFT_FLAGS` holds more options for `swift test`. The app is not part of it: CI tries that by using it. On Linux, the view is
+# missing as well.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 llvm=
 [ "$(uname)" != Darwin ] || llvm=xcrun
 
 # shellcheck disable=SC2086  # several options, so without quotes
-swift test --enable-code-coverage ${SWIFT_FLAGS:-} 2>&1 | grep -E "Test run with|✘|error:|warning:"
+swift test --enable-code-coverage ${SWIFT_FLAGS:-} 2>&1 | grep -E "Test run with|✘|error:|warning:" | tee .build/tests.log
+# If something calls `exit(0)` halfway, as AppKit can, Swift reports success (6.3, December 2026). Only the last line proves it.
+grep -q "Test run with .* passed" .build/tests.log || { echo "The tests did not run to the end."; exit 1; }
 folder=$(dirname "$(swift test --show-codecov-path)")
 # The tests start the tool as a program of its own. Swift's report leaves that out, although the counts are there.
 tests=.build/debug/HexFiendPackageTests.xctest
