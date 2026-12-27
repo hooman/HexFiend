@@ -28,6 +28,8 @@ Three things then need no code of their own:
 - **A mutable tree with an undo log**, as in the original. It needs a rule for every operation on how to reverse it, and
   a lock or a copy for each background task.
 - **A gap buffer or array.** Simple and fast, for files that fit in memory.
+- **The rope in [swift-collections](https://github.com/apple/swift-collections)**, which is made for text but would do. It is
+  not public API yet: see [no dependencies](0009-no-dependencies.md). If it becomes stable, compare the two.
 - **A piece table in an array.** Good for thousands of edits. Replacing every line end in a large file makes millions.
 
 ## Consequences

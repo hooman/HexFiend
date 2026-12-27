@@ -2,8 +2,11 @@ internal import HexFiendCore
 
 /// The words of the command line, taken off one by one.
 ///
-/// Parsed by hand: a library for this would be larger than the tool. A command first takes the options it knows, then its
-/// values, and then calls ``finish()`` or ``takeRest()``, which report whatever nobody wanted. Nothing is ignored.
+/// Understands what people expect of a tool: `--columns 8`, `--columns=8`, and `-in` for `-i -n`. Parsed by hand, and
+/// docs/decisions/0009-no-dependencies.md says when a library should take over.
+///
+/// A command first takes the options it knows, then its values, and then calls ``finish()`` or ``takeRest()``, which report
+/// whatever nobody wanted. Nothing is ignored.
 struct Arguments {
     private var words: [String]
     /// The words after `--`, which are never options.
@@ -20,13 +23,32 @@ struct Arguments {
 
     /// Takes an option without a value. Returns whether it was there.
     mutating func takeFlag(_ names: String...) -> Bool {
-        guard let index = words.firstIndex(where: names.contains) else { return false }
-        words.remove(at: index)
-        return true
+        if let index = words.firstIndex(where: names.contains) {
+            words.remove(at: index)
+            return true
+        }
+        // One of several letters behind the same dash. The others stay, for whoever knows them.
+        for case let name in names where name.count == 2 {
+            guard let index = words.firstIndex(where: { Self.isCluster($0) && $0.contains(name.suffix(1)) }) else {
+                continue
+            }
+            words[index].removeAll { $0 == name.last }
+            if words[index] == "-" { words.remove(at: index) }
+            return true
+        }
+        return false
+    }
+
+    private static func isCluster(_ word: String) -> Bool {
+        word.count > 2 && word.hasPrefix("-") && word.dropFirst().allSatisfy { $0.isASCII && $0.isLetter }
     }
 
     /// Takes an option and the value after it.
     mutating func takeOption(_ names: String...) throws(Failure) -> String? {
+        for name in names where name.hasPrefix("--") {
+            guard let index = words.firstIndex(where: { $0.hasPrefix(name + "=") }) else { continue }
+            return String(words.remove(at: index).dropFirst(name.count + 1))
+        }
         guard let index = words.firstIndex(where: names.contains) else { return nil }
         guard index + 1 < words.count else { throw Failure("\(words[index]) needs a value") }
         defer { words.removeSubrange(index...index + 1) }

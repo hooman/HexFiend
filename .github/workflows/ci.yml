@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Check the style
-        run: swift format lint --strict --recursive Sources Tests App Package.swift
+        run: swift format lint --strict --recursive Sources Tests App Examples Package.swift
       - name: Test
         run: swift test -Xswiftc -warnings-as-errors 2>&1 | grep -E 'Test run|Suite .*passed|✘|error|recorded' | tail -200
 
@@ -56,6 +56,10 @@ jobs:
               targets: [.target(name: "Tutorial", dependencies: [.product(name: "HexFiend", package: "HexFiend")])])
           SWIFT
           swift build --package-path tutorial 2>&1 | tail -20
+      - name: Build and test the examples
+        run: |
+          swift build --package-path Examples/PNGExplorer 2>&1 | tail -20
+          swift test --package-path Examples/PNGExplorer 2>&1 | tail -20
 
   app:
     name: App
@@ -77,6 +81,8 @@ jobs:
           # Without these, Shortcuts does not see what the app can do.
           test -d "$app/Contents/Resources/Metadata.appintents"
           test -d "$app/Contents/Resources/Templates"
+          # The licence has to be with every copy.
+          test -f "$app/Contents/Resources/License.txt"
           "$app/Contents/MacOS/hexf" template list | wc -l
           "$app/Contents/MacOS/hexf" template auto docs/images/icon.png | head -5
           du -sh "$app" "$app/Contents/MacOS/"* "$app/Contents/PlugIns"

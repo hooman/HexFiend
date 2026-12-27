@@ -7,6 +7,8 @@ Mark places that you want to come back to.
 Select some bytes and press ⌘D. They get a colour, and an entry in the list of bookmarks, where you can give them a name.
 ⌘3 shows the list. ⌥⌘↓ and ⌥⌘↑ go from one to the next.
 
+![Two marked places in the bytes, and the list of bookmarks beside them.](bookmarks)
+
 Bookmarks move along when you insert or remove bytes before them.
 
 They are still there when you open the file again. Hex Fiend keeps them in its own folder and never puts them into your

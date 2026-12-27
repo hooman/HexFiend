@@ -30,6 +30,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showSettings(_ sender: Any?) { settingsWindow.makeKeyAndOrderFront(sender) }
     @objc func openDisk(_ sender: Any?) { diskWindow.makeKeyAndOrderFront(sender) }
 
+    /// Shows the licence, whose text has to come with every copy of the app.
+    @objc func showAbout(_ sender: Any?) {
+        let license =
+            Bundle.main.url(forResource: "License", withExtension: "txt")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "BSD 2-Clause License"
+        // The lines of the file are broken for 80 columns, which the panel does not have. A blank line is a real break.
+        let paragraphs = license.replacing("\n\n", with: "\u{2029}").replacing("\n", with: " ")
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor,
+        ]
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .credits: NSAttributedString(string: paragraphs, attributes: attributes)
+        ])
+    }
+
     @objc func compareFiles(_ sender: Any?) {
         guard let left = Opener.chooseFile(String(localized: "Choose the first file to compare.")),
             let right = Opener.chooseFile(String(localized: "Choose the second file to compare."))

@@ -12,6 +12,7 @@
 		484600000000000000000007 /* HexFiendCore in hexf */ = {isa = PBXBuildFile; productRef = 484600000000000000000006 /* HexFiendCore for hexf */; };
 		484600000000000000000009 /* HexFiendTemplates in hexf */ = {isa = PBXBuildFile; productRef = 484600000000000000000008 /* HexFiendTemplates for hexf */; };
 		48460000000000000000000C /* HexFiend in Preview */ = {isa = PBXBuildFile; productRef = 48460000000000000000000B /* HexFiend for Preview */; };
+		4846000000000000000000F1 /* License.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4846000000000000000000F0 /* License.txt */; };
 		484600000000000000000021 /* Templates in Resources */ = {isa = PBXBuildFile; fileRef = 484600000000000000000018 /* Templates */; };
 		484600000000000000000022 /* hexf in Executables */ = {isa = PBXBuildFile; fileRef = 48460000000000000000000F /* hexf tool */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		484600000000000000000023 /* Preview in PlugIns */ = {isa = PBXBuildFile; fileRef = 484600000000000000000010 /* Hex Fiend Preview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -70,6 +71,7 @@
 		484600000000000000000015 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		484600000000000000000016 /* QuickLook-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "QuickLook-Info.plist"; sourceTree = "<group>"; };
 		484600000000000000000017 /* QuickLook.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "QuickLook.entitlements"; sourceTree = "<group>"; };
+		4846000000000000000000F0 /* License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = License.txt; path = ../License.txt; sourceTree = SOURCE_ROOT; };
 		484600000000000000000018 /* Templates */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Templates; path = ../Templates; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
@@ -157,6 +159,7 @@
 				484600000000000000000019 /* Sources */,
 				48460000000000000000001A /* Resources */,
 				484600000000000000000018 /* Templates */,
+				4846000000000000000000F0 /* License.txt */,
 				48460000000000000000001C /* Tool */,
 				48460000000000000000001B /* QuickLook */,
 				48460000000000000000001D /* Configuration */,
@@ -280,6 +283,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				484600000000000000000021 /* Templates in Resources */,
+				4846000000000000000000F1 /* License.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

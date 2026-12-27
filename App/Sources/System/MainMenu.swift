@@ -106,7 +106,7 @@ enum MainMenu {
         return menu(
             "Hex Fiend",
             [
-                item("About Hex Fiend", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+                item("About Hex Fiend", #selector(AppDelegate.showAbout(_:))),
                 line,
                 item("Settings…", #selector(AppDelegate.showSettings(_:)), ","),
                 command("Install Command Line Tool…") { CommandLineTool.explain() },

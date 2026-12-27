@@ -69,7 +69,7 @@ If you cannot explain a line honestly, that is usually because the line is wrong
 
 ### Layout
 
-`swift format --in-place --recursive Sources Tests App` takes care of the rest.
+`swift format --in-place --recursive Sources Tests App Examples` takes care of the rest.
 
 ## Report a bug
 

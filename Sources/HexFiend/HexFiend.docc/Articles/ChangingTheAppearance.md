@@ -29,6 +29,10 @@ let headers = Highlights([0..<8, 512..<520], color: .systemYellow.withAlphaCompo
 HexEditorView(editor, highlights: [headers])
 ```
 
+The ranges can come from a parser of your own. The
+[PNG Explorer](https://github.com/hooman/HexFiend/tree/master/Examples/PNGExplorer) finds the parts of a file with Apple's
+Swift Binary Parsing and colours them.
+
 ### Show something
 
 ``HexView/reveal(_:isEmphasized:)`` scrolls to some bytes, only as far as needed. With emphasis they jump out for a

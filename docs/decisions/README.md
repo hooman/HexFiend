@@ -14,7 +14,7 @@ the way it is. Comments in the source point here.
 | [6](0006-search.md) | Our own search | Bytes, text and patterns in time that depends on the file alone. |
 | [7](0007-user-interface.md) | AppKit outside, SwiftUI inside | Each does what it is best at. |
 | [8](0008-bookmarks.md) | Bookmarks beside the file | Looking at a file never changes it. |
-| [9](0009-no-dependencies.md) | No dependencies | An embedded view should not bring luggage. |
+| [9](0009-no-dependencies.md) | No dependencies | An embedded view should not bring luggage. With a tour of the packages we looked at. |
 | [10](0010-command-line-tool.md) | A tool that works alone | `hexf` needs the app only to show something. |
 | [11](0011-permissions.md) | Disks without a helper | macOS asks for the password; we never hold the rights. |
 | [12](0012-drawing.md) | One view that draws | No tiles, no line views, nothing to recycle. |

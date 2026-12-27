@@ -58,7 +58,7 @@ There are three libraries without any dependencies. Take what you need:
 | [HexFiendCore](https://hooman.github.io/HexFiend/hexfiendcore/documentation/hexfiendcore) | Huge files, search, comparison. Also for Linux |
 | [HexFiendTemplates](https://hooman.github.io/HexFiend/hexfiendtemplates/documentation/hexfiendtemplates) | Explaining binary formats. Also for Linux |
 
-There is a [tutorial](https://hooman.github.io/HexFiend/hexfiend/tutorials/hexfiend) and a list of
+See it at work in the [PNG Explorer](Examples/PNGExplorer), an example of about a hundred lines. There is a [tutorial](https://hooman.github.io/HexFiend/hexfiend/tutorials/hexfiend) and a list of
 [projects that use Hex Fiend](docs/ProjectsUsingHexFiend.md), most of them the original framework.
 
 ## Look inside

@@ -16,6 +16,8 @@ The reasons behind the design are in [docs/decisions](docs/decisions/README.md).
 | [`App`](App) | The app and the Quick Look preview | macOS |
 | [`Templates`](Templates) | The templates, by topic | |
 
+[`Examples`](Examples) shows how to use the libraries from outside, in packages of their own.
+
 The compiler guards the borders. The engine is compiled with strict memory safety, so that each line that could touch
 memory it should not is marked `unsafe`; there are few, most of them around system calls. Code for the screen is bound to
 the main actor, the engine to none.

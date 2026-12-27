@@ -64,6 +64,16 @@ import Testing
         #expect(result.code == 2)
     }
 
+    @Test func `understands the usual ways to write an option`() throws {
+        let path = try file("a", "one two ONE")
+        #expect(try hexf("dump", "--columns=4", path).output == hexf("dump", "-c", "4", path).output)
+        #expect(try hexf("find", "-in", "one", path).output == hexf("find", "-i", "-n", "one", path).output)
+        #expect(try hexf("find", "-iq", "one", path).output.contains("no option -q"))
+        #expect(try hexf("find", "--count=2", "one", path).code == 2)
+        #expect(try hexf("dump", "--columns=", path).code == 2)
+        #expect(try hexf("find", "--", "-in", path).code == 1)
+    }
+
     @Test func `refuses options that would do nothing`() throws {
         let path = try file("a", "one two one")
         #expect(try hexf("find", "--hex", "--ignore-case", "41", path).code == 2)
