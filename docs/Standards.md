@@ -18,6 +18,13 @@ that uses it shorter *and* clearer.
 **Values and small scopes.** Structures over classes, `let` over `var`, private over internal, constraints over `any`. An
 immutable value can go to any thread, and needs no explanation.
 
+**Each rule has one home.** The second time that you write the same arithmetic or the same check, move it to the type that owns the
+rule. The groups of bytes were once worked out in three places, and ⌥→ did not stop where the display had its gaps. Now
+`HexLayout` answers for all of them, and `HexEditor` trims each new state in one place, wherever it comes from.
+
+**Logic does not live in a view.** What can be decided without a window belongs into a package target, where a test reaches it, also
+on Linux. `HexFiendModels` is the place for what only the app needs; it says as a value what is wrong, and the app finds the words.
+
 **Let the compiler check it.** [Package.swift](../Package.swift) turns on the Swift 6 language mode, the features that become
 defaults in Swift 7, and [strict memory safety](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0458-strict-memory-safety.md)
 in the engine. Do not silence it: no `!`, no `try!`, no `@unchecked Sendable` without a comment that proves it, and `unsafe` only
@@ -66,6 +73,8 @@ has the rules and their reasons; in short:
 - Facts about a system or a tool that may change get the version and the date.
 - A `TODO` says what has to happen first, and links to it. [Tail calls](decisions/0005-templates.md#tail-calls-something-to-come-back-to)
   are an example: what we wait for, what it would give us, and why it is not a debt.
+- If a function only calls its opposite or its neighbour, say why that is right. Shift-Tab simply did what Tab does, which was right
+  with two columns and wrong with one.
 - A wrong comment is a bug. Leave out history, commented-out code and what the line says anyway.
 
 ### The second read
@@ -74,13 +83,32 @@ When the code works, read the diff once more, only for its comments. For each li
 it is right. **If you cannot explain a line honestly, that is usually because the line is wrong.** Fix it instead. This finds more
 bugs than it writes comments.
 
+### One question at a time
+
+Reading for everything finds little. Go through the diff once for each of these; most passes are over in a minute.
+
+1. **Inputs.** Where does each number come from? What if it is huge, zero or negative?
+2. **Lifetime.** Who holds this, and when is it let go? Above all closures that are stored, and tasks.
+3. **Symmetry.** Do backward and forward, undo and redo, open and close mirror each other? Is each state that an edit begins also ended by
+   all the others?
+4. **Duplicates.** Where else is this rule written?
+5. **Coverage.** Which new lines does no test reach? Look there first: that is where the last bugs were.
+
 ## Tests
 
 - [Swift Testing](https://developer.apple.com/documentation/testing), with names that are sentences: ``@Test func `a fast click is one click`()``.
 - A fix comes with a test that fails without it. See it fail.
 - Best of all is a second, simple way to get the answer: the rope is compared with an array, a search with looking everywhere, our
   Tcl with the real one.
+- Test what is always true, and not only examples: right and then left leads back, the keyboard and the mouse agree on groups,
+  bookmarks are inside the document. [Random editing](../Tests/HexFiendCoreTests/EditingSessionTests.swift) checks such rules after
+  every step; a new edit gets a step there.
+- Use awkward sizes: ten bytes in groups of four, an empty file, a short last line. Round numbers hide mistakes.
 - Random input has a seed, so that a failure can be repeated.
+- A check has to prove that it ran, and that it can fail. An exit code of 0 once hid that half of the tests had not run. Break the
+  code on purpose, and see the test notice.
+- What several test targets need is in [`TestSupport`](../Tests/TestSupport/TestSupport.swift): random numbers, temporary folders, and
+  `isReleased` for whatever holds a file.
 - [Coverage](../Scripts/coverage.sh) shows what no test reaches. It is a way to find gaps, not a goal: a line that is reached is not
   yet a line that is checked.
 

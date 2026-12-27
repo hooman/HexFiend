@@ -31,12 +31,14 @@ Scripts/docs.sh site                           # the documentation; fails if a l
 - **The app** is built by Xcode: `xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" build`. Then
   `Scripts/screenshots.sh` starts it, tries it and takes pictures. Look at them after you change anything that people see.
 - CI uses Swift 6.3 and treats warnings as errors. Swift 6.4 has other opinions about `unsafe`; 6.3 decides.
+- Logic that needs no window goes into `Sources/HexFiendModels` and not into `App`, so that it can be tested, also on Linux.
 - Files in `App/Sources` and `App/Resources` belong to the project as soon as they exist. Nothing has to be registered.
 
 ## Before you say that it is done
 
 1. The tests pass, and a fix has a test that failed before it.
-2. The style check is silent, and you have read your own diff once for its comments ([the review](docs/Standards.md#the-second-read)).
+2. The style check is silent, and you have read your own diff once for its comments ([the review](docs/Standards.md#the-second-read)),
+   and once for each of [five questions](docs/Standards.md#one-question-at-a-time): inputs, lifetime, symmetry, duplicates, coverage.
 3. New input from outside has a limit, a hostile test and, if it is parsed, a fuzzing target.
 4. New text on screen is in the string catalogs.
 5. Documents that are no longer true are changed: the manual, DocC, ARCHITECTURE, a new decision, `CHANGELOG.md`.
