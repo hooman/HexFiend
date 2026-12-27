@@ -72,7 +72,7 @@ enum Opener {
         do {
             let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
             guard let document = document as? Document else { return }  // there is no other class
-            document.displayName = name
+            document.provisionalName = name
             document.session.editor.replaceContents(with: contents, named: String(localized: "New from Selection"))
             document.session.editor.select(0..<0)
         } catch {

@@ -35,13 +35,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let license =
             Bundle.main.url(forResource: "License", withExtension: "txt")
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "BSD 2-Clause License"
-        // The lines of the file are broken for 80 columns, which the panel does not have. A blank line is a real break.
-        let paragraphs = license.replacing("\n\n", with: "\u{2029}").replacing("\n", with: " ")
+        // The lines of the file are broken and indented for 80 columns, which the panel does not have. A blank line is a
+        // real break, and so are the ones in the copyright notice, which comes first.
+        let lines = license.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.split(separator: " ").joined(separator: " ") }
+        let paragraphs = lines.split(separator: "").enumerated()
+            .map { $0.element.joined(separator: $0.offset == 0 ? "\u{2028}" : " ") }
+        let style = NSMutableParagraphStyle()
+        (style.firstLineHeadIndent, style.headIndent, style.tailIndent) = (8, 8, -8)
+        style.paragraphSpacing = 6
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor,
+            .paragraphStyle: style,
         ]
         NSApp.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(string: paragraphs, attributes: attributes)
+            .credits: NSAttributedString(string: paragraphs.joined(separator: "\n"), attributes: attributes)
         ])
     }
 

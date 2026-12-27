@@ -67,6 +67,19 @@ import Testing
         #expect(try view.editor.contents.read(0..<2) == [9, 8])
     }
 
+    @Test func `scrolls when SwiftUI asks for other bytes`() {
+        let (view, _) = makeView(ByteRope(repeating: 0, count: 100_000))
+        let coordinator = HexEditorView.Coordinator()
+        coordinator.reveal(50_000..<50_010, in: view)
+        #expect(view.visibleRange.contains(50_000))
+        view.scroll(toOffset: 0)
+        coordinator.reveal(50_000..<50_010, in: view)
+        #expect(view.visibleRange.contains(0))
+        coordinator.reveal(nil, in: view)
+        coordinator.reveal(50_000..<50_010, in: view)
+        #expect(view.visibleRange.contains(50_000))
+    }
+
     @Test func `copies and pastes`() throws {
         let (view, _) = makeView([0xDE, 0xAD, 0xBE, 0xEF])
         view.editor.select(0..<2)

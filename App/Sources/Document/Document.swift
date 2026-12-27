@@ -37,6 +37,18 @@ final class Document: NSDocument {
         fileURL?.pathExtension
     }
 
+    /// What to call this document as long as it has no file: the name of a disk, or where its bytes came from.
+    ///
+    /// Setting `displayName` is not enough. The window of an untitled document kept the title “Untitled” (macOS 27.3).
+    var provisionalName: String? {
+        didSet { for controller in windowControllers { controller.synchronizeWindowTitleWithDocumentName() } }
+    }
+
+    override var displayName: String? {
+        get { fileURL == nil ? provisionalName ?? super.displayName : super.displayName }
+        set { super.displayName = newValue }
+    }
+
     override func makeWindowControllers() {
         let controller = DocumentWindowController(session: session)
         addWindowController(controller)
@@ -76,7 +88,7 @@ final class Document: NSDocument {
     /// Shows a disk instead of a file.
     func open(_ disk: Disk, _ source: FileSource, canWrite: Bool) {
         self.disk = disk
-        displayName = disk.name
+        provisionalName = disk.name
         session.fileName = disk.name
         session.editor.reset(to: ByteRope(source))
         session.editor.mode = canWrite ? .overwrite : .readOnly

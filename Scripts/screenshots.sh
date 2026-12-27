@@ -113,7 +113,7 @@ picture find
 keys 'key code 53'
 link "open?path=$work/icon.png&offset=37&length=4"
 keys 'keystroke "d" using command down'
-link "open?path=$work/icon.png&offset=129&length=4&panel=bookmarks"
+link "open?path=$work/icon.png&offset=130&length=4&panel=bookmarks"
 keys 'keystroke "d" using command down'
 picture bookmarks
 keys 'keystroke "," using command down'
