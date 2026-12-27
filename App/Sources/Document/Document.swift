@@ -7,7 +7,8 @@ import UniformTypeIdentifiers
 /// An open file.
 ///
 /// Reading a file only opens it, and saving writes only what is different, so neither depends on the size of the file.
-/// docs/decisions/0003-saving.md describes how that works and what happens if it is interrupted. The rest (tabs, versions of the title, asking before closing) is what every document in AppKit gets.
+/// docs/decisions/0003-saving.md describes how that works and what happens if it is interrupted. The rest (tabs,
+/// restoring windows, asking before closing) is what every document in AppKit gets.
 final class Document: NSDocument {
     let session: Session
     /// The file that the bytes come from, as it was when we opened or saved it.
@@ -41,7 +42,13 @@ final class Document: NSDocument {
     ///
     /// Setting `displayName` is not enough. The window of an untitled document kept the title “Untitled” (macOS 27.3).
     var provisionalName: String? {
-        didSet { for controller in windowControllers { controller.synchronizeWindowTitleWithDocumentName() } }
+        didSet {
+            for controller in windowControllers {
+                controller.synchronizeWindowTitleWithDocumentName()
+                // Only files are opened again when the app starts. This would come back empty and without its name.
+                controller.window?.isRestorable = provisionalName == nil
+            }
+        }
     }
 
     override var displayName: String? {
@@ -125,6 +132,7 @@ final class Document: NSDocument {
         guard let source = try? FileSource(path: url.path), source.count == contents.count else { return }
         identity = source.identity
         session.fileName = url.lastPathComponent
+        provisionalName = nil
         // Someone who went on typing while we saved has other bytes by now.
         if session.editor.revision == revision { session.editor.rebase(onto: ByteRope(source)) }
         keepBookmarks()

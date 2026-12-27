@@ -123,9 +123,6 @@ enum MainMenu {
 
     private static var file: NSMenu {
         let hasSelection: (Session) -> Bool = { !$0.editor.selection.isCaret }
-        // AppKit finds this menu by its first command and fills it in.
-        let recent = submenu(
-            "Open Recent", [item("Clear Menu", #selector(NSDocumentController.clearRecentDocuments(_:)))])
         return menu(
             "File",
             [
@@ -139,8 +136,8 @@ enum MainMenu {
                         command("Decode Hexadecimal Text", if: hasSelection) { $0.extract(.hex) },
                         command("Decompress (zlib, gzip or Deflate)", if: hasSelection) { $0.extract(.deflate) },
                     ]),
+                // AppKit adds “Open Recent” after this one. If we make it ourselves, it is there twice (macOS 27.3).
                 item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"),
-                recent,
                 item("Open Disk…", #selector(AppDelegate.openDisk(_:)), "o", [.command, .shift]),
                 line,
                 item("Compare Files…", #selector(AppDelegate.compareFiles(_:)), "k", [.command, .shift]),
