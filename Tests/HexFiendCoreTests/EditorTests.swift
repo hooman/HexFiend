@@ -158,6 +158,18 @@ struct EditorTests {
         #expect(steps == 2)
     }
 
+    @Test func `undoing a bookmark leaves what was typed after it`() throws {
+        let editor = editor()
+        var past: [HexEditor.State] = []
+        editor.onChange = { if !$0.continuesPrevious { past.append($0.before) } }
+        editor.type([65], named: "Typing")
+        editor.addBookmark(named: "Add Bookmark")
+        editor.type([66], named: "Typing")
+        #expect(past.count == 3)
+        editor.restore(try #require(past.last), named: "")
+        #expect(try text(editor) == "A" && editor.bookmarks.count == 1)
+    }
+
     @Test func `pastes over what is selected`() throws {
         let editor = editor("0123456789")
         editor.select(2..<5)

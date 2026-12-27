@@ -324,6 +324,8 @@ public final class HexEditor {
 
     /// Replaces the bookmarks, which is how one is renamed or removed. Any that are not inside the document are left out.
     public func setBookmarks(_ bookmarks: [Bookmark], named name: String) {
+        // Or undoing this would also take back what is typed next.
+        finishTyping()
         var next = state
         next.bookmarks = bookmarks
         commit(next, named: name, affectsBytes: false)
