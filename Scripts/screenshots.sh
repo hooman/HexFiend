@@ -31,6 +31,10 @@ SWIFT
 swiftc -o "$work/window" "$work/window.swift"
 
 fail() { echo "error: $1"; exit 1; }
+
+dark_mode() {
+    osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $1" > /dev/null
+}
 keys() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
 link() { open -a "$app" "hexfiend://$1"; sleep 2; }
 
@@ -71,8 +75,10 @@ swiftc -o "$work/icons" "$work/icons.swift"
 [ -z "${CI:-}" ] || swift "$work/sharp.swift" || true
 
 # Typing, saving, and undoing what was saved.
+# The app must not be in use, and must not open the windows of last time, or somebody's documents end up in the pictures.
+! pgrep -x "Hex Fiend" > /dev/null || fail "Hex Fiend is running. Quit it first."
 printf 'Hello' > "$work/note.txt"
-open -a "$app" "$work/note.txt"
+open -a "$app" "$work/note.txt" --args -ApplePersistenceIgnoreState YES
 wait_for_window
 sleep 3
 keys 'keystroke "4a"'
@@ -84,6 +90,15 @@ keys 'keystroke "s" using command down'
 expect 'Hello'
 keys 'keystroke "w" using command down'
 echo "Editing and saving work."
+
+recent='menu items of menu "File" of menu bar item "File" of menu bar 1 whose name is "Open Recent"'
+count=$(osascript -e "tell application \"System Events\" to tell process \"Hex Fiend\" to count ($recent)")
+[ "$count" = 1 ] || fail "The File menu should have “Open Recent” once but has it $count times."
+
+# Whatever this Mac uses, it gets back at the end, also if something fails.
+was_dark=$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode')
+trap 'dark_mode "$was_dark"' EXIT
+dark_mode false
 
 cp "$root/docs/images/icon.png" "$work/icon.png"
 # The same picture with some bytes changed, some removed, and some added.
@@ -104,7 +119,7 @@ picture find
 keys 'key code 53'
 link "open?path=$work/icon.png&offset=37&length=4"
 keys 'keystroke "d" using command down'
-link "open?path=$work/icon.png&offset=129&length=4&panel=bookmarks"
+link "open?path=$work/icon.png&offset=130&length=4&panel=bookmarks"
 keys 'keystroke "d" using command down'
 picture bookmarks
 keys 'keystroke "," using command down'
@@ -113,9 +128,8 @@ keys 'keystroke "w" using command down'
 link "compare?left=$work/icon.png&right=$work/changed.png"
 picture compare
 keys 'keystroke "w" using command down'
-osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true'
+dark_mode true
 link "open?path=$work/icon.png&offset=16&length=8&panel=template"
 picture dark
-osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false'
 pgrep -x "Hex Fiend" > /dev/null || fail "The app has quit."
 pkill -x "Hex Fiend"

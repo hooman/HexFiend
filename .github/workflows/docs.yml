@@ -17,16 +17,23 @@ concurrency:
   group: pages
 
 jobs:
-  publish:
+  build:
     runs-on: macos-26-intel
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - run: Scripts/docs.sh site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+
+  # A job of its own, so that it can be run again alone. Building again in the same run would leave two websites, and then
+  # neither is published.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4

@@ -27,7 +27,7 @@ struct ContentView: View {
                 LabeledContent(chunk.type, value: chunk.range.count.formatted(.byteCount(style: .file)))
             }
         } detail: {
-            HexEditorView(editor, highlights: highlights)
+            HexEditorView(editor, highlights: highlights, revealing: selectedChunk?.range)
                 .overlay {
                     if let problem {
                         ContentUnavailableView(problem, systemImage: "photo.badge.exclamationmark")
@@ -42,10 +42,11 @@ struct ContentView: View {
             return true
         }
         .onChange(of: selection) {
-            guard let chunk = chunks.first(where: { $0.id == selection }) else { return }
-            editor.select(chunk.range)
+            if let selectedChunk { editor.select(selectedChunk.range) }
         }
     }
+
+    private var selectedChunk: Chunk? { chunks.first { $0.id == selection } }
 
     /// Two colours in turn, so that one can see where a chunk ends and the next one starts.
     private var highlights: [Highlights] {

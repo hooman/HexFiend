@@ -9,6 +9,12 @@ Use it from Shortcuts, from other apps, and in Finder.
 The Shortcuts app has these actions: *Find Bytes in File*, *Get Bytes of File*, *Describe Binary File*, which uses the
 template that suits, and *Open File at Offset*.
 
+The app has to be in the *Applications* folder, or Shortcuts does not list them.
+
+> Note: In a copy that is not signed by an Apple developer team, such as one from this project's builds, the actions are
+> listed but may not run: macOS 27.3 stops with “The operation couldn’t be completed”. <doc:UsingTheTerminal> has the same
+> functions and always works.
+
 ### Finder
 
 Select a file and choose *Services → Open in Hex Fiend* from its context menu.

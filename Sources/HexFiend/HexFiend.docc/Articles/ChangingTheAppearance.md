@@ -35,8 +35,14 @@ Swift Binary Parsing and colours them.
 
 ### Show something
 
-``HexView/reveal(_:isEmphasized:)`` scrolls to some bytes, only as far as needed. With emphasis they jump out for a
-moment, like a match in Find.
+In SwiftUI, say which bytes to scroll to. The view does so when the value changes, and leaves people alone otherwise:
+
+```swift
+HexEditorView(editor, revealing: selectedField?.range)
+```
+
+In AppKit, ``HexView/reveal(_:isEmphasized:)`` scrolls to some bytes, only as far as needed. With emphasis they jump out
+for a moment, like a match in Find.
 
 ### Put it into a larger page
 
