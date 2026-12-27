@@ -43,11 +43,30 @@ Add a `requires` line for the bytes that identify the format, so that the app ca
 
 Read a file or two before you begin; the rest should feel the same. What matters most:
 
-- Names say what a thing is, so that comments can say why. Every public declaration has one.
+- Names say what a thing is, so that comments can say why. See [Comments](#comments).
 - Values over classes, `let` over `var`, and the smallest scope that works.
 - No force unwrapping and no `try!`. Errors have a type.
 - A new dependency needs a very good reason ([why](docs/decisions/0009-no-dependencies.md)).
 - Text on screen is short and says what will happen. A new feature should not take space from those who do not use it.
+
+### Comments
+
+Comments are part of the work, not decoration. They follow this
+[comment standard](https://github.com/hooman/hooman-method/blob/main/coding-conventions/swift/comment-standard.md); in short:
+
+- Say **why**, not what. If the reason is a technique, a specification or a decision, name it.
+- Every file and every type with rules of its own begins with what it is for, where it belongs in the design, and what
+  callers can rely on.
+- A doc comment is a contract: preconditions, errors, limits, units, what `nil` means. If a name or a value is stored in a
+  file, say so.
+- Where something can go wrong without a word, say what keeps it from doing so: conversions that drop bits, wrapping
+  arithmetic, `unsafe`, `try?`, an error that is ignored.
+- Facts about a system or a tool that may change get the version and the date.
+- A wrong comment is a bug. Leave out history, commented-out code and what the line says anyway.
+
+If you cannot explain a line honestly, that is usually because the line is wrong. Fix it instead.
+
+### Layout
 
 `swift format --in-place --recursive Sources Tests App` takes care of the rest.
 
