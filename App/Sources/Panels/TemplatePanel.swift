@@ -6,7 +6,6 @@ import SwiftUI
 struct TemplatePanel: View {
     let session: Session
     @Bindable var template: TemplateModel
-    @State private var expanded: Set<TemplateNode.ID> = []
     @FocusState private var isListFocused: Bool
     private let store = TemplateStore.shared
 
@@ -21,7 +20,6 @@ struct TemplatePanel: View {
             }
         }
         .onChange(of: session.editor.revision) { template.run() }
-        .onChange(of: template.result == nil) { expanded = expandedAtFirst }
         .onChange(of: session.editor.selection.caret) { followCaret() }
     }
 
@@ -101,7 +99,7 @@ struct TemplatePanel: View {
             ScrollViewReader { proxy in
                 List(selection: $template.selection) {
                     if template.filter.isEmpty {
-                        TreeRows(nodes: result.root.children, expanded: $expanded)
+                        TreeRows(nodes: result.root.children, expanded: $template.expanded)
                     } else {
                         ForEach(matches(in: result.root)) { NodeRow(node: $0) }
                     }
@@ -158,21 +156,12 @@ struct TemplatePanel: View {
         }
     }
 
-    /// Everything is open except what the template wants closed, and lists that nobody could read anyway.
-    private var expandedAtFirst: Set<TemplateNode.ID> {
-        func open(_ node: TemplateNode) -> [TemplateNode.ID] {
-            guard node.isSection, !node.isCollapsed, node.children.count <= 200 else { return [] }
-            return [node.id] + node.children.flatMap(open)
-        }
-        return Set((template.result?.root.children ?? []).flatMap(open))
-    }
-
     /// Selects the smallest field around the caret.
     private func followCaret() {
         guard !isListFocused, let path = template.result?.root.path(to: session.editor.selection.caret),
             let last = path.last
         else { return }
-        expanded.formUnion(path.dropLast().map(\.id))
+        template.expanded.formUnion(path.dropLast().map(\.id))
         template.selection = last.id
     }
 

@@ -12,6 +12,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         let window = NSWindow(contentViewController: content)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.setContentSize(NSSize(width: 960, height: 620))
+        window.center()
         window.toolbarStyle = .unified
         window.tabbingMode = .preferred
         window.tabbingIdentifier = "document"

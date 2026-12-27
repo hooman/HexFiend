@@ -28,10 +28,9 @@ jobs:
           open -a "$app"; sleep 8; look 0-start; pkill -x "Hex Fiend"; sleep 1
           Scripts/screenshots.sh "$app" pictures; look 1-after
           for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done; rm pictures/*
-          open -a "$app" docs/images/icon.png; sleep 4; osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 2
-          look 2-closed-inspector
-          pkill -x "Hex Fiend"; pluginkit -m -v -p com.apple.quicklook.preview | grep -i hex
-          head -c 5000 docs/images/icon.png > /tmp/some.hexdata; mdls -name kMDItemContentType -name kMDItemContentTypeTree /tmp/some.hexdata
-          (qlmanage -p /tmp/some.hexdata > ql.log 2>&1 &) ; sleep 8; look 3-quicklook; cat ql.log; pkill qlmanage
+          open -a "$app" "hexfiend://open?path=$PWD/docs/images/icon.png&panel=template"; sleep 14; look 2-cold
+          pkill -x "Hex Fiend"; head -c 5000 docs/images/icon.png > /tmp/nothing; cp /tmp/nothing /tmp/a.bin; cp /tmp/nothing /tmp/b.dat; cp /bin/ls /tmp/prog
+          for f in nothing a.bin b.dat prog; do mdls -name kMDItemContentType /tmp/$f; (qlmanage -p /tmp/$f > ql.log 2>&1 &) ; sleep 7; look ql-$f; pkill qlmanage; sleep 1; done
+          log show --last 1m --predicate 'process CONTAINS "Hex Fiend Preview"' --style compact | grep -iE " E | F |error|sandbox" | tail -15 | cut -c1-300
           for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done
           for f in ~/Library/Logs/DiagnosticReports/Hex*.ips; do [ -f "$f" ] && head -c 20000 "$f"; done; true

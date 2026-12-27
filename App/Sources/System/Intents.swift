@@ -74,7 +74,7 @@ struct DescribeFileIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Describe \(\.$file)") }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        await TemplateStore.shared.reload()
+        await TemplateStore.shared.ready()
         let library = await TemplateStore.shared.library
         let contents = try file.contents()
         guard let template = library.templates(for: contents, fileName: file.filename, typeIdentifiers: []).first else {
