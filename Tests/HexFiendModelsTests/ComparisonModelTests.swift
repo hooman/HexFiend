@@ -73,13 +73,15 @@ import Testing
 
     @Test func `a comparison that was stopped changes nothing and lets go of its files`() async throws {
         let isReleased = try await isReleased {
-            let disk = SlowDisk()
+            let disk = InterruptedDisk()
             let model = model(ByteRope(disk), ByteRope(repeating: 0, count: 100))
-            try await disk.waitUntilAsked()
-            model.stop()
-            disk.answer()
+            var isStopped = false
+            disk.interrupt {
+                model.stop()
+                isStopped = true
+            }
             await model.finish()
-            #expect(model.comparison == nil && model.problem == nil)
+            #expect(isStopped && model.comparison == nil && model.problem == nil)
             return disk
         }
         #expect(isReleased)

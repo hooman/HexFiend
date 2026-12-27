@@ -1,22 +1,25 @@
-import Foundation
+import Dispatch
 import HexFiendCore
 import Synchronization
 
-/// A hundred zeros that arrive only when the test says so.
-nonisolated final class SlowDisk: ByteSource {
+/// A hundred zeros, and something that happens on the main actor while the first of them are being read.
+///
+/// This puts an edit or a cancellation right into the middle of work in the background, every time and without waiting for it:
+/// a test that sleeps until the right moment is slow, and wrong on a busy machine.
+nonisolated final class InterruptedDisk: ByteSource {
     let count = 100
-    private let state = Mutex((isAsked: false, isReady: false))
+    private let interruption = Mutex<(@MainActor @Sendable () -> Void)?>(nil)
+
+    /// Sets what happens during the next read, once. It is let go afterwards.
+    func interrupt(with action: @escaping @MainActor @Sendable () -> Void) { interruption.withLock { $0 = action } }
 
     func read(_ range: Range<Int>, into buffer: inout MutableRawSpan, at position: Int) {
-        state.withLock { $0.isAsked = true }
-        while !state.withLock({ $0.isReady }) { usleep(1000) }
+        let action = interruption.withLock { $0.take() }
+        guard let action else { return }
+        // Would wait for itself on the main thread. Nothing may read there anyway.
+        dispatchPrecondition(condition: .notOnQueue(.main))
+        DispatchQueue.main.sync { MainActor.assumeIsolated(action) }
     }
-
-    func waitUntilAsked() async throws {
-        while !state.withLock({ $0.isAsked }) { try await Task.sleep(for: .milliseconds(1)) }
-    }
-
-    func answer() { state.withLock { $0.isReady = true } }
 }
 
 /// A disk that was pulled out.

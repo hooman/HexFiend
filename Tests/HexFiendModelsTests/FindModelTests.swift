@@ -101,15 +101,12 @@ import Testing
     }
 
     @Test func `an edit wins over a replacement that is still going on`() async throws {
-        let disk = SlowDisk()
+        let disk = InterruptedDisk()
         let editor = HexEditor(ByteRope(disk))
         let find = FindModel(editor: editor)
         (find.kind, find.pattern, find.replacement) = (.hex, "00", "01 01")
-        async let isReplaced = find.replaceAll(named: "")
-        try await disk.waitUntilAsked()
-        editor.type([1], named: "")
-        disk.answer()
-        #expect(await !isReplaced)
+        disk.interrupt { editor.type([1], named: "") }
+        #expect(await !find.replaceAll(named: ""))
         #expect(editor.count == 101)
     }
 
