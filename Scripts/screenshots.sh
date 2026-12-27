@@ -34,7 +34,6 @@ fail() { echo "error: $1"; exit 1; }
 keys() { osascript -e "tell application \"System Events\" to $1"; sleep 1; }
 link() { open -a "$app" "hexfiend://$1"; sleep 2; }
 
-# The first start on a new machine can take a while.
 wait_for_window() {
     for _ in $(seq 60); do
         [ -z "$("$work/window")" ] || return 0
@@ -51,7 +50,13 @@ picture() {
 
 expect() { [ "$(cat "$work/note.txt")" = "$1" ] || fail "The file should say “$1” but says “$(cat "$work/note.txt")”."; }
 
-if [ -n "${CI:-}" ]; then swift "$work/sharp.swift" || true; fi
+if [ -n "${CI:-}" ]; then
+    swift "$work/sharp.swift" || true
+    # On a Mac that has just been set up, the service for icons takes minutes to answer, and every app with documents
+    # waits for it before it shows a window.
+    echo 'import AppKit; import UniformTypeIdentifiers; print("Icons are ready:", NSWorkspace.shared.icon(for: .data).size)' > "$work/icons.swift"
+    swift "$work/icons.swift"
+fi
 
 # Typing, saving, and undoing what was saved.
 printf 'Hello' > "$work/note.txt"
@@ -85,6 +90,11 @@ keys 'keystroke "f" using command down'
 keys 'keystroke "IDAT"'
 picture find
 keys 'key code 53'
+link "open?path=$work/icon.png&offset=37&length=4"
+keys 'keystroke "d" using command down'
+link "open?path=$work/icon.png&offset=129&length=4&panel=bookmarks"
+keys 'keystroke "d" using command down'
+picture bookmarks
 keys 'keystroke "," using command down'
 picture settings
 keys 'keystroke "w" using command down'
