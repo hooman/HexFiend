@@ -27,12 +27,8 @@ jobs:
 
   package:
     name: Libraries on macOS
-    # The two kinds of Mac wait in different queues.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-26-intel]
-    runs-on: ${{ matrix.os }}
+    # Also on Apple silicon, in silicon.yml: those Macs can be busy for a long time.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v5
       - run: sw_vers; swift --version
@@ -63,11 +59,7 @@ jobs:
 
   app:
     name: App
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-26-intel]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v5
       - name: Build
@@ -90,15 +82,16 @@ jobs:
           mkdir -p dist
           ditto -c -k --keepParent "$app" "dist/Hex Fiend.zip"
       - name: Take pictures
+        timeout-minutes: 8
         run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures
       - uses: actions/upload-artifact@v4
         with:
-          name: Hex Fiend (${{ matrix.os }})
+          name: Hex Fiend
           path: dist/Hex Fiend.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Pictures (${{ matrix.os }})
+          name: Pictures
           path: |
             pictures
             ~/Library/Logs/DiagnosticReports/Hex*.ips

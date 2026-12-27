@@ -12,6 +12,7 @@ jobs:
           xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" -configuration Release -derivedDataPath build \
             ARCHS=x86_64 -destination "generic/platform=macOS" build 2>&1 | tee build.log | grep -E "error:|BUILD" | sort -u
       - name: Look
+        timeout-minutes: 9
         run: |
           set +e +o pipefail
           app="$PWD/build/Build/Products/Release/Hex Fiend.app"; mkdir -p pictures; work=$(mktemp -d)

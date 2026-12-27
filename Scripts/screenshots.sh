@@ -52,10 +52,20 @@ expect() { [ "$(cat "$work/note.txt")" = "$1" ] || fail "The file should say “
 
 if [ -n "${CI:-}" ]; then
     swift "$work/sharp.swift" || true
-    # On a Mac that has just been set up, the service for icons takes minutes to answer, and every app with documents
-    # waits for it before it shows a window.
-    echo 'import AppKit; import UniformTypeIdentifiers; print("Icons are ready:", NSWorkspace.shared.icon(for: .data).size)' > "$work/icons.swift"
-    swift "$work/icons.swift"
+    # On a machine that has just been set up, the service for icons may never answer, and every app with documents
+    # waits for it before it shows a window. Starting the service again helps.
+    echo 'import AppKit; import UniformTypeIdentifiers; print("Icons:", NSWorkspace.shared.icon(for: .data).size)' \
+        > "$work/icons.swift"
+    swiftc -o "$work/icons" "$work/icons.swift"
+    for _ in $(seq 6); do
+        "$work/icons" &
+        request=$!
+        for _ in $(seq 20); do kill -0 $request 2> /dev/null && sleep 1; done
+        kill $request 2> /dev/null || break
+        echo "The service for icons does not answer."
+        sudo killall iconservicesd iconservicesagent 2> /dev/null || true
+        sleep 2
+    done
 fi
 
 # Typing, saving, and undoing what was saved.
