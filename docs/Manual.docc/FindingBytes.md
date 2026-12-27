@@ -7,6 +7,8 @@ Look for text, bytes with gaps, or patterns, and replace what you find.
 Press ⌘F and type. All matches light up at once. Return goes to the next one, Shift-Return to the one before. *Show All*
 lists them beside the bytes.
 
+![The bar for finding above the bytes. The word IDAT is found six times, and the matches are yellow.](find)
+
 The menu on the left decides what you are looking for:
 
 - **Text**, in the encoding that you choose under *Options* (⋯). Windows programs often store text as UTF-16.

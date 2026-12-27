@@ -6,7 +6,10 @@
 <a href="https://github.com/hooman/HexFiend/actions/workflows/ci.yml"><img src="https://github.com/hooman/HexFiend/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-![Hex Fiend showing a picture, with its header explained in the inspector](docs/images/app.png)
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/images/app-dark.png">
+<img src="docs/images/app.png" alt="Hex Fiend showing a picture, with its header explained in the inspector">
+</picture>
 
 - **Any size.** A terabyte opens like a kilobyte. Insert, delete and paste anywhere, at once.
 - **Safe.** Nothing touches the file until you save. Undo goes back to the beginning, even after saving.

@@ -81,13 +81,13 @@ jobs:
           du -sh "$app" "$app/Contents/MacOS/"* "$app/Contents/PlugIns"
           mkdir -p dist
           ditto -c -k --keepParent "$app" "dist/Hex Fiend.zip"
-      - name: Take pictures
-        timeout-minutes: 8
-        run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures
       - uses: actions/upload-artifact@v4
         with:
           name: Hex Fiend
           path: dist/Hex Fiend.zip
+      - name: Take pictures
+        timeout-minutes: 8
+        run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
