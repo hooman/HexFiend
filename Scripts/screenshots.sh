@@ -148,13 +148,23 @@ was_dark=$(osascript -e 'tell application "System Events" to tell appearance pre
 dark_mode false
 
 cp "$root/docs/images/icon.png" "$work/icon.png"
-# The same picture with some bytes changed, some removed, and some added.
-{
-    head -c 60 "$work/icon.png"
-    printf 'inserted'
-    head -c 300 "$work/icon.png" | tail -c 240 | LC_ALL=C tr '\000-\017' '\020-\037'
-    tail -c +320 "$work/icon.png"
-} > "$work/changed.png"
+# Another copy, for what must not show the bookmarks of the first.
+cp "$work/icon.png" "$work/picture.png"
+# Two versions of a text, with something added, something changed, and something removed.
+cat > "$work/before.txt" <<'TEXT'
+Bread for two days
+
+500 g flour
+350 ml water
+10 g salt
+1 tsp yeast
+
+Mix, and let it rest for 12 hours.
+Bake for 45 minutes at 230 degrees.
+Do not cut it while it is hot!
+TEXT
+sed -e 's/^500 g flour/500 g wheat flour/' -e 's/45 minutes/50 minutes/' -e 's/ while it is hot//' \
+    "$work/before.txt" > "$work/after.txt"
 
 link "open?path=$work/icon.png&offset=16&length=8&template=Images/PNG.tcl&panel=template"
 picture app
@@ -200,7 +210,7 @@ keys 'keystroke "s" using command down'
 keys 'keystroke "w" using command down'
 animation editing
 
-link "open?path=$work/icon.png&offset=0&panel=data"
+link "open?path=$work/picture.png&offset=0&panel=data"
 resize 860 460
 step 1.5 "" "Where in this picture is the image data?"
 keys 'keystroke "f" using command down'
@@ -216,30 +226,30 @@ step 2.5 "⌘4" "See them all in a list"
 keys 'key code 53'
 animation finding
 
-link "open?path=$work/icon.png&offset=0&panel=data"
+link "open?path=$work/picture.png&offset=0&panel=data"
 step 1.5 "" "How does this file end?"
 keys 'keystroke "l" using command down'
 step 1 "⌘L" "Ask for a place"
-word "end-0x20" "Type a number, or a small calculation"
-step 1.5 "" "Type a number, or a small calculation"
+keys 'keystroke "end-0x20"'
+step 2 "" "Type a number, or a small calculation"
 keys 'key code 36'
 step 2.5 "Return" "There it is: 32 bytes before the end"
 animation going
 
-link "open?path=$work/icon.png&offset=16&template=Images/PNG.tcl&panel=template"
+link "open?path=$work/picture.png&offset=12&template=Images/PNG.tcl&panel=template"
 step 2 "" "A template names every part of the file"
-for text in "The next four bytes are the height" "Then come the colors" "The list follows wherever you go"; do
+for text in "These four bytes are the width" "The next four are the height" "Then come the bits for each color"; do
     keys 'key code 124 using option down'
     step 2 "⌥→" "$text"
 done
 animation templates
 keys 'keystroke "w" using command down'
 
-link "compare?left=$work/icon.png&right=$work/changed.png"
+link "compare?left=$work/before.txt&right=$work/after.txt"
 picture compare
 resize 1000 460
-step 2 "" "Two versions of a file, side by side"
-for text in "Go to the first difference: bytes that were added" "Bytes that were changed" "Both sides line up again after each"; do
+step 2 "" "Two versions of a recipe, side by side"
+for text in "Something was added" "Something was changed" "Something was removed, and the end still lines up"; do
     keys 'keystroke "]" using command down'
     step 2 "⌘]" "$text"
 done
@@ -247,6 +257,7 @@ animation comparing
 keys 'keystroke "w" using command down'
 
 dark_mode true
-link "open?path=$work/icon.png&offset=16&length=8&panel=template"
+link "open?path=$work/picture.png&offset=16&length=8&panel=template"
+resize 960 620
 picture dark
 pgrep -x "Hex Fiend" > /dev/null || fail "The app has quit."
