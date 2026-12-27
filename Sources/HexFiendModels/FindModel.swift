@@ -1,48 +1,71 @@
-import AppKit
-import HexFiend
+public import HexFiendCore
+public import Observation
 
 /// A search in one document: what to look for, what was found, and how far it has come.
+///
+/// The bar for finding shows it. The model knows no windows and says as a value what is wrong; the app finds the words.
 ///
 /// There are two searches. One collects all matches for the marks and the list, and starts over with every change. The other,
 /// ``next(_:)``, looks for a single one from the caret, so that Return works at once in a file of any size.
 @Observable
-final class FindModel {
-    enum Kind: String, CaseIterable, Identifiable {
-        case text, hex, regex
-        var id: Self { self }
-        var title: String {
-            switch self {
-            case .text: String(localized: "Text")
-            case .hex: String(localized: "Hex")
-            case .regex: String(localized: "Pattern")
-            }
-        }
+public final class FindModel {
+    /// How to read the pattern.
+    public nonisolated enum Kind: String, CaseIterable, Identifiable, Sendable {
+        /// As characters, in the encoding with ``FindModel/encodingID``.
+        case text
+        /// As hexadecimal digits, with `?` for any digit.
+        case hex
+        /// As a regular expression over bytes.
+        case regex
+
+        /// The kind itself, for use in lists.
+        public var id: Self { self }
     }
 
-    var kind = Kind.text { didSet { if kind != oldValue { restart() } } }
-    var pattern = "" { didSet { if pattern != oldValue { restart() } } }
-    var replacement = ""
-    var ignoresCase = true { didSet { restart() } }
+    /// Why there is no result, or no replacement.
+    public nonisolated enum Problem: Error, Equatable {
+        /// The pattern cannot be understood. While it is being typed, this is the normal state of affairs.
+        case pattern(SearchError)
+        /// Some bytes could not be read.
+        case reading(ByteError)
+        /// The replacement has characters that are not hexadecimal digits, or half a byte.
+        case replacementIsNotHex
+        /// The replacement has characters that do not exist in the encoding.
+        case replacementNotInEncoding(TextEncoding)
+        /// While overwriting, the replacement must be as long as the match.
+        case lengthMustStay
+    }
+
+    /// How to read the pattern.
+    public var kind = Kind.text { didSet { if kind != oldValue { restart() } } }
+    /// What to look for, as it was typed.
+    public var pattern = "" { didSet { if pattern != oldValue { restart() } } }
+    /// What to put in its place, as it was typed: digits if the pattern is hexadecimal, and text otherwise.
+    public var replacement = ""
+    /// Whether `a` also finds `A`.
+    public var ignoresCase = true { didSet { if ignoresCase != oldValue { restart() } } }
     /// The part of the document to search, if not all of it.
-    var scope: Range<Int>? { didSet { restart() } }
+    public var scope: Range<Int>? { didSet { if scope != oldValue { restart() } } }
     /// The part to search as far as it still exists: edits do not move it, and may leave it past the end.
     private var range: Range<Int> { (scope ?? 0..<editor.count).clamped(to: 0..<editor.count) }
-    var encodingID = TextEncoding.utf8.id { didSet { if encodingID != oldValue { restart() } } }
+    /// The encoding of the text, by its ``TextEncoding/id``.
+    public var encodingID = TextEncoding.utf8.id { didSet { if encodingID != oldValue { restart() } } }
 
     /// All matches found so far, in order.
-    private(set) var matches: [Range<Int>] = []
+    public private(set) var matches: [Range<Int>] = []
     /// How much has been searched, or `nil` if no search is going on.
-    private(set) var progress: Double?
-    /// What is wrong with the pattern, or what went wrong while reading.
-    private(set) var problem: String?
+    public private(set) var progress: Double?
+    /// What is wrong, if anything.
+    public private(set) var problem: Problem?
 
     private let editor: HexEditor
     @ObservationIgnored private var task: Task<Void, Never>?
 
     /// Enough to page through and to count; a search for one zero byte in a disk image would fill the memory.
-    static let limit = 1_000_000
+    public static let limit = 1_000_000
 
-    init(editor: HexEditor) { self.editor = editor }
+    /// Makes a search that looks for nothing yet.
+    public init(editor: HexEditor) { self.editor = editor }
 
     // MARK: Finding everything
 
@@ -56,8 +79,7 @@ final class FindModel {
         do throws(SearchError) {
             search = try makeSearch()
         } catch {
-            // Half an expression is the normal state of affairs while typing it.
-            problem = error.localizedDescription
+            problem = .pattern(error)
             return
         }
         progress = 0
@@ -73,7 +95,7 @@ final class FindModel {
                 }
             } catch {
                 guard !Task.isCancelled else { return }
-                problem = error.localizedDescription
+                report(error)
             }
             // A search that was cancelled ends like one that is done, but by now `progress` belongs to the next one.
             if !Task.isCancelled { progress = nil }
@@ -81,12 +103,20 @@ final class FindModel {
     }
 
     /// Searches again after an edit; called by the bar while it is open.
-    func refresh() { restart() }
+    public func refresh() { restart() }
 
     /// Stops the search, keeping what it has found.
-    func stop() {
+    public func stop() {
         task?.cancel()
         progress = nil
+    }
+
+    /// Waits until everything is found, or the search is stopped.
+    package func finish() async { await task?.value }
+
+    /// Reading is all that can fail once a search runs; whatever else is thrown only says that it was cancelled.
+    private func report(_ error: any Error) {
+        if let error = error as? ByteError { problem = .reading(error) }
     }
 
     private func makeSearch() throws(SearchError) -> ByteSearch {
@@ -102,7 +132,7 @@ final class FindModel {
     // MARK: Going from one to the next
 
     /// The match that is selected, counting from 0.
-    var current: Int? {
+    public var current: Int? {
         let selection = editor.selection.bounds
         let index = firstIndex(from: selection.lowerBound)
         return index < matches.count && matches[index] == selection ? index : nil
@@ -121,7 +151,7 @@ final class FindModel {
     /// Finds the next match, whether or not the search for all of them has come that far.
     ///
     /// Starts over at the other end when there is none left.
-    func next(_ direction: HexEditor.Direction) async -> Range<Int>? {
+    public func next(_ direction: HexEditor.Direction) async -> Range<Int>? {
         guard !pattern.isEmpty, let search = try? makeSearch() else { return nil }
         let contents = editor.contents
         let whole = range
@@ -137,7 +167,7 @@ final class FindModel {
             if let match = try await search.firstMatch(in: contents, range: part, direction: direction) { return match }
             return try await search.firstMatch(in: contents, range: whole, direction: direction)
         } catch {
-            problem = error.localizedDescription
+            report(error)
             return nil
         }
     }
@@ -150,10 +180,7 @@ final class FindModel {
     private func replacementBytes() -> [UInt8]? {
         let bytes = kind == .hex ? HexText.bytes(replacement) : encoding.encode(replacement)
         if bytes == nil {
-            problem =
-                kind == .hex
-                ? String(localized: "The replacement is not hexadecimal.")
-                : String(localized: "The replacement has characters that \(encoding.localizedName) does not have.")
+            problem = kind == .hex ? .replacementIsNotHex : .replacementNotInEncoding(encoding)
         }
         return bytes
     }
@@ -161,37 +188,44 @@ final class FindModel {
     /// Whether the length of the document has to stay the same, and says so.
     private func refusesChangeOfLength() -> Bool {
         guard editor.mode == .overwrite else { return false }
-        problem = String(localized: "While overwriting, the replacement must be as long as the match.")
+        problem = .lengthMustStay
         return true
     }
 
-    /// Replaces the selected match. Does nothing if the selection is not one.
-    func replaceCurrent() -> Bool {
+    /// Replaces the selected match.
+    ///
+    /// - Parameter name: The edit in the user's words, for the Undo menu.
+    /// - Returns: Whether it did. It does not if the selection is no match, or if there is a ``problem``.
+    public func replaceCurrent(named name: String) -> Bool {
         guard let bytes = replacementBytes(), let current else { return false }
         if bytes.count != matches[current].count, refusesChangeOfLength() { return false }
-        editor.replace(matches[current], with: ByteRope(bytes), named: String(localized: "Replace"))
+        editor.replace(matches[current], with: ByteRope(bytes), named: name)
         restart()
         return true
     }
 
     /// Replaces every match at once, as a single edit.
-    func replaceAll() async {
-        guard editor.isEditable, let bytes = replacementBytes(), let search = try? makeSearch() else {
-            return NSSound.beep()
-        }
+    ///
+    /// - Parameter name: The edit in the user's words, for the Undo menu.
+    /// - Returns: Whether it did. It does not if there is nothing to replace, if there is a ``problem``, or if somebody has
+    ///   edited the document in the meantime.
+    public func replaceAll(named name: String) async -> Bool {
+        guard editor.isEditable, let bytes = replacementBytes(), let search = try? makeSearch() else { return false }
         let (contents, revision) = (editor.contents, editor.revision)
         task?.cancel()  // or it would go on writing to `progress`
         progress = 0
         defer { progress = nil }
         do {
             let (result, count) = try await search.replaceAll(in: contents, range: range, with: bytes)
-            if result.count != contents.count, refusesChangeOfLength() { return }
+            if result.count != contents.count, refusesChangeOfLength() { return false }
             // Someone may have typed in the meantime. Their work is worth more than ours.
-            guard count > 0, editor.revision == revision else { return NSSound.beep() }
-            editor.replaceContents(with: result, named: String(localized: "Replace All"))
+            guard count > 0, editor.revision == revision else { return false }
+            editor.replaceContents(with: result, named: name)
             restart()
+            return true
         } catch {
-            problem = error.localizedDescription
+            report(error)
+            return false
         }
     }
 }

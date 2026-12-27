@@ -32,11 +32,14 @@ let package = Package(
     products: [
         .library(name: "HexFiendCore", targets: ["HexFiendCore"]),
         .library(name: "HexFiendTemplates", targets: ["HexFiendTemplates"]),
+        // For the app in this repository, which Xcode only lets use products. It may change at any time.
+        .library(name: "HexFiendModels", targets: ["HexFiendModels"]),
         .executable(name: "hexf", targets: ["hexf"]),
     ],
     targets: [
         .target(name: "HexFiendCore", swiftSettings: engine),
         .target(name: "HexFiendTemplates", dependencies: ["HexFiendCore"], swiftSettings: engine),
+        .target(name: "HexFiendModels", dependencies: ["HexFiendCore"], swiftSettings: interface),
         .executableTarget(name: "hexf", dependencies: ["HexFiendCore", "HexFiendTemplates"], swiftSettings: engine),
         .target(
             name: "TestSupport", dependencies: ["HexFiendCore"], path: "Tests/TestSupport", swiftSettings: modernSwift),
@@ -46,6 +49,9 @@ let package = Package(
             name: "HexFiendTemplatesTests", dependencies: ["HexFiendTemplates", "HexFiendCore", "TestSupport"],
             resources: [.copy("Conformance")],
             swiftSettings: modernSwift),
+        .testTarget(
+            name: "HexFiendModelsTests", dependencies: ["HexFiendModels", "HexFiendCore", "TestSupport"],
+            swiftSettings: interface),
         .testTarget(name: "hexfTests", dependencies: ["hexf"], swiftSettings: modernSwift),
     ]
 )

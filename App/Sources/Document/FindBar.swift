@@ -1,4 +1,5 @@
 import HexFiend
+import HexFiendModels
 import SwiftUI
 
 /// The bar for finding and replacing.
@@ -47,9 +48,15 @@ struct FindBar: View {
                     HStack(spacing: 8) {
                         Button("Replace") {
                             // The first time, this only goes to a match, so that you see what will change.
-                            if find.current == nil || find.replaceCurrent() { step(.forward) } else { NSSound.beep() }
+                            let isDone = find.current == nil || find.replaceCurrent(named: String(localized: "Replace"))
+                            if isDone { step(.forward) } else { NSSound.beep() }
                         }
-                        Button("All") { Task { await find.replaceAll() } }
+                        Button("All") {
+                            Task {
+                                let name = String(localized: "Replace All")
+                                if await !find.replaceAll(named: name) { NSSound.beep() }
+                            }
+                        }
                     }
                     .disabled(find.pattern.isEmpty || !session.editor.isEditable)
                 }
@@ -115,7 +122,7 @@ struct FindBar: View {
     }
 
     private var message: String {
-        if let problem = find.problem { return problem }
+        if let problem = find.problem { return problem.localizedDescription }
         guard !find.pattern.isEmpty else { return "" }
         let count = find.matches.count
         let more = find.progress != nil || count >= FindModel.limit ? "+" : ""
@@ -126,6 +133,30 @@ struct FindBar: View {
 
     private func step(_ direction: HexEditor.Direction) {
         session.findNext(direction)
+    }
+}
+
+extension FindModel.Kind {
+    fileprivate var title: String {
+        switch self {
+        case .text: String(localized: "Text")
+        case .hex: String(localized: "Hex")
+        case .regex: String(localized: "Pattern")
+        }
+    }
+}
+
+extension FindModel.Problem {
+    /// What is wrong, in the user's language.
+    fileprivate var localizedDescription: String {
+        switch self {
+        case .pattern(let error): error.localizedDescription
+        case .reading(let error): error.localizedDescription
+        case .replacementIsNotHex: String(localized: "The replacement is not hexadecimal.")
+        case .replacementNotInEncoding(let encoding):
+            String(localized: "The replacement has characters that \(encoding.localizedName) does not have.")
+        case .lengthMustStay: String(localized: "While overwriting, the replacement must be as long as the match.")
+        }
     }
 }
 

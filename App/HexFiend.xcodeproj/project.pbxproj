@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		484600000000000000000002 /* HexFiend in Hex Fiend */ = {isa = PBXBuildFile; productRef = 484600000000000000000001 /* HexFiend for Hex Fiend */; };
 		484600000000000000000004 /* HexFiendTemplates in Hex Fiend */ = {isa = PBXBuildFile; productRef = 484600000000000000000003 /* HexFiendTemplates for Hex Fiend */; };
+		484600000000000000000042 /* HexFiendModels in Hex Fiend */ = {isa = PBXBuildFile; productRef = 484600000000000000000041 /* HexFiendModels for Hex Fiend */; };
 		484600000000000000000007 /* HexFiendCore in hexf */ = {isa = PBXBuildFile; productRef = 484600000000000000000006 /* HexFiendCore for hexf */; };
 		484600000000000000000009 /* HexFiendTemplates in hexf */ = {isa = PBXBuildFile; productRef = 484600000000000000000008 /* HexFiendTemplates for hexf */; };
 		48460000000000000000000C /* HexFiend in Preview */ = {isa = PBXBuildFile; productRef = 48460000000000000000000B /* HexFiend for Preview */; };
@@ -106,6 +107,7 @@
 			files = (
 				484600000000000000000002 /* HexFiend in Hex Fiend */,
 				484600000000000000000004 /* HexFiendTemplates in Hex Fiend */,
+				484600000000000000000042 /* HexFiendModels in Hex Fiend */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -194,6 +196,7 @@
 			packageProductDependencies = (
 				484600000000000000000001 /* HexFiend for Hex Fiend */,
 				484600000000000000000003 /* HexFiendTemplates for Hex Fiend */,
+				484600000000000000000041 /* HexFiendModels for Hex Fiend */,
 			);
 			productName = "Hex Fiend";
 			productReference = 48460000000000000000000E /* Hex Fiend.app */;
@@ -439,6 +442,10 @@
 		484600000000000000000003 /* HexFiendTemplates for Hex Fiend */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HexFiendTemplates;
+		};
+		484600000000000000000041 /* HexFiendModels for Hex Fiend */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HexFiendModels;
 		};
 		484600000000000000000006 /* HexFiendCore for hexf */ = {
 			isa = XCSwiftPackageProductDependency;
