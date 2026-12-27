@@ -7,7 +7,7 @@ Look for text, bytes with gaps, or patterns, and replace what you find.
 Press ⌘F and type. All matches light up at once. Return goes to the next one, Shift-Return to the one before. *Show All*
 lists them beside the bytes.
 
-![The bar for finding above the bytes. The word IDAT is found six times, and the matches are yellow.](find)
+![While IDAT is typed into the bar above the bytes, all matches turn yellow. Return goes from one to the next, and Command-4 lists them.](finding)
 
 The menu on the left decides what you are looking for:
 
@@ -24,6 +24,8 @@ Select something and press ⌘E to look for more of the same.
 
 Press ⌥⌘F for a second line, for what should go in the place of each match. In *Hex*, type bytes; otherwise, type text.
 *All* replaces every match in a single step that you can undo.
+
+![The bar with a second line for the replacement.](replace)
 
 > Tip: A replacement of a different length moves everything after it. In file formats with fixed positions, use one that
 > has the same length.

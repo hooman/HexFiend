@@ -15,9 +15,11 @@
 </p>
 
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/images/app-dark.png">
-<img src="docs/images/app.png" alt="Hex Fiend showing a picture, with its header explained in the inspector">
+<source media="(prefers-color-scheme: dark)" srcset="docs/Manual.docc/Resources/app~dark@2x.png">
+<img src="docs/Manual.docc/Resources/app@2x.png" width="960" alt="Hex Fiend showing a picture, with its header explained in the inspector">
 </picture>
+
+<p align="center"><img src="docs/Manual.docc/Resources/finding@2x.gif" width="892" alt="While IDAT is typed into the bar above the bytes, all matches turn yellow. Return goes from one to the next, and Command-4 lists them."></p>
 
 - **Any size.** A terabyte opens like a kilobyte. Insert, delete and paste anywhere, at once.
 - **Safe.** Nothing touches the file until you save. Undo goes back to the beginning, even after saving.
