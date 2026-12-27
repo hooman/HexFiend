@@ -9,7 +9,7 @@ undo it, and to go on working while a search or a save runs over the same bytes.
 
 ## Decision
 
-A document is a [`ByteRope`](../../Sources/HexFiendCore/Rope): a balanced tree whose leaves say “these bytes of that
+A document is a [`ByteRope`](../../Sources/HexFiendCore/Bytes): a balanced tree whose leaves say “these bytes of that
 file” or hold a few bytes that were typed. It is a value. An edit makes a new tree that shares all but a few nodes with
 the old one, and the old one stays as it was.
 
