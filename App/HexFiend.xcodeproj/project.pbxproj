@@ -1,0 +1,458 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		484600000000000000000002 /* HexFiend in Hex Fiend */ = {isa = PBXBuildFile; productRef = 484600000000000000000001 /* HexFiend for Hex Fiend */; };
+		484600000000000000000004 /* HexFiendTemplates in Hex Fiend */ = {isa = PBXBuildFile; productRef = 484600000000000000000003 /* HexFiendTemplates for Hex Fiend */; };
+		484600000000000000000007 /* HexFiendCore in hexf */ = {isa = PBXBuildFile; productRef = 484600000000000000000006 /* HexFiendCore for hexf */; };
+		484600000000000000000009 /* HexFiendTemplates in hexf */ = {isa = PBXBuildFile; productRef = 484600000000000000000008 /* HexFiendTemplates for hexf */; };
+		48460000000000000000000C /* HexFiend in Preview */ = {isa = PBXBuildFile; productRef = 48460000000000000000000B /* HexFiend for Preview */; };
+		4846000000000000000000F1 /* License.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4846000000000000000000F0 /* License.txt */; };
+		484600000000000000000021 /* Templates in Resources */ = {isa = PBXBuildFile; fileRef = 484600000000000000000018 /* Templates */; };
+		484600000000000000000022 /* hexf in Executables */ = {isa = PBXBuildFile; fileRef = 48460000000000000000000F /* hexf tool */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		484600000000000000000023 /* Preview in PlugIns */ = {isa = PBXBuildFile; fileRef = 484600000000000000000010 /* Hex Fiend Preview.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		48460000000000000000002C /* Proxy for hexf */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 48460000000000000000002A /* Project */;
+			proxyType = 1;
+			remoteGlobalIDString = 48460000000000000000002B;
+			remoteInfo = "hexf";
+		};
+		48460000000000000000002F /* Proxy for Preview */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 48460000000000000000002A /* Project */;
+			proxyType = 1;
+			remoteGlobalIDString = 48460000000000000000002E;
+			remoteInfo = "Preview";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		484600000000000000000028 /* Embed Tool */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				484600000000000000000022 /* hexf in Executables */,
+			);
+			name = "Embed Tool";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		484600000000000000000029 /* Embed Preview */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				484600000000000000000023 /* Preview in PlugIns */,
+			);
+			name = "Embed Preview";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		48460000000000000000000E /* Hex Fiend.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Hex Fiend.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		48460000000000000000000F /* hexf tool */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "hexf"; sourceTree = BUILT_PRODUCTS_DIR; };
+		484600000000000000000010 /* Hex Fiend Preview.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Hex Fiend Preview.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		484600000000000000000011 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		484600000000000000000012 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		484600000000000000000013 /* Tool.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Tool.xcconfig; sourceTree = "<group>"; };
+		484600000000000000000014 /* QuickLook.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = QuickLook.xcconfig; sourceTree = "<group>"; };
+		484600000000000000000015 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+		484600000000000000000016 /* QuickLook-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "QuickLook-Info.plist"; sourceTree = "<group>"; };
+		484600000000000000000017 /* QuickLook.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "QuickLook.entitlements"; sourceTree = "<group>"; };
+		4846000000000000000000F0 /* License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = License.txt; path = ../License.txt; sourceTree = SOURCE_ROOT; };
+		484600000000000000000018 /* Templates */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Templates; path = ../Templates; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		484600000000000000000019 /* Sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		48460000000000000000001A /* Resources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		48460000000000000000001B /* QuickLook */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = QuickLook;
+			sourceTree = "<group>";
+		};
+		48460000000000000000001C /* Tool */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Tool;
+			path = ../Sources/hexf;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		484600000000000000000005 /* Frameworks of Hex Fiend */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				484600000000000000000002 /* HexFiend in Hex Fiend */,
+				484600000000000000000004 /* HexFiendTemplates in Hex Fiend */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		48460000000000000000000A /* Frameworks of hexf */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				484600000000000000000007 /* HexFiendCore in hexf */,
+				484600000000000000000009 /* HexFiendTemplates in hexf */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		48460000000000000000000D /* Frameworks of Preview */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				48460000000000000000000C /* HexFiend in Preview */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		48460000000000000000001D /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				484600000000000000000011 /* Shared.xcconfig */,
+				484600000000000000000012 /* App.xcconfig */,
+				484600000000000000000013 /* Tool.xcconfig */,
+				484600000000000000000014 /* QuickLook.xcconfig */,
+				484600000000000000000015 /* App-Info.plist */,
+				484600000000000000000016 /* QuickLook-Info.plist */,
+				484600000000000000000017 /* QuickLook.entitlements */,
+			);
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+		48460000000000000000001E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				48460000000000000000000E /* Hex Fiend.app */,
+				48460000000000000000000F /* hexf tool */,
+				484600000000000000000010 /* Hex Fiend Preview.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		48460000000000000000001F /* Main Group */ = {
+			isa = PBXGroup;
+			children = (
+				484600000000000000000019 /* Sources */,
+				48460000000000000000001A /* Resources */,
+				484600000000000000000018 /* Templates */,
+				4846000000000000000000F0 /* License.txt */,
+				48460000000000000000001C /* Tool */,
+				48460000000000000000001B /* QuickLook */,
+				48460000000000000000001D /* Configuration */,
+				48460000000000000000001E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		484600000000000000000034 /* Hex Fiend */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 484600000000000000000033 /* Configurations of Hex Fiend */;
+			buildPhases = (
+				484600000000000000000024 /* Sources of Hex Fiend */,
+				484600000000000000000005 /* Frameworks of Hex Fiend */,
+				484600000000000000000027 /* Resources of Hex Fiend */,
+				484600000000000000000028 /* Embed Tool */,
+				484600000000000000000029 /* Embed Preview */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				48460000000000000000002D /* Dependency on hexf */,
+				484600000000000000000030 /* Dependency on Preview */,
+			);
+			fileSystemSynchronizedGroups = (
+				484600000000000000000019 /* Sources */,
+				48460000000000000000001A /* Resources */,
+			);
+			name = "Hex Fiend";
+			packageProductDependencies = (
+				484600000000000000000001 /* HexFiend for Hex Fiend */,
+				484600000000000000000003 /* HexFiendTemplates for Hex Fiend */,
+			);
+			productName = "Hex Fiend";
+			productReference = 48460000000000000000000E /* Hex Fiend.app */;
+			productType = "com.apple.product-type.application";
+		};
+		48460000000000000000002B /* hexf */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 484600000000000000000037 /* Configurations of hexf */;
+			buildPhases = (
+				484600000000000000000025 /* Sources of hexf */,
+				48460000000000000000000A /* Frameworks of hexf */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				48460000000000000000001C /* Tool */,
+			);
+			name = "hexf";
+			packageProductDependencies = (
+				484600000000000000000006 /* HexFiendCore for hexf */,
+				484600000000000000000008 /* HexFiendTemplates for hexf */,
+			);
+			productName = "hexf";
+			productReference = 48460000000000000000000F /* hexf tool */;
+			productType = "com.apple.product-type.tool";
+		};
+		48460000000000000000002E /* Preview */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 48460000000000000000003A /* Configurations of Preview */;
+			buildPhases = (
+				484600000000000000000026 /* Sources of Preview */,
+				48460000000000000000000D /* Frameworks of Preview */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				48460000000000000000001B /* QuickLook */,
+			);
+			name = "Preview";
+			packageProductDependencies = (
+				48460000000000000000000B /* HexFiend for Preview */,
+			);
+			productName = "Preview";
+			productReference = 484600000000000000000010 /* Hex Fiend Preview.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		48460000000000000000002A /* Project */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = 48460000000000000000003D /* Configurations of Project */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 48460000000000000000001F /* Main Group */;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				484600000000000000000020 /* Hex Fiend package */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 48460000000000000000001E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				484600000000000000000034 /* Hex Fiend */,
+				48460000000000000000002B /* hexf */,
+				48460000000000000000002E /* Preview */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		484600000000000000000027 /* Resources of Hex Fiend */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				484600000000000000000021 /* Templates in Resources */,
+				4846000000000000000000F1 /* License.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		484600000000000000000024 /* Sources of Hex Fiend */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		484600000000000000000025 /* Sources of hexf */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		484600000000000000000026 /* Sources of Preview */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		48460000000000000000002D /* Dependency on hexf */ = {
+			isa = PBXTargetDependency;
+			target = 48460000000000000000002B /* hexf */;
+			targetProxy = 48460000000000000000002C /* Proxy for hexf */;
+		};
+		484600000000000000000030 /* Dependency on Preview */ = {
+			isa = PBXTargetDependency;
+			target = 48460000000000000000002E /* Preview */;
+			targetProxy = 48460000000000000000002F /* Proxy for Preview */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		484600000000000000000031 /* Debug for Hex Fiend */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000012 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		484600000000000000000032 /* Release for Hex Fiend */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000012 /* App.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		484600000000000000000035 /* Debug for hexf */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000013 /* Tool.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		484600000000000000000036 /* Release for hexf */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000013 /* Tool.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		484600000000000000000038 /* Debug for Preview */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000014 /* QuickLook.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		484600000000000000000039 /* Release for Preview */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000014 /* QuickLook.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		48460000000000000000003B /* Debug for Project */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000011 /* Shared.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		48460000000000000000003C /* Release for Project */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 484600000000000000000011 /* Shared.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		484600000000000000000033 /* Configurations of Hex Fiend */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				484600000000000000000031 /* Debug for Hex Fiend */,
+				484600000000000000000032 /* Release for Hex Fiend */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		484600000000000000000037 /* Configurations of hexf */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				484600000000000000000035 /* Debug for hexf */,
+				484600000000000000000036 /* Release for hexf */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		48460000000000000000003A /* Configurations of Preview */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				484600000000000000000038 /* Debug for Preview */,
+				484600000000000000000039 /* Release for Preview */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		48460000000000000000003D /* Configurations of Project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				48460000000000000000003B /* Debug for Project */,
+				48460000000000000000003C /* Release for Project */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		484600000000000000000020 /* Hex Fiend package */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		484600000000000000000001 /* HexFiend for Hex Fiend */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HexFiend;
+		};
+		484600000000000000000003 /* HexFiendTemplates for Hex Fiend */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HexFiendTemplates;
+		};
+		484600000000000000000006 /* HexFiendCore for hexf */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HexFiendCore;
+		};
+		484600000000000000000008 /* HexFiendTemplates for hexf */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HexFiendTemplates;
+		};
+		48460000000000000000000B /* HexFiend for Preview */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HexFiend;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 48460000000000000000002A /* Project */;
+}

@@ -1,0 +1,386 @@
+0 7
+0 3
+0 -4
+0 2
+0 -2
+0 1024
+0 512
+0 a
+0 63
+0 -6
+0 0
+0 1099511627776
+0 -4
+0 1
+0 1
+0 1
+0 1
+0 0
+0 1
+0 1
+0 3.0
+0 2.5
+0 1000000000000000.0
+0 10000000000000000.0
+0 1e+17
+0 1e-5
+0 0.0001
+0 0.3333333333333333
+0 3
+0 3
+0 -3
+0 -3.0
+0 3.0
+0 3.0
+0 5
+0 2.5
+0 4
+0 256.0
+0 4.0
+0 3.0
+0 20
+0 15
+0 7
+1 divide by zero
+1 can't use non-numeric string as operand of "+"
+1 missing operand at _@_\nin expression "1 +_@_"
+1 invalid bareword "foo"\nin expression "foo";\nshould be "$foo" or "{foo}" or "foo(...)" or ...
+1 can't read "nothing": no such variable
+0 18446744073709551616
+0 4294967295
+0 0
+0 6
+0 1
+0 5
+0 5
+0 2
+0 2
+0 16
+0 1
+1 expected integer but got "abc"
+0 abc
+0 a b {c d}
+0 {} x
+1 can't unset "nope": no such variable
+0 0
+0 3
+0 a b {c d} {} e\\{f g\\"h {$i} #j
+0 {#a} b
+0 {a\nb} {c;d} {[x]}
+0 3
+1 unmatched open brace in list
+0 b
+0 c
+0 b
+0 c
+0 
+1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer?
+0 b c d
+0 1 2
+0 3 4
+0 3 2 1
+0 a b a b a b
+0 a x y b c
+0 a b c x
+0 a X d
+1 can't read "v": no such variable
+0 a Z c
+0 a b c {d e} f
+0 a,b,c
+0 1 2 3
+0 a b {} c
+0 a b {} c
+0 a b c
+0 a b c
+0 1
+0 -1
+0 0
+0 1
+0 0 2
+0 bcd
+0 1
+0 2 b
+0 a b c
+0 2 9 10
+0 10 9 2
+0 a b
+0 {b 1} {a 2}
+0 3 2 1
+0 0.5 1 1.5
+0 2 4 6
+0 11 22 33
+0 1-2 3-
+0 1x 2y z
+0 0 2
+0 12
+0 2
+0 3
+0 1
+0 
+0 2
+0 3
+0 2
+0 glob
+0 2
+0 yes
+0 five
+0 one
+0 1 2 {}
+0 1 5 {6 7}
+1 wrong # args: should be "f x"
+1 wrong # args: should be "f x ?y?"
+1 oops
+0 5
+0 2432902008176640000
+0 7
+0 2
+0 9
+0 9
+0 9
+0 1
+0 f
+0 2
+0 5
+0 nb
+0 3
+0 4
+0 boom
+0 1
+0 0
+0 3
+0 2
+0 invalid command name "nosuch"
+0 1
+1 message
+0 caught x
+0 ok
+0 t x
+0 1
+0 7
+0 x y
+1 invalid command name "nosuch"
+0 a 1 b 2
+0 2
+1 key "z" not known in dictionary
+0 1
+0 0
+0 a {b 1 c 2}
+0 a 2 b 5
+0 k {1 2}
+0 k abc
+0 a ab
+0 1 2
+0 2
+0 a 1 b 3 c 4
+0 b 2
+0 a 2 c 3
+0 1 a 2 b
+0 a 2 b x
+0 b 2
+0 a b
+0 a 1
+0 0
+0 5
+0 5
+0 e
+0 o
+0 ell
+0 ell
+0 
+0 ABC
+0 abc
+0 Hello
+0 Hello
+0 a b
+0 axx
+0 xxa
+0 c
+0 ababab
+0 cba
+0 -1
+0 0
+0 1
+0 1
+0 1
+0 1
+0 1
+0 1
+0 1
+0 1
+0 1
+0 3
+0 -1
+0 3
+0 12c12
+0 XYY
+0 hXYlo
+0 abc
+0 1
+0 0
+0 1
+0 0
+0 1
+0 0
+0 1
+0 1
+0 1
+0 0
+0 1
+0 0
+0 42
+0    42|42   |00042
+0 ff
+0 FF
+0 0xff
+0 05
+0 0000BEEF
+0 10
+0 101
+0 A
+0 a-b
+0         hi|hi        |
+0 3.14
+0    3.142
+0 1.234568e+04
+0 0.0001
+0 1.23457e+06
+0 %
+0 abc
+0 +5
+0 ffffffffffffffff
+0 -1
+0 4294967295
+0 9223372036854775807
+0 18446744073709551615
+0 ffffffffffffffff
+0    42
+0 b a
+1 not enough arguments for all format specifiers
+1 expected integer but got "abc"
+0 0007
+0  99.5%
+0 42
+0 10 20
+0 255
+0 abc 5
+0 12 34
+0 65
+0 12 ab
+0 31
+0 3.5
+0 0
+0 abbb bbb
+0 0
+0 1
+0 12-34 12 34
+0 3
+0 a b c
+0 1 2
+0 bXnana
+0 bXnXnX
+0 bacd
+0 ba<n>a<n>a
+0 b$1nana
+1 can't read "::tcl_nothing": no such variable
+0 v is 3 4 A
+0 1 65408
+0 1 -2 3
+0 1 254 3
+0 0102
+0 0201
+0 00000001
+0 01000000
+0 0000000000000001
+0 6162000000
+0 6162202020
+0 3fc00000
+0 1.5
+0 a0
+0 05
+0 2143
+0 00000101
+0 10100000
+0 ab
+0 4
+0 cd d
+0 0
+0 01ab
+0 aGVsbG8=
+0 hello
+0 AB
+0 6
+0 4
+1 wrong # args: should be "set varName ?newValue?"
+0 a b
+0 3z3
+0 [a] $b
+0 
+0 1
+0 5
+0 a b c
+0 1 2 3
+0 $
+0 a$
+0 $ 5
+0 12
+0 vw
+1 missing "
+1 missing close-brace
+1 missing close-bracket
+1 extra characters after close-brace
+1 extra characters after close-quote
+0 0
+0 
+0 lindex
+0 a b
+0 Thu Jan 01 00:00:00 GMT 1970
+0 2001-01-01 00:00:00
+0 70  1 11 PM Jan Thu 01/01/1970 23:59:59 86399 %
+0 978307200
+0 432000
+0 70
+0 5
+1 bad
+1 wrong # args: should be "error message ?errorInfo? ?errorCode?"
+1 wrong # args: should be "set varName ?newValue?"
+1 wrong # args: should be "set varName ?newValue?"
+1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1 wrong # args: should be "incr varName ?increment?"
+1 wrong # args: should be "llength list"
+0 é
+0 c3a9
+1 deep
+0 done
+0 3
+0 
+0 
+0 
+0 x y
+1 can't read "::errorCode": no such variable
+0 9
+0 0
+0 1
+0 big
+0 21
+0 10
+0 1
+0 1
+1 can't use floating-point value as operand of "%"
+1 can't use floating-point value as operand of "~"
+1 negative shift argument
+1 not enough arguments for math function "atan2"
+1 invalid command name "tcl::mathfunc::nofn"
+1 too many arguments for math function "sqrt"
+1 expected floating-point number but got "a"
+0 g\\"h {"gh} {a"b c} \\] a\\]b {a;b} {a$b} a\\{b {a b"} {a[b}
+1 extra characters after close-brace
+0 a\\{\\ b a\\}\\ \\{b
+0 ffff
+0 4464
+0 010
+0 0b101
+0 ffffffffffffffff
+0 5.0
+0 1.0
+0 5
+0 1

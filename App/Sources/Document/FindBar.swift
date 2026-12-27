@@ -1,0 +1,145 @@
+import HexFiend
+import SwiftUI
+
+/// The bar for finding and replacing.
+///
+/// All matches light up while you type; Return goes to the next one and Shift-Return to the one before.
+struct FindBar: View {
+    @Bindable var session: Session
+    @Bindable var find: FindModel
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+            GridRow {
+                kindPicker
+                TextField("Find", text: $find.pattern, prompt: Text(prompt))
+                    .textFieldStyle(.roundedBorder)
+                    .font(.body.monospaced())
+                    .focused($isFocused)
+                    .onSubmit { step(.forward) }
+                    .onKeyPress(.return, phases: .down) { key in
+                        guard key.modifiers.contains(.shift) else { return .ignored }
+                        step(.backward)
+                        return .handled
+                    }
+                HStack(spacing: 8) {
+                    ControlGroup {
+                        Button("Previous", systemImage: "chevron.left") { step(.backward) }
+                        Button("Next", systemImage: "chevron.right") { step(.forward) }
+                    }
+                    .fixedSize()
+                    .labelStyle(.iconOnly)
+                    .disabled(find.pattern.isEmpty)
+                    options
+                    Button("Done") { session.closeBar() }
+                }
+            }
+            if session.bar == .replace {
+                GridRow {
+                    Text("Replace with").foregroundStyle(.secondary)
+                    TextField("Replacement", text: $find.replacement, prompt: Text("Nothing"))
+                        .textFieldStyle(.roundedBorder)
+                        .font(.body.monospaced())
+                    HStack(spacing: 8) {
+                        Button("Replace") {
+                            // The first time, this only goes to a match, so that you see what will change.
+                            if find.current == nil || find.replaceCurrent() { step(.forward) } else { NSSound.beep() }
+                        }
+                        Button("All") { Task { await find.replaceAll() } }
+                    }
+                    .disabled(find.pattern.isEmpty || !session.editor.isEditable)
+                }
+            }
+            if !message.isEmpty {
+                GridRow {
+                    Color.clear.frame(width: 1, height: 1)
+                    Text(message).font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                    if find.matches.count > 1 {
+                        Button("Show All") { session.show(.results) }.buttonStyle(.link)
+                    } else {
+                        Color.clear.frame(width: 1, height: 1)
+                    }
+                }
+            }
+        }
+        .barStyle()
+        .onAppear { isFocused = true }
+        .onChange(of: session.editor.revision) { find.refresh() }
+        .onExitCommand { session.closeBar() }
+    }
+
+    private var kindPicker: some View {
+        Picker("Kind", selection: $find.kind) {
+            ForEach(FindModel.Kind.allCases) { Text($0.title).tag($0) }
+        }
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    private var prompt: String {
+        switch find.kind {
+        case .text: String(localized: "Text")
+        case .hex: "DE AD ?? EF"
+        case .regex: #"\x89PNG|GIF8[79]a"#
+        }
+    }
+
+    private var options: some View {
+        Menu {
+            if find.kind != .hex { Toggle("Ignore Case", isOn: $find.ignoresCase) }
+            Toggle("Only in Selection", isOn: isScoped)
+                .disabled(find.scope == nil && session.editor.selection.isCaret)
+            if find.kind == .text {
+                Picker("Encoding", selection: $find.encodingID) {
+                    ForEach(TextEncoding.all) { Text($0.name).tag($0.id) }
+                }
+            }
+        } label: {
+            Label("Options", systemImage: "ellipsis.circle")
+        }
+        .labelStyle(.iconOnly)
+        .menuIndicator(.hidden)
+        .fixedSize()
+    }
+
+    private var isScoped: Binding<Bool> {
+        Binding {
+            find.scope != nil
+        } set: {
+            find.scope = $0 ? session.editor.selection.bounds : nil
+        }
+    }
+
+    private var message: String {
+        if let problem = find.problem { return problem }
+        guard !find.pattern.isEmpty else { return "" }
+        let count = find.matches.count
+        let more = find.progress != nil || count >= FindModel.limit ? "+" : ""
+        if count == 0 { return find.progress == nil ? String(localized: "Not found") : String(localized: "Searching…") }
+        if let current = find.current { return String(localized: "\(current + 1) of \(count.formatted())\(more)") }
+        return String(localized: "\(count.formatted())\(more) found")
+    }
+
+    private func step(_ direction: HexEditor.Direction) {
+        session.findNext(direction)
+    }
+}
+
+extension Session {
+    /// Goes to the next match. The keyboard stays where it is, so that Return can go on.
+    func findNext(_ direction: HexEditor.Direction) {
+        Task {
+            guard let match = await find.next(direction) else { return NSSound.beep() }
+            editor.select(match)
+            view?.reveal(match, isEmphasized: true)
+        }
+    }
+
+    /// Goes to one of the matches found so far.
+    func goToMatch(_ which: KeyPath<[Range<Int>], Range<Int>?>) {
+        guard let match = find.matches[keyPath: which] else { return NSSound.beep() }
+        editor.select(match)
+        view?.reveal(match, isEmphasized: true)
+    }
+}

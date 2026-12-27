@@ -1,0 +1,23 @@
+# The tests of the libraries on Apple silicon. Apart from the others because these Macs can be busy for a long time.
+name: Apple silicon
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: silicon-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Libraries on Apple silicon
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - run: sw_vers; swift --version
+      - run: swift test -Xswiftc -warnings-as-errors

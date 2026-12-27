@@ -1,0 +1,158 @@
+import HexFiendCore
+import Testing
+
+@MainActor
+struct EditorTests {
+    private func editor(_ text: String = "", mode: HexEditor.Mode = .insert) -> HexEditor {
+        HexEditor(ByteRope(text.utf8), mode: mode)
+    }
+
+    private func text(_ editor: HexEditor) throws -> String {
+        String(decoding: try editor.contents.bytes, as: UTF8.self)
+    }
+
+    @Test func `two digits make a byte`() throws {
+        let editor = editor()
+        editor.type(hexDigit: 0xD, named: "Typing")
+        #expect(try editor.contents.bytes == [0xD0])
+        #expect(editor.pendingDigit)
+        editor.type(hexDigit: 0xE, named: "Typing")
+        editor.type(hexDigit: 0x1, named: "Typing")
+        #expect(try editor.contents.bytes == [0xDE, 0x10])
+        #expect(editor.selection.caret == 1)
+    }
+
+    @Test func `overwriting never changes the length`() throws {
+        let editor = editor("abc", mode: .overwrite)
+        editor.select(2..<2)
+        editor.type(hexDigit: 4, named: "Typing")
+        editor.type(hexDigit: 1, named: "Typing")
+        editor.type(hexDigit: 4, named: "Typing")  // past the end: nothing to overwrite
+        #expect(try text(editor) == "abA")
+        editor.select(1..<1)
+        editor.replaceSelection(with: ByteRope("XYZ".utf8), named: "Paste")
+        #expect(try text(editor) == "aXY")
+        editor.delete(named: "Delete")
+        editor.replace(0..<1, with: ByteRope("12".utf8), named: "Replace")
+        #expect(try text(editor) == "aXY")
+    }
+
+    @Test func `read-only means read-only`() throws {
+        let editor = editor("abc", mode: .readOnly)
+        editor.selectAll()
+        editor.type([65], named: "Typing")
+        editor.type(hexDigit: 1, named: "Typing")
+        editor.delete(named: "Delete")
+        editor.fillSelection(with: [0], named: "Fill")
+        editor.replaceSelection(with: [], named: "Cut")
+        editor.replaceContents(with: [], named: "Replace All")
+        #expect(try text(editor) == "abc")
+    }
+
+    @Test func `deleting several ranges at once`() throws {
+        let editor = editor("0123456789")
+        var selection = Selection(1..<3)
+        selection.add(5..<8)
+        editor.select(selection)
+        #expect(editor.selection.count == 5)
+        editor.delete(named: "Delete")
+        #expect(try text(editor) == "03489")
+        #expect(editor.selection == Selection(caret: 1))
+        editor.delete(.forward, named: "Delete")
+        editor.delete(.backward, named: "Delete")
+        #expect(try text(editor) == "489")
+    }
+
+    @Test func `undo is putting the old state back`() throws {
+        let editor = editor("abc")
+        var changes: [HexEditor.Change] = []
+        editor.onChange = { changes.append($0) }
+        editor.select(3..<3)
+        editor.type([100], named: "Typing")
+        editor.type([101], named: "Typing")
+        editor.select(0..<1)
+        editor.type([65], named: "Typing")
+        #expect(changes.map(\.continuesPrevious) == [false, true, false])
+        #expect(try text(editor) == "Abcde")
+        editor.restore(changes[2].before, named: "Typing")
+        editor.restore(changes[0].before, named: "Typing")
+        #expect(try text(editor) == "abc")
+        #expect(changes.count == 5)
+    }
+
+    @Test func `the caret stops at both ends`() {
+        let editor = editor("abc")
+        editor.moveCaret(by: -5)
+        #expect(editor.selection.caret == 0)
+        editor.moveCaret(by: .max)
+        #expect(editor.selection.caret == 3)
+        editor.moveCaret(by: -2, extending: true)
+        #expect(editor.selection.bounds == 1..<3)
+        editor.moveCaret(by: -1)
+        #expect(editor.selection == Selection(caret: 1))
+    }
+
+    @Test func `going too far leads to the end, also from a selection`() {
+        let editor = editor("Hello")
+        for extending in [false, true] {
+            editor.select(1..<3)
+            editor.moveCaret(by: .max, extending: extending)
+            #expect(editor.selection.caret == 5)
+            editor.select(1..<3)
+            editor.moveCaret(by: .min, extending: extending)
+            #expect(editor.selection.caret == 0)
+        }
+    }
+
+    @Test func `backspace takes back the digit just typed`() throws {
+        let editor = editor("AB")
+        editor.select(1..<1)
+        editor.type(hexDigit: 4, named: "")
+        #expect(try editor.contents.bytes == [0x41, 0x40, 0x42])
+        editor.delete(named: "")
+        #expect(try text(editor) == "AB")
+        #expect(editor.selection == Selection(caret: 1))
+    }
+
+    @Test func `bookmarks keep their place`() {
+        let editor = editor("0123456789")
+        editor.select(4..<6)
+        editor.addBookmark(label: "middle", tint: .blue, named: "Add Bookmark")
+        func replace(_ range: Range<Int>, _ count: Int) -> [Range<Int>] {
+            let before = editor.state
+            defer { editor.restore(before, named: "") }
+            editor.replace(range, with: ByteRope(repeating: 0, count: count), named: "")
+            return editor.bookmarks.map(\.range)
+        }
+        #expect(replace(0..<0, 2) == [6..<8])
+        #expect(replace(4..<4, 1) == [5..<7])
+        #expect(replace(5..<5, 3) == [4..<9])
+        #expect(replace(6..<6, 3) == [4..<6])
+        #expect(replace(0..<2, 0) == [2..<4])
+        #expect(replace(3..<5, 1) == [4..<5])
+        #expect(replace(5..<8, 0) == [4..<5])
+        #expect(replace(4..<6, 2) == [4..<6])
+        #expect(replace(3..<7, 0) == [])
+    }
+
+    @Test func `fills with several bytes over and over`() throws {
+        let editor = HexEditor(ByteRope(repeating: 0, count: 1 << 40))
+        editor.select(1..<(1 << 39))
+        editor.fillSelection(with: [1, 2, 3], named: "Fill")
+        #expect(editor.count == 1 << 40)
+        #expect(try editor.contents.read(0..<6) == [0, 1, 2, 3, 1, 2])
+        #expect(try editor.contents.read((1 << 39) - 1..<(1 << 39) + 1) == [UInt8(((1 << 39) - 2) % 3 + 1), 0])
+    }
+
+    @Test func `starts a new undo step after saving`() {
+        let editor = HexEditor([])
+        var steps = 0
+        editor.onChange = { steps += $0.continuesPrevious ? 0 : 1 }
+        editor.type([1], named: "Typing")
+        editor.type([2], named: "Typing")
+        #expect(steps == 1)
+        editor.rebase(onto: [1, 2])
+        editor.type([3], named: "Typing")
+        #expect(steps == 2)
+    }
+}

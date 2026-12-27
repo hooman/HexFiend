@@ -1,0 +1,6 @@
+#include "Shared.xcconfig"
+
+PRODUCT_NAME = hexf
+PRODUCT_BUNDLE_IDENTIFIER = io.github.hooman.HexFiend.hexf
+SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated
+SKIP_INSTALL = YES

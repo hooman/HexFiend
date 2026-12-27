@@ -1,0 +1,51 @@
+@Tutorial(time: 10) {
+    @Intro(title: "Building an Inspector") {
+        You begin with a line of text and end with an app that opens files of any size.
+    }
+    @Section(title: "Show some bytes") {
+        @ContentAndMedia {
+            Make a new macOS app in Xcode, with SwiftUI, and add the package `https://github.com/hooman/HexFiend`.
+        }
+        @Steps {
+            @Step {
+                Import `HexFiend` and keep an editor in the state of your view. The editor is the model: the bytes, the
+                selection and the bookmarks.
+                @Code(name: "ContentView.swift", file: "Inspector-1.swift")
+            }
+            @Step {
+                Show it. Run the app, select, type, and undo with ⌘Z.
+                @Code(name: "ContentView.swift", file: "Inspector-2.swift")
+            }
+            @Step {
+                Choose how it looks. This gives sixteen bytes in each line and colours them by kind.
+                @Code(name: "ContentView.swift", file: "Inspector-3.swift")
+            }
+        }
+    }
+    @Section(title: "Open a file") {
+        @ContentAndMedia {
+            A `ByteRope` made from a file reads only what is on screen.
+        }
+        @Steps {
+            @Step {
+                Accept files that are dropped onto the window. The editor starts over with the new bytes.
+                @Code(name: "ContentView.swift", file: "Inspector-4.swift")
+            }
+            @Step {
+                Drop the largest file that you have. It opens at once.
+            }
+        }
+    }
+    @Section(title: "Say what the bytes mean") {
+        @ContentAndMedia {
+            An `Inspection` reads bytes as a number, a date or something else.
+        }
+        @Steps {
+            @Step {
+                Read a few bytes from the start of the selection, and show them in several ways. The list follows the
+                selection because the editor is observable.
+                @Code(name: "ContentView.swift", file: "Inspector-5.swift")
+            }
+        }
+    }
+}
