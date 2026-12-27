@@ -2,7 +2,8 @@ internal import HexFiendCore
 
 /// The words of the command line, taken off one by one.
 ///
-/// Parsed by hand: a library for this would be larger than the tool.
+/// Parsed by hand: a library for this would be larger than the tool. A command first takes the options it knows, then its
+/// values, and then calls ``finish()`` or ``takeRest()``, which report whatever nobody wanted. Nothing is ignored.
 struct Arguments {
     private var words: [String]
     /// The words after `--`, which are never options.
@@ -32,17 +33,20 @@ struct Arguments {
         return words[index + 1]
     }
 
-    mutating func takeCount(_ names: String...) throws(Failure) -> Int? {
+    /// Takes an option whose value is a number from 1 to `limit`.
+    mutating func takeCount(_ names: String..., limit: Int = .max) throws(Failure) -> Int? {
         for name in names {
             guard let text = try takeOption(name) else { continue }
-            guard let count = Int(text), count > 0 else { throw Failure("\(name) needs a number above 0") }
+            guard let count = Int(text), (1...limit).contains(count) else {
+                throw Failure("\(name) needs a number above 0" + (limit == .max ? "" : ", up to \(limit)"))
+            }
             return count
         }
         return nil
     }
 
-    mutating func takeEncoding(default fallback: TextEncoding) throws(Failure) -> TextEncoding {
-        guard let name = try takeOption("--encoding", "-e") else { return fallback }
+    mutating func takeEncoding() throws(Failure) -> TextEncoding? {
+        guard let name = try takeOption("--encoding", "-e") else { return nil }
         guard let encoding = TextEncoding(named: name) else {
             let names = TextEncoding.all.map(\.id).joined(separator: ", ")
             throw Failure("there is no encoding “\(name)”; there are \(names)")
@@ -55,6 +59,7 @@ struct Arguments {
         words.isEmpty ? (literal.isEmpty ? nil : literal.removeFirst()) : words.removeFirst()
     }
 
+    /// Takes the next word, or complains that `what` is missing.
     mutating func takeValue(_ what: String) throws(Failure) -> String {
         guard words.first?.hasPrefix("-") != true || words.first == "-" else {
             throw Failure("there is no option \(words[0]) here; see hexf --help")

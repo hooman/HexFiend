@@ -20,9 +20,13 @@ enum AppLink {
 
     static func open(_ arguments: inout Arguments) throws(Failure) {
         let offset = try arguments.takeOption("--offset", "-o")
+        // The app has nobody to complain to, so check here what can be checked without the file.
+        if let offset, OffsetExpression.evaluate(offset, here: 0, end: 0) == nil {
+            throw Failure("“\(offset)” is not an offset")
+        }
         var paths = try arguments.takeRest()
         if paths.isEmpty, isatty(STDIN_FILENO) == 0 { paths = ["-"] }
-        guard !paths.isEmpty else { return try launch(nil) }
+        guard !paths.isEmpty else { return try launch() }
         for path in paths {
             var items = [URLQueryItem(name: "path", value: try file(path))]
             if let offset { items.append(URLQueryItem(name: "offset", value: offset)) }
@@ -40,6 +44,8 @@ enum AppLink {
     }
 
     /// The full path of a file, after making one from the pipe for `-`.
+    ///
+    /// That file stays where it is: the app reads from it for as long as it is open. The system clears the folder.
     private static func file(_ path: String) throws(Failure) -> String {
         guard path == "-" else {
             let url = URL(filePath: path).standardizedFileURL
@@ -49,22 +55,24 @@ enum AppLink {
         let url = FileManager.default.temporaryDirectory.appending(
             path: "Standard Input \(UUID().uuidString.prefix(8))")
         do {
-            try FileHandle.standardInput.readDataToEndOfFile().write(to: url)
+            try (FileHandle.standardInput.readToEnd() ?? Data()).write(to: url)
         } catch {
             throw Failure(error)
         }
         return url.path
     }
 
-    private static func link(_ action: String, _ items: [URLQueryItem]) -> URL? {
+    private static func link(_ action: String, _ items: [URLQueryItem]) throws(Failure) -> URL {
         var components = URLComponents()
         components.scheme = "hexfiend"
         components.host = action
         components.queryItems = items
-        return components.url
+        guard let url = components.url else { throw Failure("there is no way to write a link to this file") }
+        return url
     }
 
-    private static func launch(_ link: URL?) throws(Failure) {
+    /// Asks the app to follow a link, or only opens it.
+    private static func launch(_ link: URL? = nil) throws(Failure) {
         #if os(macOS)
             let process = Process()
             process.executableURL = URL(filePath: "/usr/bin/open")

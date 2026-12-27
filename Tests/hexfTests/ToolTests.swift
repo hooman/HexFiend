@@ -63,4 +63,23 @@ import Testing
         #expect(result.output.contains("/no/such/file"))
         #expect(result.code == 2)
     }
+
+    @Test func `refuses options that would do nothing`() throws {
+        let path = try file("a", "one two one")
+        #expect(try hexf("find", "--hex", "--ignore-case", "41", path).code == 2)
+        #expect(try hexf("find", "--regex", "--encoding", "utf-8", "a", path).code == 2)
+        #expect(try hexf("template", "--templates", folder.path + "/missing", "list").code == 2)
+        #expect(try hexf("inspect", path, "end").code == 2)
+        #expect(try hexf("dump", "--columns", "9223372036854775807", path).code == 2)
+    }
+
+    @Test func `has the version of the app`() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let settings = try FileManager.default.subpathsOfDirectory(atPath: root.appending(path: "App").path)
+            .filter { $0.hasSuffix(".xcconfig") || $0.hasSuffix(".pbxproj") }
+            .map { try String(contentsOf: root.appending(path: "App/\($0)"), encoding: .utf8) }.joined()
+        let version = try hexf("--version").output.split(whereSeparator: \.isWhitespace).last ?? ""
+        #expect(settings.contains("MARKETING_VERSION = \(version)"))
+    }
 }

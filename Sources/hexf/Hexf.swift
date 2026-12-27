@@ -1,6 +1,9 @@
 internal import Foundation
 
 /// The command line tool: opens files in the app, and does the everyday jobs right in the terminal.
+///
+/// docs/decisions/0010-command-line-tool.md says why there is one tool for both. `Commands` holds the jobs and `AppLink` the
+/// way to the app.
 @main
 struct Hexf {
     static func main() async {
@@ -11,13 +14,17 @@ struct Hexf {
             let name = arguments.peek ?? ""
             guard let command = commands[name] else { return try AppLink.open(&arguments) }
             _ = arguments.takeValue()
-            exit(try await command(&arguments))
+            let status = try await command(&arguments)
+            // `print` does not report that the disk is full; writing out what it still holds does.
+            guard fflush(nil) == 0 else { throw Failure("the output could not be written") }
+            exit(status)
         } catch {
             FileHandle.standardError.write(Data("hexf: \(error.message)\n".utf8))
             exit(2)
         }
     }
 
+    /// The same as `MARKETING_VERSION` of the app, which a test compares it with.
     static let version = "3.0"
 
     /// A command gets the arguments after its name and returns the exit status.
