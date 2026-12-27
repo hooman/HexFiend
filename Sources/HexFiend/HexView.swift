@@ -19,6 +19,8 @@ public import HexFiendCore
 /// The view draws only the lines on screen. On top of them lies a transparent scroll view whose document is an empty
 /// view as tall as all lines together. It does what scroll views do, elastic edges included, and the hex view reads the
 /// position from it. There are no tiles, no line views and nothing to recycle.
+///
+/// The view belongs to the main actor, and so does its editor while the view shows it.
 public final class HexView: NSView {
     /// What to show and edit.
     public var editor: HexEditor {
@@ -126,6 +128,11 @@ public final class HexView: NSView {
             characterWidth: width > 0 ? width : font.maximumAdvancement.width,
             lineHeight: ascent + (-font.descender + font.leading).rounded(.up) + 2, baseline: ascent + 1)
         glyphs = GlyphCache(font: font)
+        // Typing must not go into a column that is not there.
+        let showsDigits = style.showsHex || style.showsBinary
+        if activeColumn == .hex ? !showsDigits && style.showsText : !style.showsText && showsDigits {
+            activeColumn = showsDigits ? .hex : .text
+        }
         refresh()
     }
 
@@ -204,7 +211,8 @@ public final class HexView: NSView {
     }
 
     public override func scrollWheel(with event: NSEvent) {
-        // The scroll view hands on what it does not use, and we come next. It must not get it again.
+        // The scroll view hands on what it does not use, and we come next. Without the flag it would get it again, and
+        // that goes on until the stack is full.
         guard isScrollable, !isForwardingScroll else { return super.scrollWheel(with: event) }
         isForwardingScroll = true
         scrollView.scrollWheel(with: event)
@@ -225,6 +233,7 @@ public final class HexView: NSView {
         scroll(toRow: hexLayout.row(of: min(max(offset, 0), editor.count)))
     }
 
+    /// - Precondition: The layout is up to date, or the scroll view stops at the old height.
     private func scroll(toRow row: Int) {
         // The first line keeps its margin; any other goes right to the edge, without a piece of the one before.
         scroll(toY: row == 0 ? 0 : hexLayout.y(ofRow: row))
@@ -314,7 +323,7 @@ public final class HexView: NSView {
     public override func accessibilityValue() -> Any? {
         let selection = editor.selection
         let shown = selection.isCaret ? selection.caret..<min(selection.caret + 1, editor.count) : selection.bounds
-        // Reading out a megabyte helps nobody.
+        // Reading out a megabyte helps nobody. If the bytes cannot be read, the offset still says where we are.
         let bytes = (try? editor.contents.read(shown.prefix(64))) ?? []
         return "\(style.text(forOffset: shown.lowerBound)): \(HexText.string(bytes, separator: " "))"
     }

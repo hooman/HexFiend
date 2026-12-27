@@ -1,6 +1,9 @@
 public import AppKit
 internal import HexFiendCore
 
+// Everything the view draws, from back to front. `HexLayout` says where things are, counted from the start of the document;
+// here the scroll position is taken away from them.
+
 extension HexView {
     public override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
@@ -88,7 +91,8 @@ extension HexView {
         ).offsetBy(dx: -origin.x, dy: -origin.y)
     }
 
-    private func area(of column: Column) -> HexLayout.Area {
+    /// Where a column is on screen: typing digits also works with only the binary ones there.
+    func area(of column: Column) -> HexLayout.Area {
         column == .text ? .text : style.showsHex ? .hex : .binary
     }
 
@@ -164,6 +168,7 @@ extension HexView {
         var batches = Array(repeating: GlyphBatch(), count: palette.count + 2)
 
         var colors = bytes[(range.lowerBound - start)...].map { byte in
+            // Indices into `batches`, whose last two are for edited and faint bytes.
             byte == 0 && style.zeros == .dimmed ? faint : style.byteColors.index(of: byte)
         }
         if style.showsEdits {
@@ -294,7 +299,7 @@ struct GlyphCache {
 
     init(font: NSFont = .monospacedSystemFont(ofSize: 12, weight: .regular)) {
         self.font = font
-        for (value, code) in "0123456789ABCDEF".utf16.enumerated() {
+        for (value, code) in "0123456789ABCDEF-".utf16.enumerated() {
             let glyph = Self.find([code], in: font) ?? 0
             digits[value] = glyph
             digits[Int(code)] = glyph
@@ -308,7 +313,8 @@ struct GlyphCache {
         return glyphs[0]
     }
 
-    /// The glyph for a value from 0 to 15, or for the ASCII code of a digit.
+    /// The glyph for a value from 0 to 15, or for the ASCII code of a digit. Also for the minus sign
+    /// of an offset before the start; for anything else glyph 0, an empty box.
     func digit(_ digit: UInt8) -> CGGlyph { digits[Int(digit & 127)] }
 
     /// What to draw for a character, or for something that is none.
@@ -325,6 +331,7 @@ struct GlyphCache {
     private func makeEntry(_ character: Character) -> Entry {
         let isPrintable = character.unicodeScalars.allSatisfy {
             switch $0.properties.generalCategory {
+            // Format characters would turn the direction of the text around, or combine with what is next to them.
             case .control, .format, .surrogate, .privateUse, .unassigned, .lineSeparator, .paragraphSeparator: false
             default: true
             }

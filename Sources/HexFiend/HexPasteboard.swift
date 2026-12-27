@@ -5,6 +5,9 @@ internal import HexFiendCore
 ///
 /// Copying ten gigabytes should not read ten gigabytes. Within this process the clipboard therefore holds the rope
 /// itself, and other apps get the bytes when they ask for them.
+///
+/// Those have a limit: beyond ``limit`` they are offered nothing, since the bytes would have to fit into their memory and
+/// ours. Hex views in this process always get everything.
 enum HexPasteboard {
     /// Marks our own contents. The data under it is empty; the bytes are in ``latest``.
     private static let ropeType = NSPasteboard.PasteboardType("io.github.hooman.hexfiend.bytes")
@@ -28,6 +31,7 @@ enum HexPasteboard {
         item.setData(Data(), forType: ropeType)
         let provider = Provider(bytes: bytes, text: text)
         if bytes.count <= limit { item.setDataProvider(provider, forTypes: [dataType]) }
+        // Text takes three characters for a byte.
         if bytes.count <= limit / 8 { item.setDataProvider(provider, forTypes: [.string, dataType]) }
         pasteboard.writeObjects([item])
         latest = (bytes, pasteboard.changeCount)
@@ -55,6 +59,7 @@ enum HexPasteboard {
         nonisolated func pasteboard(
             _ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType
         ) {
+            // There is no way to report an error here. The other app finds the type without data and does not paste.
             guard let bytes = try? bytes.read(0..<bytes.count) else { return }
             if type == .string {
                 // AppKit asks on the main thread, where the clipboard was written.

@@ -1,6 +1,8 @@
 public import AppKit
 internal import HexFiendCore
 
+// What the user does with the mouse, the keyboard and input methods, turned into calls to the editor.
+
 // MARK: - The mouse
 
 extension HexView {
@@ -73,7 +75,8 @@ extension HexView {
     private func track(from event: NSEvent, _ update: (NSEvent) -> Void) {
         update(event)
         var last = event
-        // Periodic events keep the scrolling going while the mouse rests outside.
+        // Periodic events keep the scrolling going while the mouse rests outside. A second start would raise an exception;
+        // this loop does not return to the app until the button is up, so there cannot be one.
         NSEvent.startPeriodicEvents(afterDelay: 0.1, withPeriod: 0.03)
         defer { NSEvent.stopPeriodicEvents() }
         while let next = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp, .periodic]) {
@@ -175,6 +178,7 @@ extension HexView {
             let target = count < 0 ? (caret - 1) / group * group : (caret / group + 1) * group
             move(to: target, isExtending)
         case .lineStart: move(to: lineStart, isExtending)
+        // After the last byte of a line is before the first of the next: one place, shown there.
         case .lineEnd: move(to: lineStart + columns, isExtending)
         case .start: move(to: 0, isExtending)
         case .end: move(to: editor.count, isExtending)
@@ -246,6 +250,9 @@ extension HexView: @MainActor NSTextInputClient {
         markedText = (string as? NSAttributedString)?.string ?? string as? String ?? ""
     }
 
+    // Marked text is not shown in place: until it is finished, it stands for no bytes. These answers say so. An input
+    // method then shows it in its own window, at `firstRect`.
+
     public func unmarkText() { markedText = "" }
     public func hasMarkedText() -> Bool { !markedText.isEmpty }
 
@@ -268,7 +275,7 @@ extension HexView: @MainActor NSTextInputClient {
         let caret = editor.selection.caret
         let row = layout.row(of: caret)
         let rectangle = NSRect(
-            x: layout.x(ofColumn: caret - row * layout.columns, in: activeColumn == .text ? .text : .hex) - origin.x,
+            x: layout.x(ofColumn: caret - row * layout.columns, in: area(of: activeColumn)) - origin.x,
             y: layout.y(ofRow: row) - origin.y, width: metrics.characterWidth, height: metrics.lineHeight)
         return window?.convertToScreen(convert(rectangle, to: nil)) ?? .zero
     }

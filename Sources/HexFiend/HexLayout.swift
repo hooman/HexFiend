@@ -3,7 +3,9 @@ internal import CoreGraphics
 /// Where everything is: the arithmetic between bytes and points, with nothing in it that needs a screen.
 ///
 /// Rows are counted from the start of the document, so their `y` can be enormous; everything that is about to be drawn
-/// first has the scroll position taken away.
+/// first has the scroll position taken away. A `CGFloat` counts points exactly up to 2^53, more than any file has lines.
+///
+/// `docs/images/hexview.svg` shows the parts in a picture.
 struct HexLayout: Equatable {
     /// The size of one character, and where its baseline is.
     struct Metrics: Equatable {
@@ -88,7 +90,7 @@ struct HexLayout: Equatable {
     }
 
     private static func digits(for count: Int, _ style: HexStyle) -> Int {
-        let last = max(0, count &+ style.firstOffset)
+        let last = max(0, count &+ style.firstOffset)  // wraps around at worst, and then only the width is off
         return max(8, String(last, radix: style.offsetFormat == .decimal ? 10 : 16).count)
     }
 
@@ -133,7 +135,7 @@ struct HexLayout: Equatable {
     /// The top of a line, from the start of the document.
     func y(ofRow row: Int) -> CGFloat { CGFloat(row) * metrics.lineHeight + Self.topMargin }
 
-    /// The lines that show in a part of the document.
+    /// The lines that show in a part of the document. Both numbers must be finite.
     func rows(from top: CGFloat, height: CGFloat) -> Range<Int> {
         let first = Int(((top - Self.topMargin) / metrics.lineHeight).rounded(.down))
         let end = Int(((top + height - Self.topMargin) / metrics.lineHeight).rounded(.up))

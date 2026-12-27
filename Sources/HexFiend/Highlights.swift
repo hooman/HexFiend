@@ -15,7 +15,7 @@ public struct Highlights {
     /// Creates highlights.
     ///
     /// - Parameters:
-    ///   - ranges: The ranges to mark, sorted and without overlaps.
+    ///   - ranges: The ranges to mark, sorted and without overlaps. Nobody checks; if they are not, some do not show.
     ///   - color: The colour behind the bytes. It should let the text show through.
     ///   - isUnderline: Whether to draw a line instead.
     public init(_ ranges: [Range<Int>], color: NSColor, isUnderline: Bool = false) {

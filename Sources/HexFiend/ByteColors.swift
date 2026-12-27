@@ -1,6 +1,8 @@
 internal import AppKit
 
 /// Colours that say something about the value of a byte before you have read it.
+///
+/// The raw values are stored with a ``HexStyle`` and therefore do not change.
 public enum ByteColors: String, CaseIterable, Codable, Sendable, Identifiable {
     /// All bytes look the same.
     case none
@@ -14,7 +16,7 @@ public enum ByteColors: String, CaseIterable, Codable, Sendable, Identifiable {
     /// The scheme itself, for use in lists.
     public var id: Self { self }
 
-    /// The colours in use. The first is for bytes that have none of their own.
+    /// The colours in use, 17 at most. The first is for bytes that have none of their own.
     @MainActor var palette: [NSColor] {
         switch self {
         case .none: [.labelColor]

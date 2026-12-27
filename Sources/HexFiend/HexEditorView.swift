@@ -41,8 +41,36 @@ public struct HexEditorView: NSViewRepresentable {
         view.editor = editor
         view.style = style
         view.highlights = highlights
-        // Someone who watches the edits already has plans for them.
-        if editor.onChange == nil { editor.recordUndo(with: undoManager) }
+        context.coordinator.record(editor, with: undoManager)
+    }
+
+    public func makeCoordinator() -> Coordinator { Coordinator() }
+
+    public static func dismantleNSView(_ view: HexView, coordinator: Coordinator) { coordinator.stop() }
+
+    /// Connects the editor to the undo manager of the environment, for as long as the view shows it.
+    ///
+    /// The environment has no undo manager before the view is in a window, so this waits for one.
+    public final class Coordinator {
+        private var editor: HexEditor?
+        private weak var undoManager: UndoManager?
+
+        func record(_ editor: HexEditor, with undoManager: UndoManager?) {
+            guard editor !== self.editor || undoManager !== self.undoManager else { return }
+            stop()
+            // Someone who watches the edits already has plans for them.
+            guard let undoManager, editor.onChange == nil else { return }
+            (self.editor, self.undoManager) = (editor, undoManager)
+            editor.recordUndo(with: undoManager)
+        }
+
+        func stop() {
+            guard let editor else { return }
+            // The undo manager does not keep its targets alive, and it lives as long as the window.
+            undoManager?.removeAllActions(withTarget: editor)
+            editor.onChange = nil
+            (self.editor, undoManager) = (nil, nil)
+        }
     }
 }
 

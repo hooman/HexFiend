@@ -1,6 +1,9 @@
 public import AppKit
 public import HexFiendCore
 
+// What the user can do to the bytes by menu. Everything goes through the editor, which decides whether it is allowed.
+// Commands that cannot do anything beep: that is how a Mac says no.
+
 // MARK: - The Edit menu
 
 extension HexView: NSUserInterfaceValidations {
@@ -8,6 +11,8 @@ extension HexView: NSUserInterfaceValidations {
     private static let textLimit = 64 << 20
 
     /// Copies the selection: as bytes for another hex view, and as text, hexadecimal or not, for everything else.
+    ///
+    /// Any size works between hex views in the same app. Other apps are offered bytes up to 512 MB and text for up to 64 MB.
     @objc public func copy(_ sender: Any?) {
         let selection = editor.selection
         guard !selection.isCaret else { return NSSound.beep() }
@@ -120,6 +125,9 @@ extension HexView: @MainActor NSServicesMenuRequestor {
 extension HexEditor {
     /// Makes every edit from now on undoable.
     ///
+    /// The undo manager does not keep the editor alive. If it lives longer, call `removeAllActions(withTarget:)` on it with
+    /// the editor before you let go of that. This replaces what was in `onChange`.
+    ///
     /// - Parameter undoManager: Where to register the edits, usually the document's or the window's.
     @MainActor
     public func recordUndo(with undoManager: UndoManager?) {
@@ -127,6 +135,7 @@ extension HexEditor {
             // Characters typed one after the other are undone together, from before the first one.
             guard let self, let undoManager, !change.continuesPrevious else { return }
             undoManager.registerUndo(withTarget: self) { editor in
+                // Undo comes from a menu or from code on the main actor; the manager's interface does not say so.
                 MainActor.assumeIsolated { editor.restore(change.before, named: change.name) }
             }
             undoManager.setActionName(change.name)

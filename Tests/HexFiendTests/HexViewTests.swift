@@ -125,4 +125,36 @@ import Testing
         view.cacheDisplay(in: view.bounds, to: image)
         return try #require(image.tiffRepresentation)
     }
+
+    @Test func `types into the text when no digits are shown`() throws {
+        let (view, _) = makeView([])
+        view.style.showsHex = false
+        view.insertText("Hi", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(try view.editor.contents.read(0..<2) == Array("Hi".utf8))
+        view.style.showsHex = true
+        view.style.showsText = false
+        #expect(view.activeColumn == .hex)
+    }
+
+    @Test func `reads a style that another version has stored`() throws {
+        var style = HexStyle()
+        (style.columns, style.byteColors, style.fontName) = (.fixed(24), .kind, "Menlo")
+        #expect(try JSONDecoder().decode(HexStyle.self, from: JSONEncoder().encode(style)) == style)
+        let other = Data(#"{"fontSize": 15, "byteColors": "plaid", "somethingNew": true}"#.utf8)
+        let read = try JSONDecoder().decode(HexStyle.self, from: other)
+        #expect(read.fontSize == 15 && read.byteColors == .none && read.showsHex)
+    }
+
+    @Test func `undoes in SwiftUI although the undo manager comes late`() {
+        let (editor, undoManager) = (HexEditor(ByteRope([1])), UndoManager())
+        let coordinator = HexEditorView.Coordinator()
+        coordinator.record(editor, with: nil)
+        coordinator.record(editor, with: undoManager)
+        editor.type([8], named: "Typing")
+        undoManager.undo()
+        #expect(editor.count == 1)
+        editor.type([8], named: "Typing")
+        coordinator.stop()
+        #expect(!undoManager.canUndo && editor.onChange == nil)
+    }
 }

@@ -3,7 +3,10 @@ public import HexFiendCore
 
 /// How a ``HexView`` shows bytes: which columns, how many bytes in a line, the font and the colours.
 ///
-/// A style is a plain value that you can store with `Codable`. The default suits most uses:
+/// A style is a plain value that you can store with `Codable`. Apps keep it in their settings for years, so the names of
+/// the properties and cases are a file format: they do not change, and what is missing or unknown gets its default.
+///
+/// The default suits most uses:
 ///
 /// ```swift
 /// var style = HexStyle()
@@ -16,7 +19,7 @@ public struct HexStyle: Equatable, Codable, Sendable {
     public enum Columns: Hashable, Codable, Sendable {
         /// As many as fit, in multiples of eight if possible.
         case automatic
-        /// Always the same number, even if some of them end up outside the view.
+        /// Always the same number, from 1 to 1024, even if some of them end up outside the view.
         case fixed(Int)
     }
 
@@ -40,7 +43,7 @@ public struct HexStyle: Equatable, Codable, Sendable {
 
     /// The name of the font, or `nil` for the system's monospaced one.
     public var fontName: String?
-    /// The size of the font in points.
+    /// The size of the font in points, from 6 to 72.
     public var fontSize: Double = 12
     /// How many bytes to put in a line.
     public var columns = Columns.automatic
@@ -70,7 +73,30 @@ public struct HexStyle: Equatable, Codable, Sendable {
     /// Creates the default style.
     public init() {}
 
-    /// The encoding to show and type text in.
+    /// Reads a style that this or any other version has stored.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        // One setting that a newer version writes differently must not take all the others with it.
+        func read<Value: Decodable>(_ key: CodingKeys, into value: inout Value) {
+            if let stored = try? values.decode(Value.self, forKey: key) { value = stored }
+        }
+        read(.fontName, into: &fontName)
+        read(.fontSize, into: &fontSize)
+        read(.columns, into: &columns)
+        read(.bytesPerGroup, into: &bytesPerGroup)
+        read(.showsOffsets, into: &showsOffsets)
+        read(.offsetFormat, into: &offsetFormat)
+        read(.firstOffset, into: &firstOffset)
+        read(.showsHex, into: &showsHex)
+        read(.showsBinary, into: &showsBinary)
+        read(.showsText, into: &showsText)
+        read(.encodingID, into: &encodingID)
+        read(.byteColors, into: &byteColors)
+        read(.zeros, into: &zeros)
+        read(.showsEdits, into: &showsEdits)
+    }
+
+    /// The encoding to show and type text in. If the stored one does not exist, ASCII.
     public var encoding: TextEncoding {
         get { TextEncoding(named: encodingID) ?? .ascii }
         set { encodingID = newValue.id }
@@ -85,6 +111,7 @@ public struct HexStyle: Equatable, Codable, Sendable {
 
     /// Writes an offset the way this style does.
     public func text(forOffset offset: Int, digits: Int = 8) -> String {
+        // `firstOffset` can be any number. Wrapping shows a strange offset, where trapping would take the app down.
         String(offset &+ firstOffset, radix: offsetFormat == .decimal ? 10 : 16, uppercase: true).padded(to: digits)
     }
 }
