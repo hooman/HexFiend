@@ -70,6 +70,28 @@ struct FileTests {
         #expect(throws: ByteError.self) { try ByteRope(contentsOf: "/") }
     }
 
+    @Test(.timeLimit(.minutes(1))) func `a named pipe is refused without waiting for a writer`() async throws {
+        try await withTemporaryFolder { folder in
+            let path = folder.appending(path: "pipe").path
+            try #require(mkfifo(path, 0o600) == 0)
+            let error = #expect(throws: ByteError.self) { try ByteRope(contentsOf: path) }
+            #expect(error?.reason.contains("pipe") == true)
+        }
+    }
+
+    @Test func `a read-only file can be saved as another`() async throws {
+        try await withTemporaryFolder { folder in
+            let original = folder.appending(path: "original")
+            try Data("read only".utf8).write(to: original)
+            try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: original.path)
+            var rope = try ByteRope(contentsOf: original.path)
+            rope.replaceSubrange(0..<4, with: ByteRope("READ".utf8))
+            let copy = folder.appending(path: "copy")
+            try rope.write(to: copy.path, replacing: original.path)
+            #expect(try Data(contentsOf: copy) == Data("READ only".utf8))
+        }
+    }
+
     @Test func `a file that shrinks is an error, not a crash`() async throws {
         try await withTemporaryFolder { folder in
             let url = folder.appending(path: "file")

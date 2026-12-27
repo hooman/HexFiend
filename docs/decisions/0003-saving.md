@@ -11,14 +11,15 @@ person must have either the old file or the new one. And saving one changed byte
 
 1. Clone the file with `clonefile`. On APFS that takes no time and no space.
 2. Write only the pieces of the document that are not already in the right place in the clone.
-3. Swap the clone and the original. `NSDocument` does that and keeps permissions, tags and the creation date.
+3. Wait until the bytes have reached the disk (`fsync`), then swap the clone and the original. `NSDocument` does that and keeps permissions, tags and the creation date.
 
 ![The three steps](../images/saving.svg)
 
 The document then points at the new file. The old one has no name any more, but it stays open for as long as the undo
 history needs its bytes, so undo works across a save.
 
-On other file systems, step 1 fails and step 2 writes everything.
+On other file systems, step 1 fails and step 2 writes everything. The same happens for a file that is read-only: its
+clone would be, too.
 
 ## Alternatives
 

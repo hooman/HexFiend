@@ -51,6 +51,7 @@ public struct ByteComparison: Sendable {
     ///   - left: The first rope.
     ///   - right: The second rope.
     ///   - alignment: How to line them up.
+    /// - Throws: A ``ByteError`` if some bytes cannot be read, or `CancellationError`.
     @concurrent
     public init(of left: ByteRope, and right: ByteRope, alignment: Alignment = .shifting) async throws {
         var comparer = Comparer(left: left, right: right)
@@ -156,7 +157,7 @@ private struct Comparer {
         var start = range.lowerBound
         // A cut is made where the low bits of a rolling hash of the last few bytes are zero: on average every `size`
         // bytes, and at the same content whatever the offset. The "gear" hash of FastCDC (Xia et al., 2016): each
-        // step shifts, so that a byte's influence is gone after 64 steps. All arithmetic wraps; it is a hash.
+        // step shifts, so that a byte's influence is gone after 64 steps.
         let mask = UInt64(size - 1) << 32
         func close(at end: Int) {
             blocks[hash] = blocks[hash] == nil ? .some(start) : .some(nil)
@@ -166,6 +167,8 @@ private struct Comparer {
         for window in stride(from: range.lowerBound, to: range.upperBound, by: 1 << 20) {
             try Task.checkCancellation()
             let bytes = try rope.read(window..<min(window + 1 << 20, range.upperBound))
+            // Wrapping and dropping the high bits is what makes these hashes; that two blocks may collide is allowed for
+            // in `compare`, which looks at the bytes before it believes a pair.
             for (index, byte) in bytes.enumerated() {
                 rolling = rolling &<< 1 &+ Self.gear[Int(byte)]
                 hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01B3  // FNV-1a

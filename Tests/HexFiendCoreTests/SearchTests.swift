@@ -19,9 +19,10 @@ struct SearchTests {
         let rope = ByteRope([0xDE, 0x01, 0xBE, 0x4F, 0xDE, 0x02, 0xBE, 0x5F])
         #expect(try await all(ByteSearch(hex: "DE ?? BE 4?"), rope) == [0..<4])
         #expect(try await all(ByteSearch(hex: "0xDE,??"), rope) == [0..<2, 4..<6])
+        #expect(try await all(ByteSearch(hex: "\\xDE\\x02"), rope) == [4..<6])
     }
 
-    @Test(arguments: [("", "nothing"), ("DE A", "only one digit"), ("XY", "not a hexadecimal digit")])
+    @Test(arguments: [("", "nothing"), ("DE A", "only one digit"), ("XY", "“X” is not"), ("é", "“é” is not")])
     func `bad hexadecimal is explained`(text: String, expected: String) {
         let error = #expect(throws: SearchError.self) { try ByteSearch(hex: text) }
         #expect(error?.description.contains(expected) == true)
@@ -34,6 +35,16 @@ struct SearchTests {
         let utf16 = ByteRope([0, 72, 0, 105])
         #expect(try await all(ByteSearch(text: "hi", encoding: .utf16BigEndian, ignoringCase: true), utf16) == [0..<4])
         #expect(throws: SearchError.self) { try ByteSearch(text: "日本", encoding: .latin1) }
+    }
+
+    @Test(
+        .timeLimit(.minutes(1)),
+        arguments: [
+            "a{3,99999999999999999999}", "a(){1000}{1000}{1000}", "a((((){1000}){1000}){1000}){1000}", "a**",
+            "a" + String(repeating: "*", count: 100_000), String(repeating: "(", count: 100_000),
+        ])
+    func `expressions made to overwhelm are refused`(regex: String) {
+        #expect(throws: SearchError.self) { try ByteSearch(regex: regex) }
     }
 
     @Test func `both directions find the nearest match`() async throws {

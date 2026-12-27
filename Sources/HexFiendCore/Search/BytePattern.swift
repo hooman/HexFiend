@@ -22,6 +22,7 @@ struct BytePattern: Sendable {
         isLast = (0...255).map(positions[positions.count - 1].contains)
     }
 
+    /// The first match that starts at or after `start`.
     func firstMatch(in bytes: Span<UInt8>, from start: Int) -> Range<Int>? {
         let last = positions.count - 1
         let skips = skips.span
@@ -47,15 +48,17 @@ extension BytePattern {
         /// A digit and which of its bits are known: all four, or none.
         typealias Digit = (value: UInt8, mask: UInt8)
         var digits: [Digit] = []
-        for character in text.utf8 where !HexText.isSeparator(character) {
-            if character == UInt8(ascii: "?") {
+        var previous: Character?
+        for character in text {
+            defer { previous = character }
+            if character == "?" {
                 digits.append((0, 0))
-            } else if let nibble = HexText.nibble(character) {
+            } else if character == "x" || character == "X", previous == "0" || previous == "\\" {
+                if previous == "0" { digits.removeLast() }  // a prefix, 0x or \x, and not a digit
+            } else if let nibble = character.asciiValue.flatMap(HexText.nibble) {
                 digits.append((nibble, 15))
-            } else if character | 0x20 == UInt8(ascii: "x"), let zero = digits.last, zero == (0, 15) {
-                digits.removeLast()  // the 0 of a 0x prefix
-            } else {
-                throw SearchError("“\(Character(Unicode.Scalar(character)))” is not a hexadecimal digit.")
+            } else if !(character.asciiValue.map(HexText.isSeparator) ?? false) {
+                throw SearchError("“\(character)” is not a hexadecimal digit.")
             }
         }
         guard !digits.isEmpty else { throw SearchError("There is nothing to look for.") }

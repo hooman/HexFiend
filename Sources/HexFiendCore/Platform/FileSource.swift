@@ -23,11 +23,15 @@ public final class FileSource: ByteSource {
     let descriptor: Int32
 
     /// Opens the file or device at `path` for reading.
+    ///
+    /// Throws for folders, pipes and sockets, which have no bytes that could be read twice.
     public convenience init(path: String) throws(ByteError) {
         guard !path.utf8.contains(0) else {
             throw ByteError(operation: "open", path: path, reason: "The name contains a zero byte.")
         }
-        let descriptor = try posix("open", path) { unsafe open(path, O_RDONLY | O_CLOEXEC) }
+        // Opening a named pipe waits until someone writes to it; `O_NONBLOCK` makes it return, so that `size` can refuse
+        // the pipe. It makes no difference for files and disks (POSIX, open).
+        let descriptor = try posix("open", path) { unsafe open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK) }
         try self.init(takingOwnershipOf: descriptor, path: path)
     }
 
@@ -43,7 +47,7 @@ public final class FileSource: ByteSource {
             count = try Self.size(of: descriptor, status: status, path: path)
             identity = FileIdentity(status)
         } catch {
-            close(descriptor)
+            close(descriptor)  // `deinit` does not run for an object that was never finished
             throw error
         }
         self.path = path
@@ -67,6 +71,7 @@ public final class FileSource: ByteSource {
                 var blockCount: UInt64 = 0
                 try posix("measure", path) { unsafe ioctl(descriptor, 0x4004_6418, &blockSize) }
                 try posix("measure", path) { unsafe ioctl(descriptor, 0x4008_6419, &blockCount) }
+                // Both come from the driver. A disk of 2^63 bytes does not exist; one that claims to is a trap, not data.
                 return Int(blockSize) * Int(blockCount)
             #else
                 return Int(try posix("measure", path) { lseek(descriptor, 0, SEEK_END) })
@@ -77,6 +82,9 @@ public final class FileSource: ByteSource {
     }
 
     /// Reads from the file; a file that has shrunk since it was opened is reported, never padded with made-up bytes.
+    ///
+    /// A file changed in place by another program reads as it is now, not as it was: only a copy of the whole file could
+    /// prevent that. ``FileIdentity`` tells when it has happened.
     public func read(
         _ range: Range<Int>, into buffer: inout MutableRawSpan, at position: Int
     ) throws(ByteError) {
@@ -106,7 +114,7 @@ public struct FileIdentity: Equatable, Sendable {
     public let inode: UInt64
     /// The size in bytes, as the file system reports it.
     public let size: Int
-    /// The time of the last change to the contents, in nanoseconds since 1970.
+    /// The time of the last change to the contents, in nanoseconds since 1970. Wraps around after the year 2262.
     public let modified: Int
 
     init(_ status: stat) {
@@ -119,7 +127,9 @@ public struct FileIdentity: Equatable, Sendable {
         #else
             let time = status.st_mtim
         #endif
-        modified = Int(time.tv_sec) * 1_000_000_000 + Int(time.tv_nsec)
+        // Wrapping, because a file system may hand us any 64-bit number of seconds, and a file with a nonsensical date
+        // must still open. The result is only compared.
+        modified = Int(time.tv_sec) &* 1_000_000_000 &+ Int(time.tv_nsec)
     }
 
     /// Reads the identity of whatever is at `path` now.

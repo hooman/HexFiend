@@ -1,3 +1,5 @@
+// The border with the C library: how its failures become Swift errors. Everything that touches a file goes through `posix`.
+
 #if canImport(Darwin)
     import Darwin
 #else

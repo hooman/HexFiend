@@ -2,15 +2,17 @@
 ///
 /// The syntax is the familiar one: `.`, `[a-z]`, `[^\x00]`, `( )`, `|`, `* + ? {2,4}`, a trailing `?` for "as little as
 /// possible", and `\d \w \s \xFF \n \r \t \0`. Two things differ from text tools, because this is for binary data: `.`
-/// matches every byte including line ends, and an expression that could match nothing at all is refused.
+/// matches every byte including line ends, and an expression that could match nothing at all is refused. A character
+/// outside ASCII stands for its bytes in UTF-8, so it needs parentheses to be repeated, and does not belong in brackets.
 ///
-/// Matching never backtracks, so no expression can hang the app. It runs a deterministic automaton that is built while
+/// Matching never backtracks, so finding one match takes time in proportion to the bytes, whatever the expression. It runs a deterministic automaton that is built while
 /// scanning, as in RE2 and the Rust `regex` crate (docs/decisions/0006-search.md):
 ///
 /// 1. forward, to find where the leftmost match ends;
 /// 2. backward from there with the reversed expression, to find where it starts.
 struct ByteRegex: Sendable {
-    /// Matches are limited to this many bytes, so that a file can be searched in overlapping windows.
+    /// The length up to which every match is found whole, so that a file can be searched in overlapping windows. A longer
+    /// one may be cut short, depending on where in its window it starts.
     static let longestMatch = 64 << 10
 
     private let forward: Program
@@ -35,6 +37,7 @@ struct ByteRegex: Sendable {
             backward = Automaton(regex.backward)
         }
 
+        /// The first match that starts at or after `start`.
         func firstMatch(in bytes: Span<UInt8>, from start: Int) -> Range<Int>? {
             guard let end = forward.lastAccept(in: bytes, stride(from: start, to: bytes.count, by: 1)),
                 let first = backward.lastAccept(in: bytes, stride(from: end, through: start, by: -1))
@@ -73,6 +76,9 @@ indirect enum RegexSyntax {
 }
 
 /// Reads the text of an expression, one method per level of precedence.
+///
+/// The text may come from a link or a script, so what it can cost is limited: ``depth`` bounds the recursion here and in
+/// everything that later walks the result, and `Program` bounds the size.
 private struct RegexParser {
     let text: [UInt8]
     let ignoringCase: Bool
@@ -104,25 +110,24 @@ private struct RegexParser {
     }
 
     private mutating func repetition() throws(SearchError) -> RegexSyntax {
-        var body = try atom()
-        while true {
-            let bounds: (min: Int, max: Int?)
-            if take("*") {
-                bounds = (0, nil)
-            } else if take("+") {
-                bounds = (1, nil)
-            } else if take("?") {
-                bounds = (0, 1)
-            } else if take("{") {
-                bounds = try counts()
-            } else {
-                return body
-            }
-            body = .repetition(body, min: bounds.min, max: bounds.max, isLazy: take("?"))
+        let body = try atom()
+        guard let bounds = try bounds() else { return body }
+        let isLazy = take("?")
+        // One is enough, as in Python: `a**` says nothing that `a*` does not, and a long row of them would nest as deeply.
+        guard try self.bounds() == nil else {
+            throw SearchError("Put parentheses around what is to be repeated a second time.")
         }
+        return .repetition(body, min: bounds.min, max: bounds.max, isLazy: isLazy)
     }
 
-    private mutating func counts() throws(SearchError) -> (Int, Int?) {
+    private mutating func bounds() throws(SearchError) -> (min: Int, max: Int?)? {
+        if take("*") { return (0, nil) }
+        if take("+") { return (1, nil) }
+        if take("?") { return (0, 1) }
+        return take("{") ? try counts() : nil
+    }
+
+    private mutating func counts() throws(SearchError) -> (min: Int, max: Int?) {
         let malformed = SearchError("Write a count as {3}, {3,} or {3,5}, up to 1000.")
         guard let min = number(), min <= 1000 else { throw malformed }
         var max: Int? = min
@@ -131,10 +136,12 @@ private struct RegexParser {
         return (min, max)
     }
 
+    /// Reads a number, or returns `nil` if there is none. One too large for an `Int` is `Int.max`, and not “none”, which
+    /// would turn an impossible limit into no limit.
     private mutating func number() -> Int? {
         let digits = text[index...].prefix { Self.digit.contains($0) }
         index += digits.count
-        return Int(String(ascii: Array(digits)))
+        return digits.isEmpty ? nil : Int(String(ascii: Array(digits))) ?? .max
     }
 
     private mutating func atom() throws(SearchError) -> RegexSyntax {
@@ -142,7 +149,7 @@ private struct RegexParser {
         index += 1
         switch character {
         case UInt8(ascii: "("):
-            // Recursion is the only thing here whose cost the user controls; stop long before the stack does.
+            // Stop long before the stack does: a thread of Swift's pool has 512 KB.
             guard depth < 200 else { throw SearchError("The parentheses are nested too deeply.") }
             depth += 1
             defer { depth -= 1 }
@@ -240,6 +247,10 @@ private struct Program: Sendable {
     private(set) var instructions: [Instruction] = []
     /// Whether the choice the author wrote first wins (`true`), or simply the longest match does.
     let prefersFirst: Bool
+    /// How many more parts of the expression may be written out, counting each repetition.
+    ///
+    /// Counting instructions would not do: `(){1000}` has none, and nested a few times it would take forever to find out.
+    private var budget = 20_000
 
     init(_ syntax: RegexSyntax, isAnchored: Bool, prefersFirst: Bool) throws(SearchError) {
         self.prefersFirst = prefersFirst
@@ -252,7 +263,8 @@ private struct Program: Sendable {
     }
 
     private mutating func emit(_ syntax: RegexSyntax) throws(SearchError) {
-        guard instructions.count < 20_000 else { throw SearchError("This expression is too large.") }
+        guard budget > 0 else { throw SearchError("This expression is too large.") }
+        budget -= 1
         switch syntax {
         case .bytes(let set):
             instructions.append(.bytes(set))
@@ -301,6 +313,8 @@ private struct Program: Sendable {
 ///
 /// A state is the list of places the program could be, most preferred first. When one of them is the end, everything
 /// after it is dropped if the program prefers the first match; that is what makes the leftmost match win.
+///
+/// Not thread-safe: looking something up can add a state. Each `Scanner` has its own.
 private final class Automaton {
     private let program: Program
     /// For each state, 256 entries: the next state, or `unknown`.
@@ -383,6 +397,7 @@ private final class Automaton {
         return true
     }
 
+    /// The number of the state with these places, which is added if it is new.
     private func number(for list: [Int]) -> Int32 {
         if let known = numbers[list] { return known }
         let number = Int32(places.count)  // at most `stateLimit`

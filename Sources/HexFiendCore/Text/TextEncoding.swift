@@ -1,4 +1,4 @@
-internal import Foundation
+internal import Foundation  // only for `String.Encoding` and its converters
 
 /// A way of storing text as bytes, able to say which character, if any, starts at a given byte.
 ///
@@ -40,8 +40,9 @@ public struct TextEncoding: Sendable, Identifiable {
     /// - Parameters:
     ///   - bytes: The bytes to look at.
     ///   - index: Where the character starts.
+    /// - Precondition: `index` is the position of one of the bytes.
     /// - Returns: The character and its length. Something that is not a character has length 1, or the size of a unit in
-    ///   UTF-16 and UTF-32, so that decoding can go on after it.
+    ///   UTF-16 and UTF-32, or what is left of one, so that decoding can go on after it.
     public func decode(_ bytes: [UInt8], at index: Int) -> Decoded {
         switch form {
         case .utf8:
@@ -184,7 +185,8 @@ public struct TextEncoding: Sendable, Identifiable {
     /// Guesses the encoding of some bytes, or returns `nil` if they do not look like text.
     ///
     /// The evidence, from strongest to weakest: a byte order mark; zeros in every other byte, as in UTF-16 text that is
-    /// mostly Latin; and multi-byte sequences that are valid throughout, which does not happen by accident.
+    /// mostly Latin; and multi-byte sequences that are valid throughout, which does not happen by accident. UTF-32 is never
+    /// guessed: it is rare, and its byte order mark starts with the one of UTF-16.
     public static func guess(for bytes: [UInt8]) -> TextEncoding? {
         if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { return .utf8 }
         if bytes.starts(with: [0xFF, 0xFE]) { return .utf16LittleEndian }
@@ -206,9 +208,10 @@ public struct TextEncoding: Sendable, Identifiable {
     /// Whether everything decodes, apart from a character cut off at the end.
     private func isPlausible(_ bytes: [UInt8]) -> Bool {
         var index = 0
-        while index < bytes.count - 4 {
+        while index < bytes.count {
             let decoded = decode(bytes, at: index)
-            guard decoded.character != nil else { return false }
+            // 4 bytes are never cut off.
+            guard decoded.character != nil || index > bytes.count - 4 else { return false }
             index += decoded.length
         }
         return true
@@ -229,7 +232,7 @@ extension TextEncoding: Hashable {
 private final class CharacterTable: Sendable {
     private let encoding: String.Encoding
     private let lock = NSLock()
-    nonisolated(unsafe) private var loaded: Contents?  // guarded by `lock`
+    nonisolated(unsafe) private var loaded: Contents?  // only touched in `contents`, which holds `lock`
 
     private struct Contents {
         var single = [Character?](repeating: nil, count: 256)

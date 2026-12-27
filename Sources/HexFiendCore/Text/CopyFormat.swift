@@ -1,4 +1,6 @@
 /// The ways to turn bytes into text for the clipboard.
+///
+/// The raw values are persisted: the app stores the last choice, and `hexf` takes them as names.
 public enum CopyFormat: String, CaseIterable, Sendable, Identifiable {
     /// `DEADBEEF`
     case hex
@@ -59,13 +61,14 @@ public enum Base64 {
         var bitCount = 0
         for character in text where character > 0x20 && character != UInt8(ascii: "=") {
             guard let value = value(of: character) else { return nil }
-            bits = bits << 6 | value
+            bits = bits << 6 | value  // what falls off the top was used long ago
             bitCount += 6
             guard bitCount >= 8 else { continue }
             bitCount -= 8
             bytes.append(UInt8(truncatingIfNeeded: bits >> bitCount))  // the higher bits were already taken
         }
-        // A lone trailing character holds only 6 bits: the text was cut short.
+        // A lone trailing character holds only 6 bits: the text was cut short. Two or four bits left over are padding; they
+        // should be zero, but many encoders are careless and nothing is lost by accepting them.
         return bitCount == 6 ? nil : bytes
     }
 

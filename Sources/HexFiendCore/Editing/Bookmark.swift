@@ -1,4 +1,7 @@
 /// A labelled, coloured range that keeps its place as bytes are inserted and removed around it.
+///
+/// Persisted beside the file as JSON with the keys `start`, `end`, `label` and `tint`; changing those, or the names of the
+/// colours, would lose what people have marked.
 public struct Bookmark: Identifiable, Equatable, Codable, Sendable {
     /// The colours a bookmark can have; the view decides on the exact shade.
     public enum Tint: String, CaseIterable, Codable, Sendable {

@@ -2,6 +2,9 @@
 ///
 /// Written out here rather than borrowed from a system library so that templates behave the same on every platform. It
 /// favours clarity over speed, which is fine for the headers and small tables it is used on.
+///
+/// The input is untrusted: every length, distance and code in it is checked against the bytes that exist before it is
+/// used, and the output is limited.
 public enum Inflate {
     /// How the data is wrapped.
     public enum Wrapper: Sendable {
@@ -62,6 +65,10 @@ public enum Inflate {
         }
 
         /// Reads one symbol, a bit at a time: at each length, the codes are consecutive numbers from `first`.
+        ///
+        /// - Invariant: `code >= first`, also for code lengths that make no sense. It holds at the start, and going on to
+        ///   the next length keeps it, because we only do so when `code >= first + counts[length]`. So the index into
+        ///   `symbols` is never negative, and it is below `index + counts[length]`, which never exceeds their number.
         func symbol(from decoder: inout Decoder) -> Int? {
             var (code, first, index) = (0, 0, 0)
             for length in 1...15 {
@@ -90,6 +97,9 @@ public enum Inflate {
             self.limit = limit
         }
 
+        /// Takes the next bits of the input, the first one lowest, or returns `nil` at its end.
+        ///
+        /// - Precondition: `count` is at most 15.
         mutating func bits(_ count: Int) -> Int? {
             while bitCount < count {
                 guard position < input.count else { return nil }
@@ -121,9 +131,13 @@ public enum Inflate {
         }
 
         private mutating func stored() -> Bool {
-            (buffer, bitCount) = (0, 0)  // the rest of the byte is padding
+            // The rest of the byte is padding. It is all there is to drop: `bits` never holds a whole byte in reserve.
+            (buffer, bitCount) = (0, 0)
             guard position + 4 <= input.count else { return false }
             let length = Int(input[position]) | Int(input[position + 1]) << 8
+            let complement = Int(input[position + 2]) | Int(input[position + 3]) << 8
+            // How the format detects damage (RFC 1951, 3.2.4).
+            guard length ^ complement == 0xFFFF else { return false }
             position += 4
             guard position + length <= input.count, output.count + length <= limit else { return false }
             output += input[position..<position + length]

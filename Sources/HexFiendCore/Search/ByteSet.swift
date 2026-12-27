@@ -1,4 +1,4 @@
-/// A set of byte values, small enough to pass around freely.
+/// A set of byte values, one bit for each, small enough to pass around freely.
 struct ByteSet: Hashable, Sendable {
     private var low: UInt128 = 0
     private var high: UInt128 = 0

@@ -103,14 +103,14 @@ public final class HexEditor {
     /// Moves the caret, collapsing the selection or, with `extending`, stretching it.
     ///
     /// - Parameters:
-    ///   - distance: How many bytes to move; negative is backward.
+    ///   - distance: How many bytes to move; negative is backward. Too many leads to the start or the end.
     ///   - extending: Whether the other end of the selection stays put.
     public func moveCaret(by distance: Int, extending: Bool = false) {
+        // Cut to size first, so that "as far as possible" can be said with `Int.max` without overflowing below.
+        let distance = min(max(distance, -count), count)
         var selection = selection
         if extending || selection.isCaret {
-            // Saturating, because "a page down" near `Int.max` is still just "the end".
-            let (target, overflow) = selection.caret.addingReportingOverflow(distance)
-            selection.moveCaret(to: overflow ? (distance < 0 ? 0 : count) : target, extending: extending)
+            selection.moveCaret(to: selection.caret + distance, extending: extending)
         } else {
             // As in text, an arrow key first drops the selection at the edge it points to.
             let edge = distance < 0 ? selection.bounds.lowerBound : selection.bounds.upperBound
@@ -126,7 +126,8 @@ public final class HexEditor {
 
     /// Replaces the selection with bytes, as typing or pasting does.
     ///
-    /// In ``Mode/overwrite`` the bytes go over what follows the start of the selection instead, up to the end.
+    /// In ``Mode/overwrite`` the bytes go over what follows the start of the selection instead, up to the end; bytes that
+    /// do not fit are dropped. Does nothing in ``Mode/readOnly``.
     ///
     /// - Parameters:
     ///   - bytes: The new bytes.
@@ -151,10 +152,13 @@ public final class HexEditor {
 
     /// Replaces a range, whatever is selected, and selects the result.
     ///
+    /// Does nothing in ``Mode/readOnly``, or when it would change the length in ``Mode/overwrite``.
+    ///
     /// - Parameters:
     ///   - range: The bytes to replace.
-    ///   - bytes: The new bytes. In ``Mode/overwrite`` there must be as many as there were.
+    ///   - bytes: The new bytes.
     ///   - name: The edit in the user's words, for the Undo menu.
+    /// - Precondition: `range` lies within the contents.
     public func replace(_ range: Range<Int>, with bytes: ByteRope, named name: String) {
         guard isEditable, mode == .insert || range.count == bytes.count else { return }
         finishTyping()
@@ -165,6 +169,9 @@ public final class HexEditor {
     }
 
     /// Replaces the whole contents at once, as Replace All does.
+    ///
+    /// Bookmarks stay at their offsets, since nothing says which bytes went where; those past the new end are dropped. Does
+    /// nothing in ``Mode/readOnly``, or when it would change the length in ``Mode/overwrite``.
     public func replaceContents(with contents: ByteRope, named name: String) {
         guard isEditable, mode == .insert || contents.count == count else { return }
         finishTyping()
@@ -175,7 +182,7 @@ public final class HexEditor {
         commit(next, named: name)
     }
 
-    /// Fills the selection with some bytes, over and over again.
+    /// Fills the selection with some bytes, over and over again. Does nothing if either is empty.
     public func fillSelection(with pattern: [UInt8], named name: String) {
         guard isEditable, !selection.isCaret, !pattern.isEmpty else { return }
         finishTyping()
@@ -186,7 +193,8 @@ public final class HexEditor {
         commit(next, named: name)
     }
 
-    /// Deletes the selection, or one byte beside the caret if nothing is selected.
+    /// Deletes the selection, or one byte beside the caret if nothing is selected. Right after the first digit of a byte was
+    /// typed, that is the byte with this digit.
     ///
     /// Does nothing in ``Mode/overwrite``, where the length is fixed.
     ///
@@ -199,6 +207,8 @@ public final class HexEditor {
         let doomed =
             if !selection.isCaret {
                 selection.ranges
+            } else if pendingDigit {
+                RangeSet(caret..<caret + 1)  // the caret is still before the byte, waiting for the second digit
             } else if direction == .backward {
                 RangeSet(max(0, caret - 1)..<caret)
             } else {
@@ -227,11 +237,14 @@ public final class HexEditor {
     /// The first digit already shows, as the high half of the byte, so there is never an invisible state.
     ///
     /// - Parameters:
-    ///   - digit: The value of the digit, 0 to 15.
+    ///   - digit: The value of the digit.
     ///   - name: The edit in the user's words, for the Undo menu.
+    /// - Precondition: `digit` is less than 16.
     public func type(hexDigit digit: UInt8, named name: String) {
         precondition(digit < 16)
         guard isEditable else { return }
+        // Setting one half of a byte needs the other. If it cannot be read, from a failing disk, nothing is typed: the view
+        // shows the same bytes as unreadable, which says it better than a message for each key.
         if pendingDigit {
             let position = selection.caret
             guard let high = try? contents.read(position..<position + 1)[0] else { return }
@@ -245,13 +258,16 @@ public final class HexEditor {
             } else {
                 type([digit << 4], at: start, replacing: 0, named: name)
             }
-            state.selection = Selection(caret: start)  // stay on the byte for its second digit
+            // After `type`, which moves on: stay on the byte for its second digit.
+            state.selection = Selection(caret: start)
             typingPosition = start
             pendingDigit = true
         }
     }
 
     /// Types bytes, as the text column does.
+    ///
+    /// Does nothing at the end of the file in ``Mode/overwrite``, where there is nothing to type over.
     ///
     /// - Parameters:
     ///   - bytes: The encoded character.
@@ -265,6 +281,7 @@ public final class HexEditor {
         type(bytes, at: start, replacing: replaced, named: name)
     }
 
+    /// Puts typed bytes in place and moves on, as one step with what was typed just before it.
     private func type(_ bytes: [UInt8], at position: Int, replacing replaced: Int, named name: String) {
         var next = state
         let continues = typingPosition == position && selection.isCaret
@@ -324,7 +341,8 @@ public final class HexEditor {
 
     /// Swaps in equal bytes from a better place, such as the file they were just saved to. Not an edit.
     ///
-    /// - Precondition: `contents` holds the same bytes as the current contents.
+    /// - Precondition: `contents` holds the same bytes as the current contents. Only their number is checked, because
+    ///   comparing them would mean reading the whole file.
     public func rebase(onto contents: ByteRope) {
         precondition(contents.count == count, "Rebasing must not change the bytes")
         // What is typed from here on is a new step: undoing it must lead back to what was saved.
@@ -338,7 +356,9 @@ public final class HexEditor {
         revision += 1
         state = State(
             contents: contents, selection: selection.clamped(to: contents.count),
-            bookmarks: (bookmarks ?? self.bookmarks).filter { $0.range.upperBound <= contents.count })
+            bookmarks: (bookmarks ?? self.bookmarks).filter {
+                $0.range.lowerBound >= 0 && $0.range.upperBound <= contents.count
+            })
     }
 
     private func commit(

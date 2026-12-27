@@ -12,6 +12,16 @@ public struct OffsetExpression {
     private let here: Int
     private let end: Int
     private let radix: Int
+    /// How many parentheses are open. Expressions also arrive in `hexfiend:` links, from anyone, and each one nests a few
+    /// calls deeper.
+    private var depth = 0
+
+    private init(text: Substring.UTF8View, here: Int, end: Int, radix: Int) {
+        self.text = text
+        self.here = here
+        self.end = end
+        self.radix = radix
+    }
 
     /// Works out an expression.
     ///
@@ -62,6 +72,9 @@ public struct OffsetExpression {
 
     private mutating func factor() -> Int? {
         if take(where: { $0 == UInt8(ascii: "(") }) != nil {
+            guard depth < 100 else { return nil }
+            depth += 1
+            defer { depth -= 1 }
             guard let value = sum(), take(where: { $0 == UInt8(ascii: ")") }) != nil else { return nil }
             return value
         }

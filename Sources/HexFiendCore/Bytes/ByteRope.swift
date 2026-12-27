@@ -33,11 +33,15 @@ public struct ByteRope: Sendable {
     }
 
     /// Creates a rope that repeats one byte, in constant space.
+    ///
+    /// - Precondition: `count` is not negative.
     public init(repeating byte: UInt8, count: Int) {
         self.init(FillSource(byte: byte, count: count))
     }
 
     /// Creates a rope that repeats some bytes until there are `count`, in very little space.
+    ///
+    /// The last repetition is cut off where `count` says so. Repeating no bytes makes an empty rope, whatever `count` is.
     public init(repeating pattern: [UInt8], count: Int) {
         self.init(pattern)
         guard !pattern.isEmpty else { return }
@@ -69,6 +73,7 @@ public struct ByteRope: Sendable {
 
     /// A part of the rope, sharing its storage.
     ///
+    /// - Precondition: `range` lies within the rope.
     /// - Complexity: O(log *n*) in the number of pieces.
     public subscript(range: Range<Int>) -> ByteRope {
         precondition(range.lowerBound >= 0 && range.upperBound <= count, "The range is outside the rope")
@@ -81,6 +86,7 @@ public struct ByteRope: Sendable {
     /// - Parameters:
     ///   - range: The bytes to remove; empty to insert.
     ///   - replacement: The bytes to put there.
+    /// - Precondition: `range` lies within the rope.
     /// - Complexity: O(log *n*) in the number of pieces.
     public mutating func replaceSubrange(_ range: Range<Int>, with replacement: ByteRope) {
         precondition(range.lowerBound >= 0 && range.upperBound <= count, "The range is outside the rope")
@@ -99,6 +105,7 @@ public struct ByteRope: Sendable {
     /// Reads a range into an array.
     ///
     /// - Parameter range: The bytes to read. Keep it to what you need: this allocates.
+    /// - Precondition: `range` lies within the rope.
     public func read(_ range: Range<Int>) throws(ByteError) -> [UInt8] {
         var bytes = [UInt8](repeating: 0, count: range.count)
         var span = bytes.mutableSpan
@@ -112,6 +119,7 @@ public struct ByteRope: Sendable {
     /// - Parameters:
     ///   - buffer: The destination, filled completely.
     ///   - offset: Where to start reading.
+    /// - Precondition: As many bytes as the buffer holds follow `offset`.
     public func read(into buffer: inout MutableRawSpan, at offset: Int) throws(ByteError) {
         let range = offset..<offset + buffer.byteCount
         precondition(offset >= 0 && range.upperBound <= count, "The range is outside the rope")
@@ -134,7 +142,7 @@ public struct ByteRope: Sendable {
 
     /// The pieces that make up a range, in order, clipped to it, each with its position in the rope.
     ///
-    /// Useful to save only what changed, or to show which bytes are edits.
+    /// Useful to save only what changed, or to show which bytes are edits. Parts of `range` outside the rope are ignored.
     public func pieces(in range: Range<Int>? = nil) -> [(position: Int, piece: Piece)] {
         var result: [(position: Int, piece: Piece)] = []
         root?.visit(range ?? 0..<count, start: 0) { result.append(($0, $1)) }

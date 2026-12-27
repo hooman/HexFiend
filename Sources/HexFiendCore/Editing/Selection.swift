@@ -1,4 +1,6 @@
 /// What is selected: one or more ranges, and the end of the last one that moves.
+///
+/// A selection knows nothing about how many bytes there are. ``HexEditor/select(_:)-(Selection)`` cuts it to size.
 public struct Selection: Equatable, Sendable {
     /// The selected bytes. Empty when there is only a caret.
     public private(set) var ranges: RangeSet<Int>

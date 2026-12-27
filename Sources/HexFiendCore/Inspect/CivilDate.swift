@@ -2,6 +2,7 @@
 ///
 /// Just enough calendar for time stamps in files, with no time zones and no locale: the same bytes read the same
 /// everywhere. The day arithmetic is Howard Hinnant's (<https://howardhinnant.github.io/date_algorithms.html>).
+/// Any numbers can be stored, because files hold any numbers. Ask ``isValid`` before calculating with them.
 package struct CivilDate: Equatable, Sendable, CustomStringConvertible {
     package var year: Int
     package var month: Int
@@ -32,7 +33,9 @@ package struct CivilDate: Equatable, Sendable, CustomStringConvertible {
     }
 
     package var isValid: Bool {
-        (1...12).contains(month) && (1...31).contains(day) && hour < 24 && minute < 60 && second < 60
+        // The year first: with a very large one, counting its days would overflow.
+        (1...9999).contains(year) && (1...12).contains(month) && (1...31).contains(day) && hour < 24 && minute < 60
+            && second < 60
             && CivilDate(daysSince1970: daysSince1970).month == month  // refuses February 30
     }
 
@@ -40,6 +43,8 @@ package struct CivilDate: Equatable, Sendable, CustomStringConvertible {
     package func adding(seconds: Int) -> CivilDate? {
         let (total, overflow) = secondsSince1970.addingReportingOverflow(seconds)
         guard !overflow else { return nil }
+        // `Double` rounds huge totals, but those are refused below; within those years it is exact enough to tell every
+        // second from the next.
         let days = Int((Double(total) / 86400).rounded(.down))
         guard (-719_162..<2_932_897).contains(days) else { return nil }
         var result = CivilDate(daysSince1970: days)

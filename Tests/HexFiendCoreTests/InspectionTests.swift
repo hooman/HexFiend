@@ -58,6 +58,13 @@ struct InspectionTests {
         #expect(OffsetExpression.evaluate(text, here: 10, end: 100) == nil)
     }
 
+    @Test func `parentheses nested without end are refused`() {
+        let depth = 100_000
+        let text = String(repeating: "(", count: depth) + "1" + String(repeating: ")", count: depth)
+        #expect(OffsetExpression.evaluate(text, here: 0, end: 0) == nil)
+        #expect(OffsetExpression.evaluate("((((1))))", here: 0, end: 0) == 1)
+    }
+
     @Test func `an overview finds the blank and the busy parts`() async throws {
         var generator = SeededGenerator(state: 3)
         var rope = ByteRope(repeating: 0, count: 1 << 20)
@@ -131,5 +138,8 @@ struct TextTests {
                 == .utf16LittleEndian)
         #expect(TextEncoding.guess(for: try #require(TextEncoding.shiftJIS.encode("これは日本語の文章です。"))) == .shiftJIS)
         #expect(TextEncoding.guess(for: Array(0...255)) == nil)
+        #expect(TextEncoding.guess(for: [0xFF, 0xD8, 0x41, 0x42]) == .latin1)  // short, but no less impossible in UTF-8
+        #expect(TextEncoding.guess(for: Array("Völlig".utf8.prefix(2)) + [0x6C, 0xC3]) != .utf8)
+        #expect(TextEncoding.guess(for: Array("Straße".utf8.prefix(5))) == .utf8)  // cut off in the middle of the ß
     }
 }

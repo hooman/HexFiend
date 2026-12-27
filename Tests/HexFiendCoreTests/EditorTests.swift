@@ -92,6 +92,28 @@ struct EditorTests {
         #expect(editor.selection == Selection(caret: 1))
     }
 
+    @Test func `going too far leads to the end, also from a selection`() {
+        let editor = editor("Hello")
+        for extending in [false, true] {
+            editor.select(1..<3)
+            editor.moveCaret(by: .max, extending: extending)
+            #expect(editor.selection.caret == 5)
+            editor.select(1..<3)
+            editor.moveCaret(by: .min, extending: extending)
+            #expect(editor.selection.caret == 0)
+        }
+    }
+
+    @Test func `backspace takes back the digit just typed`() throws {
+        let editor = editor("AB")
+        editor.select(1..<1)
+        editor.type(hexDigit: 4, named: "")
+        #expect(try editor.contents.bytes == [0x41, 0x40, 0x42])
+        editor.delete(named: "")
+        #expect(try text(editor) == "AB")
+        #expect(editor.selection == Selection(caret: 1))
+    }
+
     @Test func `bookmarks keep their place`() {
         let editor = editor("0123456789")
         editor.select(4..<6)

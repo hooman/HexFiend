@@ -48,6 +48,8 @@ public struct ByteOverview: Sendable {
     ///   - rope: The bytes.
     ///   - blockCount: How many blocks to divide them into at most.
     ///   - sampleSize: How many bytes of each block to look at.
+    /// - Precondition: `blockCount` is positive.
+    /// - Throws: A ``ByteError`` if some bytes cannot be read, or `CancellationError`.
     @concurrent
     public init(of rope: ByteRope, blockCount: Int, sampleSize: Int = 1024) async throws {
         let size = max(1, (rope.count + blockCount - 1) / blockCount)

@@ -4,6 +4,8 @@
 /// Inspection.uint32.read([0x78, 0x56, 0x34, 0x12], isBigEndian: false)?.text   // "305419896"
 /// Inspection.uint32.write("0x12345678", isBigEndian: true)                      // [0x12, 0x34, 0x56, 0x78]
 /// ```
+///
+/// The raw values are persisted: the app stores which kinds to show under these names.
 public enum Inspection: String, CaseIterable, Codable, Identifiable, Sendable {
     /// Whole numbers, signed and not.
     case int8, uint8, int16, uint16, int24, uint24, int32, uint32, int64, uint64, int128, uint128
@@ -222,7 +224,8 @@ package enum LEB128 {
 
     package static func readSigned(_ bytes: some Collection<UInt8>) -> (value: Int128, length: Int)? {
         guard let (raw, length) = readUnsigned(bytes) else { return nil }
-        // The top bit of the last group is the sign; shifting it to the top and back copies it down.
+        // The top bit of the last group is the sign; shifting it to the top and back copies it down. The conversion keeps
+        // all 128 bits.
         let unused = max(0, 128 - 7 * length)
         return ((Int128(truncatingIfNeeded: raw) << unused) >> unused, length)
     }
@@ -231,7 +234,7 @@ package enum LEB128 {
         var rest = value
         var bytes: [UInt8] = []
         while true {
-            let group = UInt8(truncatingIfNeeded: rest & 0x7F)
+            let group = UInt8(truncatingIfNeeded: rest & 0x7F)  // seven bits, so nothing is lost
             rest >>= 7
             // Done when what is left is only sign bits, and the sign is already visible in this group.
             let signIsVisible = !Value.isSigned || (group & 0x40 != 0) == (rest < 0)

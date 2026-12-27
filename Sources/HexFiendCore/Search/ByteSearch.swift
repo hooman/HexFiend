@@ -39,7 +39,8 @@ public struct ByteSearch: Sendable {
     /// - Parameters:
     ///   - text: The text.
     ///   - encoding: How the text is stored in the bytes.
-    ///   - ignoringCase: Whether `a` also finds `A`.
+    ///   - ignoringCase: Whether `a` also finds `A`. The few letters whose two forms differ in more than one byte, such as
+    ///     `ÿ` and `Ÿ` in UTF-8, are found only as given.
     public init(text: String, encoding: TextEncoding = .utf8, ignoringCase: Bool = false) throws(SearchError) {
         matcher = .pattern(try BytePattern(text: text, encoding: encoding, ignoringCase: ignoringCase))
     }
@@ -80,9 +81,11 @@ public struct ByteSearch: Sendable {
     ///
     /// - Parameters:
     ///   - rope: The bytes to search.
-    ///   - range: Where to look, or `nil` for everywhere. The whole match must be inside.
+    ///   - range: Where to look, or `nil` for everywhere. The whole match must be inside, and the range inside the rope.
     ///   - direction: ``HexEditor/Direction/forward`` for the first match in the range, or
     ///     ``HexEditor/Direction/backward`` for the last.
+    /// - Returns: The match, or `nil` if there is none.
+    /// - Throws: A ``ByteError`` if some bytes cannot be read, or `CancellationError`.
     @concurrent
     public func firstMatch(
         in rope: ByteRope, range: Range<Int>? = nil, direction: HexEditor.Direction = .forward
@@ -97,9 +100,14 @@ public struct ByteSearch: Sendable {
 
     /// Finds every match, reporting progress along the way.
     ///
-    /// The stream ends after the last update. Stop iterating, or cancel the task, to stop the search.
+    /// The stream ends after the last update, or throws a ``ByteError`` if some bytes cannot be read. Stop iterating, or
+    /// cancel the task, to stop the search.
+    ///
+    /// - Important: Cancelling the task that iterates makes the stream *end*, as if everything had been searched; that is
+    ///   how `AsyncThrowingStream` works. Check `Task.isCancelled` before you call the result complete.
     public func matches(in rope: ByteRope, range: Range<Int>? = nil) -> AsyncThrowingStream<Update, any Error> {
         let range = range ?? 0..<rope.count
+        // Updates that are not read yet are kept, however many: each holds matches that would be missed otherwise.
         return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
@@ -191,9 +199,9 @@ public struct ByteSearch: Sendable {
         let bytes = try rope.read(window.lowerBound..<min(window.upperBound + longestMatch - 1, limit))
         return switch matcher {
         case .pattern(let pattern):
-            collect(window, stopsAtFirst) { pattern.firstMatch(in: bytes.span, from: $0) }
+            try collect(window, stopsAtFirst) { pattern.firstMatch(in: bytes.span, from: $0) }
         case .regex(let regex):
-            collect(window, stopsAtFirst) { [scanner = ByteRegex.Scanner(regex)] in
+            try collect(window, stopsAtFirst) { [scanner = ByteRegex.Scanner(regex)] in
                 scanner.firstMatch(in: bytes.span, from: $0)
             }
         }
@@ -201,13 +209,16 @@ public struct ByteSearch: Sendable {
 
     private func collect(
         _ window: Range<Int>, _ stopsAtFirst: Bool, _ next: (Int) -> Range<Int>?
-    ) -> [Range<Int>] {
+    ) throws -> [Range<Int>] {
         var matches: [Range<Int>] = []
         var position = 0
         while let match = next(position), match.lowerBound < window.count {
             matches.append(match.lowerBound + window.lowerBound..<match.upperBound + window.lowerBound)
             guard !stopsAtFirst else { break }
             position = match.upperBound
+            // An expression such as `a(.*b)?` looks at the whole window before it settles for each “a”. That is slow in
+            // the worst case, like in every engine of this kind, so it must at least be possible to stop it.
+            try Task.checkCancellation()
         }
         return matches
     }
@@ -221,6 +232,7 @@ public struct ByteSearch: Sendable {
     ///   - range: Where to look, or `nil` for everywhere.
     ///   - replacement: What to put in place of each match.
     ///   - progress: Called with a value from 0 to 1 as the search goes on.
+    /// - Throws: A ``ByteError`` if some bytes cannot be read, or `CancellationError`.
     @concurrent
     public func replaceAll(
         in rope: ByteRope, range: Range<Int>? = nil, with replacement: [UInt8],
