@@ -1,4 +1,5 @@
 import AppIntents
+import AppKit
 import HexFiend
 import HexFiendTemplates
 

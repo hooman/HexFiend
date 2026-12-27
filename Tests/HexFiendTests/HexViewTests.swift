@@ -155,6 +155,7 @@ import Testing
         #expect(editor.count == 1)
         editor.type([8], named: "Typing")
         coordinator.stop()
-        #expect(!undoManager.canUndo && editor.onChange == nil)
+        undoManager.undo()
+        #expect(editor.count == 2 && editor.onChange == nil)
     }
 }

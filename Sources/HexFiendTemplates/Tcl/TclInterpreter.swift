@@ -67,8 +67,8 @@ package final class TclInterpreter {
     /// The most text that one variable can hold, in bytes. A loop that goes on adding should end with a message before the
     /// computer runs out of memory.
     private static let textLimit = 64 << 20
-    /// The most items that a list in a variable can hold.
-    private static let listLimit = 1 << 24
+    /// The most items that a list in a variable can hold. Twice the number of entries that a template can make.
+    private static let listLimit = 1 << 22
 
     /// Commands that only decide what runs next. They do not appear in error traces, because the reference
     /// implementation compiles them away.
