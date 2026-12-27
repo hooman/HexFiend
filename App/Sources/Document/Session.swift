@@ -27,7 +27,10 @@ final class Session {
     /// The encoding of this window if it is not the one in the settings.
     var encodingID: String?
     /// The number that offsets begin with, for a part of something larger such as a memory dump.
+    ///
+    /// At most ``highestFirstOffset`` in either direction, so that adding an offset to it cannot overflow.
     var firstOffset = 0
+    static let highestFirstOffset: UInt = 1 << 62
     /// The name of the file, for templates.
     @ObservationIgnored var fileName = ""
     /// The hex view, once there is a window.

@@ -1,7 +1,7 @@
 import AppKit
 import HexFiend
 
-/// Two sequences of bytes, side by side.
+/// Two sequences of bytes, side by side. Both are copies that nobody edits, so the differences stay true.
 @Observable
 final class ComparisonModel {
     /// One of the two.

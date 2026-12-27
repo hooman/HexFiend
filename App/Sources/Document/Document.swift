@@ -7,13 +7,13 @@ import UniformTypeIdentifiers
 /// An open file.
 ///
 /// Reading a file only opens it, and saving writes only what is different, so neither depends on the size of the file.
-/// The rest (tabs, versions of the title, asking before closing) is what every document in AppKit gets.
+/// docs/decisions/0003-saving.md describes how that works and what happens if it is interrupted. The rest (tabs, versions of the title, asking before closing) is what every document in AppKit gets.
 final class Document: NSDocument {
     let session: Session
     /// The file that the bytes come from, as it was when we opened or saved it.
     private var identity: FileIdentity?
-    /// The bytes to save, for the thread that saves them.
-    private let saving = Mutex<ByteRope>([])
+    /// The bytes to save, for the thread that saves them. `nil` while nobody is saving.
+    private let saving = Mutex<ByteRope?>(nil)
     /// The disk, if this is one rather than a file.
     private(set) var disk: Disk?
 
@@ -49,6 +49,7 @@ final class Document: NSDocument {
     nonisolated override func read(from url: URL, ofType typeName: String) throws {
         do throws(ByteError) {
             let source = try FileSource(path: url.path)
+            // `canConcurrentlyReadDocuments` says no, so AppKit reads on the main thread.
             MainActor.assumeIsolated { load(source, from: url) }
         } catch {
             throw error.forAlert
@@ -66,6 +67,7 @@ final class Document: NSDocument {
         guard isFirst else { return }
         session.editor.mode =
             FileManager.default.isWritableFile(atPath: url.path) ? Settings.shared.openingMode : .readOnly
+        // If the first bytes cannot be read, there is nothing to guess from, and the hex view says what is wrong.
         if Settings.shared.guessesEncoding, let start = try? contents.read(0..<min(contents.count, 4096)) {
             session.encodingID = TextEncoding.guess(for: start)?.id
         }
@@ -94,6 +96,7 @@ final class Document: NSDocument {
         let revision = session.editor.revision
         saving.withLock { $0 = contents }
         super.save(to: url, ofType: typeName, for: saveOperation) { [self] error in
+            saving.withLock { $0 = nil }
             if error == nil, saveOperation == .saveOperation || saveOperation == .saveAsOperation {
                 didSave(contents, at: url, revision: revision)
             }
@@ -105,9 +108,12 @@ final class Document: NSDocument {
     ///
     /// The old file stays open as long as the undo history needs it, even though its name is gone.
     private func didSave(_ contents: ByteRope, at url: URL, revision: Int) {
+        // If this fails, the file is safe all the same. We go on with the old one, which is still open, and the bytes that
+        // were edited stay red.
         guard let source = try? FileSource(path: url.path), source.count == contents.count else { return }
         identity = source.identity
         session.fileName = url.lastPathComponent
+        // Someone who went on typing while we saved has other bytes by now.
         if session.editor.revision == revision { session.editor.rebase(onto: ByteRope(source)) }
         keepBookmarks()
     }
@@ -120,7 +126,9 @@ final class Document: NSDocument {
         to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
         originalContentsURL: URL?
     ) throws {
-        let contents = saving.withLock { $0 }
+        // AppKit may also call this without `save(to:…)`, for a copy. Never write an empty file then.
+        let current = Thread.isMainThread ? MainActor.assumeIsolated { session.editor.contents } : nil
+        guard let contents = saving.withLock({ $0 }) ?? current else { throw CocoaError(.fileWriteUnknown) }
         // The bytes cannot change under us, so work may go on.
         unblockUserInteraction()
         do throws(ByteError) {
@@ -145,12 +153,15 @@ final class Document: NSDocument {
         guard alert.runModal() == .alertSecondButtonReturn else { return }
         Task {
             do {
-                let contents = session.editor.contents
+                let (contents, revision) = (session.editor.contents, session.editor.revision)
                 let descriptor = try await disk.open(forWriting: true)
                 try await Self.write(contents, to: descriptor, disk)
                 let source = try FileSource(takingOwnershipOf: await disk.open(forWriting: false), path: disk.path)
-                session.editor.reset(to: ByteRope(source))
+                // The history reads unchanged bytes from the disk, and those are different now.
                 undoManager?.removeAllActions()
+                // Someone may have typed in the meantime. That is not on the disk yet and stays red.
+                guard session.editor.revision == revision else { return updateChangeCount(.changeDone) }
+                session.editor.reset(to: ByteRope(source))
                 updateChangeCount(.changeCleared)
             } catch {
                 presentError((error as? ByteError)?.forAlert ?? error)
@@ -163,6 +174,8 @@ final class Document: NSDocument {
         try contents.writeInPlace(takingOwnershipOf: descriptor, path: disk.path)
     }
 
+    /// The Save command. Closing a disk with changes does not come here: AppKit then offers to save them to a file, which
+    /// is the harmless choice.
     override func save(_ sender: Any?) {
         if disk == nil { super.save(sender) } else { saveDisk() }
     }
@@ -173,6 +186,7 @@ final class Document: NSDocument {
     nonisolated override func presentedItemDidChange() {
         super.presentedItemDidChange()
         Task { @MainActor in
+            // A file that is gone or cannot be opened any more is no reason to take away what is on screen.
             guard let url = fileURL, disk == nil, !isDocumentEdited, let source = try? FileSource(path: url.path),
                 source.identity != identity
             else { return }
@@ -205,7 +219,7 @@ final class Document: NSDocument {
     override func restoreState(with coder: NSCoder) {
         super.restoreState(with: coder)
         let caret = coder.decodeInteger(forKey: "caret")
-        session.editor.select(caret..<caret)
+        session.editor.select(caret..<caret)  // the file may be shorter by now; the editor stays within it
         session.view?.scroll(toOffset: coder.decodeInteger(forKey: "top"))
     }
 }
@@ -214,13 +228,17 @@ final class Document: NSDocument {
 ///
 /// Extended attributes would travel with the file, but they would also change a file that someone may be examining
 /// precisely because it must not change (docs/decisions/0008-bookmarks.md).
+///
+/// The names and the JSON inside are a format that later versions must still read. Failures are not reported: bookmarks are
+/// kept without being asked for, and an alert whenever a file is closed would be worse than losing them.
 enum BookmarkStore {
     private static func place(for url: URL) -> URL? {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         // The path as a name: readable for people, unique for us. A path that is too long for that gets a number.
         let path = url.standardizedFileURL.path
         var name = path.replacing("%", with: "%25").replacing("/", with: "%2F")
-        if name.utf8.count > 240 { name = SHA256.hash(data: Data(path.utf8)).map { String($0, radix: 16) }.joined() }
+        // A name in APFS and HFS+ can have 255 bytes, and “.json” needs some.
+        if name.utf8.count > 240 { name = HexText.string(Array(SHA256.hash(data: Data(path.utf8)))) }
         return support?.appending(path: "Hex Fiend/Bookmarks/\(name).json")
     }
 

@@ -30,7 +30,7 @@ extension Session {
     }
 }
 
-/// Everything that the app can do.
+/// Everything that the app can do. There is no command that is only a button or only in a context menu.
 enum MainMenu {
     private static let settings = Settings.shared
 
@@ -162,6 +162,7 @@ enum MainMenu {
         return menu(
             "Edit",
             [
+                // The window answers these two, but no public header declares them, so there is no `#selector`.
                 item("Undo", Selector(("undo:")), "z"),
                 item("Redo", Selector(("redo:")), "z", [.command, .shift]),
                 line,
@@ -276,9 +277,10 @@ enum MainMenu {
     }
 
     private static func askForColumns() {
-        guard let text = ask("How many bytes should a line have?", prompt: "16"), let number = Int(text),
-            (1...1024).contains(number)
-        else { return }
+        guard let text = ask("How many bytes should a line have?", details: "From 1 to 1024.", prompt: "16") else {
+            return
+        }
+        guard let number = Int(text), (1...1024).contains(number) else { return NSSound.beep() }
         settings.style.columns = .fixed(number)
     }
 
@@ -353,7 +355,7 @@ enum MainMenu {
     }
 }
 
-/// Asks for a line of text.
+/// Asks for a line of text. Returns `nil` if the answer is Cancel.
 func ask(_ question: String.LocalizationValue, details: String.LocalizationValue? = nil, prompt: String) -> String? {
     let alert = NSAlert()
     alert.messageText = String(localized: question)

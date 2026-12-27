@@ -2,6 +2,9 @@ import AppKit
 import HexFiend
 
 /// A search in one document: what to look for, what was found, and how far it has come.
+///
+/// There are two searches. One collects all matches for the marks and the list, and starts over with every change. The other,
+/// ``next(_:)``, looks for a single one from the caret, so that Return works at once in a file of any size.
 @Observable
 final class FindModel {
     enum Kind: String, CaseIterable, Identifiable {
@@ -22,6 +25,8 @@ final class FindModel {
     var ignoresCase = true { didSet { restart() } }
     /// The part of the document to search, if not all of it.
     var scope: Range<Int>? { didSet { restart() } }
+    /// The part to search as far as it still exists: edits do not move it, and may leave it past the end.
+    private var range: Range<Int> { (scope ?? 0..<editor.count).clamped(to: 0..<editor.count) }
     var encodingID = TextEncoding.utf8.id { didSet { if encodingID != oldValue { restart() } } }
 
     /// All matches found so far, in order.
@@ -46,7 +51,7 @@ final class FindModel {
         task?.cancel()
         (matches, progress, problem) = ([], nil, nil)
         guard !pattern.isEmpty else { return }
-        let (contents, scope) = (editor.contents, scope)
+        let (contents, range) = (editor.contents, range)
         let search: ByteSearch
         do throws(SearchError) {
             search = try makeSearch()
@@ -57,10 +62,10 @@ final class FindModel {
         }
         progress = 0
         task = Task {
-            // Wait for the next key before starting something large.
+            // Wait for the next key before starting something large. If that came, the search below stops at once.
             try? await Task.sleep(for: .milliseconds(120))
             do {
-                for try await update in search.matches(in: contents, range: scope) {
+                for try await update in search.matches(in: contents, range: range) {
                     guard !Task.isCancelled else { return }
                     matches += update.matches
                     progress = update.progress
@@ -70,6 +75,7 @@ final class FindModel {
                 guard !Task.isCancelled else { return }
                 problem = "\(error)"
             }
+            // A search that was cancelled ends like one that is done, but by now `progress` belongs to the next one.
             if !Task.isCancelled { progress = nil }
         }
     }
@@ -118,7 +124,7 @@ final class FindModel {
     func next(_ direction: HexEditor.Direction) async -> Range<Int>? {
         guard !pattern.isEmpty, let search = try? makeSearch() else { return nil }
         let contents = editor.contents
-        let whole = scope ?? 0..<contents.count
+        let whole = range
         // From just inside the selection, so that the match that is selected now is not found again.
         let selection = editor.selection.bounds
         let step = selection.isEmpty ? 0 : 1
@@ -138,13 +144,31 @@ final class FindModel {
 
     // MARK: Replacing
 
+    /// The bytes to put in place of a match, or `nil` after saying in ``problem`` what is wrong with them.
+    ///
+    /// For a pattern, too, the replacement is plain text: there are no groups to refer to.
     private func replacementBytes() -> [UInt8]? {
-        kind == .hex ? HexText.bytes(replacement) : encoding.encode(replacement)
+        let bytes = kind == .hex ? HexText.bytes(replacement) : encoding.encode(replacement)
+        if bytes == nil {
+            problem =
+                kind == .hex
+                ? String(localized: "The replacement is not hexadecimal.")
+                : String(localized: "The replacement has characters that \(encoding.name) does not have.")
+        }
+        return bytes
+    }
+
+    /// Whether the length of the document has to stay the same, and says so.
+    private func refusesChangeOfLength() -> Bool {
+        guard editor.mode == .overwrite else { return false }
+        problem = String(localized: "While overwriting, the replacement must be as long as the match.")
+        return true
     }
 
     /// Replaces the selected match. Does nothing if the selection is not one.
     func replaceCurrent() -> Bool {
         guard let bytes = replacementBytes(), let current else { return false }
+        if bytes.count != matches[current].count, refusesChangeOfLength() { return false }
         editor.replace(matches[current], with: ByteRope(bytes), named: String(localized: "Replace"))
         restart()
         return true
@@ -156,10 +180,12 @@ final class FindModel {
             return NSSound.beep()
         }
         let (contents, revision) = (editor.contents, editor.revision)
+        task?.cancel()  // or it would go on writing to `progress`
         progress = 0
         defer { progress = nil }
         do {
-            let (result, count) = try await search.replaceAll(in: contents, range: scope, with: bytes)
+            let (result, count) = try await search.replaceAll(in: contents, range: range, with: bytes)
+            if result.count != contents.count, refusesChangeOfLength() { return }
             // Someone may have typed in the meantime. Their work is worth more than ours.
             guard count > 0, editor.revision == revision else { return NSSound.beep() }
             editor.replaceContents(with: result, named: String(localized: "Replace All"))

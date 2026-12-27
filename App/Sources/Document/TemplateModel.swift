@@ -39,6 +39,9 @@ final class TemplateStore {
 }
 
 /// The template that is applied to one document, and what it found.
+///
+/// Entries are known by their number. A template that runs again after an edit usually makes the same ones in the same order,
+/// which is what lets the list stay open where it was.
 @Observable
 final class TemplateModel {
     /// The ``Template/id`` of the chosen template.
@@ -64,7 +67,9 @@ final class TemplateModel {
 
     init(editor: HexEditor) { self.editor = editor }
 
-    var selected: TemplateNode? { selection.flatMap { nodes[$0] } }
+    var selected: TemplateNode? { node(selection) }
+
+    func node(_ id: TemplateNode.ID?) -> TemplateNode? { id.flatMap { nodes[$0] } }
 
     func choose(_ id: String?) {
         self.id = id
@@ -91,6 +96,7 @@ final class TemplateModel {
         guard let id else { return clear() }
         isRunning = true
         let contents = editor.contents
+        anchor = min(anchor, contents.count)  // edits may have taken away the place where it was to start
         task = Task { [anchor, fileName] in
             // Editing starts it again with every key; wait for a pause.
             try? await Task.sleep(for: .milliseconds(result == nil ? 0 : 150))

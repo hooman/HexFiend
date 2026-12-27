@@ -2,6 +2,8 @@ import HexFiend
 import SwiftUI
 
 /// The window for opening a disk.
+///
+/// Read-only unless someone says otherwise each time (docs/decisions/0011-permissions.md): a wrong byte can cost a whole disk.
 struct DiskPicker: View {
     @State private var disks: [Disk] = []
     @State private var selected: Disk.ID?
@@ -24,7 +26,8 @@ struct DiskPicker: View {
                 .padding(.leading, disk.isWhole ? 0 : 18)
             }
             .contextMenu(forSelectionType: Disk.ID.self) { _ in
-            } primaryAction: { _ in
+            } primaryAction: { ids in
+                selected = ids.first
                 open()
             }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }

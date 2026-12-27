@@ -2,6 +2,9 @@ import Foundation
 import HexFiend
 
 /// What people have set, shared by all windows and kept from one start to the next.
+///
+/// The keys and the raw values of the enumerations are in people's preferences files. They do not change; a value that
+/// cannot be read any more becomes the default.
 @Observable
 final class Settings {
     static let shared = Settings()

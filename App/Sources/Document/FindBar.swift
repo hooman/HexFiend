@@ -44,8 +44,7 @@ struct FindBar: View {
                     HStack(spacing: 8) {
                         Button("Replace") {
                             // The first time, this only goes to a match, so that you see what will change.
-                            _ = find.replaceCurrent()
-                            step(.forward)
+                            if find.current == nil || find.replaceCurrent() { step(.forward) } else { NSSound.beep() }
                         }
                         Button("All") { Task { await find.replaceAll() } }
                     }

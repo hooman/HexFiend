@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Task { await TemplateStore.shared.ready() }
+        Task { await TemplateStore.shared.ready() }  // read them now, so that the first file does not have to wait
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
@@ -52,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Places on the web.
+/// Places on the web. The fallbacks are never used; they are there because a URL made from text is optional.
 enum Links {
     static let project = URL(string: "https://github.com/hooman/HexFiend") ?? URL(filePath: "/")
     static let manual = URL(string: "https://hooman.github.io/HexFiend/manual/documentation/manual") ?? project

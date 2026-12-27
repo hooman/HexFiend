@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A narrow picture of the whole file: text, zeros, random-looking and other data, and what is on screen now.
 ///
-/// Click or drag to go somewhere.
+/// Click or drag to go somewhere. It is made from samples, so it takes the same time for any file; `ByteOverview` says how.
 struct MapView: View {
     let session: Session
     @State private var overview: ByteOverview?
@@ -24,6 +24,7 @@ struct MapView: View {
             // Not with every key: this reads from all over the file.
             if overview != nil { try? await Task.sleep(for: .milliseconds(400)) }
             guard !Task.isCancelled, height > 1 else { return }
+            // Without a map there is an empty strip. That a disk fails is said where the bytes are.
             overview = try? await ByteOverview(of: session.editor.contents, blockCount: Int(height / 2))
         }
         .help(

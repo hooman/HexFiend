@@ -3,7 +3,7 @@ import Foundation
 import HexFiend
 import IOKit.storage
 
-/// A disk or a part of one.
+/// A disk or a part of one, as the system describes it, and how to get at its bytes.
 nonisolated struct Disk: Identifiable, Hashable, Sendable {
     /// The name in `/dev`, such as `disk4s1`.
     let id: String
@@ -17,7 +17,7 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
     /// The device. The raw one beside it, `/dev/rdisk…`, is faster but reads and writes nothing except whole sectors.
     var path: String { "/dev/\(id)" }
 
-    /// All disks that are connected now.
+    /// All disks that are connected now, or none if the system does not say.
     @concurrent
     static func all() async -> [Disk] {
         var iterator: io_iterator_t = 0
@@ -52,7 +52,7 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
     /// Opens the disk, after the system has asked for an administrator's password.
     ///
     /// The app never has more rights than any other app. `authopen`, a part of macOS, asks and then sends us an open
-    /// file descriptor for this one device.
+    /// file descriptor for this one device. The caller owns it.
     @concurrent
     func open(forWriting isWriting: Bool) async throws -> Int32 {
         var sockets: [Int32] = [0, 0]
@@ -70,6 +70,7 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
             close(sockets[1])
             throw error
         }
+        // Close our copy before waiting. The other side must be the only one, or a refusal would leave us waiting forever.
         close(sockets[1])
         let descriptor = Self.receiveDescriptor(from: sockets[0])
         process.waitUntilExit()
@@ -83,8 +84,8 @@ nonisolated struct Disk: Identifiable, Hashable, Sendable {
 
     /// Receives a file descriptor that another process sends through a socket.
     private static func receiveDescriptor(from socket: Int32) -> Int32? {
-        // The macros that take a control message apart do not exist in Swift. The header has 12 bytes, and the
-        // descriptor comes right after it.
+        // The macros that take a control message apart do not exist in Swift. In Darwin's `sys/socket.h` they round up to
+        // 4 bytes, so after the 12 of the header, the descriptor comes at once.
         let headerSize = MemoryLayout<cmsghdr>.size
         let controlSize = headerSize + MemoryLayout<Int32>.size
         return withUnsafeTemporaryAllocation(byteCount: controlSize, alignment: MemoryLayout<cmsghdr>.alignment) {

@@ -3,6 +3,8 @@ import HexFiend
 import HexFiendTemplates
 
 // What Shortcuts, Spotlight and Siri can do with the app. None of these needs a window except the last one.
+//
+// People's shortcuts refer to the names of these types and of their parameters. Renaming one breaks them.
 
 /// Finds bytes in a file.
 struct FindBytesIntent: AppIntent {
@@ -38,6 +40,8 @@ struct FindBytesIntent: AppIntent {
             offsets += update.matches.map(\.lowerBound)
             guard offsets.count < limit else { break }
         }
+        // A search that is cancelled just ends. Half of the offsets must not look like all of them.
+        try Task.checkCancellation()
         return .result(value: Array(offsets.prefix(limit)))
     }
 }
@@ -81,7 +85,9 @@ struct DescribeFileIntent: AppIntent {
             throw ByteError(operation: "describe", path: file.filename, reason: "No template suits this file.")
         }
         let result = await template.run(on: contents, fileName: file.filename, library: library)
-        return .result(value: result.text)
+        // The start of a damaged file is worth showing, but not without saying that it is only that.
+        let problem = result.problem.map { "\n\nStopped early: \($0.message)" } ?? ""
+        return .result(value: result.text + problem)
     }
 }
 
@@ -103,7 +109,8 @@ struct OpenFileIntent: AppIntent {
             return .result()
         }
         Opener.open(url) { document in
-            if let offset = document.session.offset(offset) { document.session.go(to: offset..<offset) }
+            guard let offset = document.session.offset(offset) else { return NSSound.beep() }
+            document.session.go(to: offset..<offset)
         }
         return .result()
     }

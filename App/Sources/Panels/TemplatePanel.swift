@@ -107,17 +107,20 @@ struct TemplatePanel: View {
                 .listStyle(.inset)
                 .environment(\.defaultMinListRowHeight, 20)
                 .focused($isListFocused)
-                .contextMenu(forSelectionType: TemplateNode.ID.self) { _ in
-                    Button("Select Bytes") { goToSelected() }
-                    Divider()
-                    Button("Copy Value") { copy(template.selected?.value ?? "") }
-                    Button("Copy as Text") { copy(template.selected?.text() ?? "") }
-                    Button("Add Bookmark") { bookmarkSelected() }
-                } primaryAction: { _ in
-                    goToSelected()
+                .contextMenu(forSelectionType: TemplateNode.ID.self) { ids in
+                    // The row under the mouse, which need not be the selected one.
+                    if let node = template.node(ids.first) {
+                        Button("Select Bytes") { go(to: node) }
+                        Divider()
+                        Button("Copy Value") { copy(node.value) }
+                        Button("Copy as Text") { copy(node.text()) }
+                        Button("Add Bookmark") { bookmark(node) }.disabled(node.range.isEmpty)
+                    }
+                } primaryAction: { ids in
+                    if let node = template.node(ids.first) { go(to: node) }
                 }
                 .onKeyPress(.space) {
-                    goToSelected()
+                    if let node = template.selected { go(to: node) }
                     return .handled
                 }
                 .onCopyCommand { [NSItemProvider(object: (template.selected?.value ?? "") as NSString)] }
@@ -167,14 +170,12 @@ struct TemplatePanel: View {
 
     // MARK: Commands
 
-    private func goToSelected() {
-        guard let node = template.selected else { return }
+    private func go(to node: TemplateNode) {
         session.editor.select(node.range)
         session.view?.reveal(node.range, isEmphasized: true)
     }
 
-    private func bookmarkSelected() {
-        guard let node = template.selected, !node.range.isEmpty else { return }
+    private func bookmark(_ node: TemplateNode) {
         session.editor.select(node.range)
         session.editor.addBookmark(label: node.label, named: String(localized: "Add Bookmark"))
     }

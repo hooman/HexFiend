@@ -8,7 +8,9 @@ enum CommandLineTool {
     /// asks for a lot of trust; one line to copy shows what will happen.
     static func explain() {
         guard let tool = Bundle.main.url(forAuxiliaryExecutable: "hexf") else { return NSSound.beep() }
-        let command = "sudo mkdir -p /usr/local/bin && sudo ln -sf '\(tool.path)' /usr/local/bin/hexf"
+        // The app may be in a folder with an apostrophe, which would end the quotation.
+        let path = tool.path.replacing("'", with: #"'\''"#)
+        let command = "sudo mkdir -p /usr/local/bin && sudo ln -sf '\(path)' /usr/local/bin/hexf"
         let alert = NSAlert()
         alert.messageText = String(localized: "Use Hex Fiend in Terminal")
         alert.informativeText = String(

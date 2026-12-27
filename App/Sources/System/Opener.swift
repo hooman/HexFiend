@@ -9,7 +9,9 @@ import HexFiend
 /// ```
 ///
 /// Links can come from anywhere, web pages included. They can show a file that is already on this Mac to the person in
-/// front of it, and nothing else.
+/// front of it, and nothing else. Do not add an action that changes, copies or sends anything.
+///
+/// The links are a public interface (docs/decisions/0010-command-line-tool.md): what they are called does not change.
 enum Opener {
     /// Opens a file in a document window.
     static func open(_ url: URL, then act: @escaping (Document) -> Void = { _ in }) {
@@ -27,10 +29,12 @@ enum Opener {
         let values = Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
         switch link.host() {
         case "open":
-            guard let path = values["path"] else { return }
+            guard let path = values["path"] else { return NSSound.beep() }
             open(URL(filePath: path)) { document in
                 let session = document.session
-                if let offset = values["offset"].flatMap({ session.offset($0) }) {
+                if let text = values["offset"] {
+                    guard let offset = session.offset(text) else { return NSSound.beep() }
+                    // Any number may be in the link. The range ends within the file, also if the sum wraps around.
                     let length = values["length"].flatMap { OffsetExpression.evaluate($0, here: 0, end: 0) } ?? 0
                     session.go(to: offset..<max(offset, min(offset &+ length, session.editor.count)))
                 }
@@ -38,7 +42,7 @@ enum Opener {
                 if let panel = values["panel"].flatMap(Session.Panel.init) { session.show(panel) }
             }
         case "compare":
-            guard let left = values["left"], let right = values["right"] else { return }
+            guard let left = values["left"], let right = values["right"] else { return NSSound.beep() }
             compare(URL(filePath: left), URL(filePath: right))
         default: NSSound.beep()
         }
@@ -65,12 +69,15 @@ enum Opener {
 
     /// Makes a new, unsaved document.
     static func makeDocument(_ contents: ByteRope, name: String) {
-        guard let document = try? NSDocumentController.shared.openUntitledDocumentAndDisplay(true) as? Document else {
-            return
+        do {
+            let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
+            guard let document = document as? Document else { return }  // there is no other class
+            document.displayName = name
+            document.session.editor.replaceContents(with: contents, named: String(localized: "New from Selection"))
+            document.session.editor.select(0..<0)
+        } catch {
+            NSApp.presentError(error)
         }
-        document.displayName = name
-        document.session.editor.replaceContents(with: contents, named: String(localized: "New from Selection"))
-        document.session.editor.select(0..<0)
     }
 }
 

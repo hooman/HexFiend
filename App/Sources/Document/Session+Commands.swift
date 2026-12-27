@@ -31,7 +31,9 @@ extension Session {
         guard let result, !result.isEmpty else {
             let alert = NSAlert()
             alert.messageText = String(localized: "The selection cannot be decoded.")
-            alert.informativeText = String(localized: "Select all of the encoded bytes, starting with the first one.")
+            alert.informativeText = String(
+                localized:
+                    "Select all of the encoded bytes, starting with the first one. The result can have up to 1 GB.")
             alert.runModal()
             return
         }
@@ -72,7 +74,9 @@ extension Session {
                 "For a part of something larger, such as a dump of memory. This changes the numbers that you see, not the file.",
             prompt: "0x0")
         guard let answer else { return }
-        guard let first = OffsetExpression.evaluate(answer.isEmpty ? "0" : answer, here: 0, end: 0) else {
+        guard let first = OffsetExpression.evaluate(answer.isEmpty ? "0" : answer, here: 0, end: 0),
+            first.magnitude <= Self.highestFirstOffset
+        else {
             return NSSound.beep()
         }
         firstOffset = first

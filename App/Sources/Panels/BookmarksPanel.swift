@@ -20,7 +20,7 @@ struct BookmarksPanel: View {
                         .contextMenu { menu(for: bookmark) }
                 }
                 .listStyle(.inset)
-                .onDeleteCommand { remove(selected) }
+                .onDeleteCommand { if selected != nil { remove(selected) } }
                 .onChange(of: selected) {
                     guard let bookmark = bookmarks.first(where: { $0.id == selected }) else { return }
                     session.editor.select(bookmark.range)
@@ -63,17 +63,25 @@ private struct BookmarkRow: View {
     let session: Session
     let bookmark: Bookmark
     @State private var label = ""
+    @FocusState private var isEditing: Bool
 
     var body: some View {
         HStack {
             Circle().fill(Color(bookmark.tint.color)).frame(width: 9, height: 9)
             TextField("Name", text: $label, prompt: Text("Bookmark")).textFieldStyle(.plain)
-                .onSubmit { session.binding(bookmark, \.label).wrappedValue = label }
+                .focused($isEditing)
+                .onSubmit(commit)
             Spacer()
             Text(session.style.text(forOffset: bookmark.range.lowerBound))
                 .font(.callout.monospaced()).foregroundStyle(.secondary)
         }
         .onChange(of: bookmark.label, initial: true) { label = bookmark.label }
+        // Clicking somewhere else keeps the name, too. The field shows it, so it had better be true.
+        .onChange(of: isEditing) { if !isEditing { commit() } }
+    }
+
+    private func commit() {
+        if label != bookmark.label { session.binding(bookmark, \.label).wrappedValue = label }
     }
 }
 

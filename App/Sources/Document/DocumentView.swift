@@ -83,6 +83,8 @@ private struct BytesView: View {
 }
 
 /// The hex view of a session, which also tells the session where it is.
+///
+/// Not `HexEditorView`, because undo belongs to the document here, and the menu commands need the view.
 private struct SessionHexView: NSViewRepresentable {
     let session: Session
     let style: HexStyle

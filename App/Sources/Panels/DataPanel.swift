@@ -58,7 +58,8 @@ struct DataPanel: View {
         }
     }
 
-    /// As many bytes as any kind needs, from the start of the selection.
+    /// As many bytes as any kind needs, from the start of the selection; none if they cannot be read, which leaves the rows
+    /// empty.
     private var bytes: [UInt8] {
         let start = session.editor.selection.bounds.lowerBound
         return (try? session.editor.contents.read(start..<min(start + Inspection.longest, session.editor.count))) ?? []
