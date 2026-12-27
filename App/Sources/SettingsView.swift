@@ -1,15 +1,25 @@
+import AppKit
 import HexFiend
 import SwiftUI
 
-/// The settings window.
-struct SettingsView: View {
-    var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings() }
-            Tab("Appearance", systemImage: "textformat") { AppearanceSettings() }
-        }
-        .frame(width: 480)
-        .fixedSize()
+/// The panes of the settings window, with their buttons in the toolbar.
+final class SettingsController: NSTabViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tabStyle = .toolbar
+        addPane(String(localized: "General"), "gearshape", GeneralSettings())
+        addPane(String(localized: "Appearance"), "textformat", AppearanceSettings())
+    }
+
+    private func addPane(_ title: String, _ symbol: String, _ content: some View) {
+        let controller = NSHostingController(rootView: content.frame(width: 480).fixedSize())
+        // The window gets as tall as the pane.
+        controller.sizingOptions = .preferredContentSize
+        controller.title = title
+        let item = NSTabViewItem(viewController: controller)
+        item.label = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        addTabViewItem(item)
     }
 }
 

@@ -19,10 +19,13 @@ struct DocumentView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if settings.showsStatus { StatusBar(session: session) }
         }
+        .toolbar { editingTools }
         .inspector(isPresented: $session.showsInspector) {
-            InspectorView(session: session).inspectorColumnWidth(min: 260, ideal: 320, max: 700)
+            InspectorView(session: session)
+                .inspectorColumnWidth(min: 260, ideal: 320, max: 700)
+                // Here rather than with the others, so that it stays above the inspector.
+                .toolbar { inspectorTool }
         }
-        .toolbar { toolbar }
         .animation(.snappy(duration: 0.18), value: session.bar)
     }
 
@@ -34,20 +37,26 @@ struct DocumentView: View {
         }
     }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+    @ToolbarContentBuilder private var editingTools: some ToolbarContent {
         ToolbarItem {
-            Picker("Editing", selection: modeSelection) {
-                ForEach(HexEditor.Mode.allCases, id: \.self) { mode in
-                    Label(mode.title, systemImage: mode.symbol).tag(mode)
+            Menu(session.editor.mode.title, systemImage: session.editor.mode.symbol) {
+                Picker("Editing", selection: modeSelection) {
+                    ForEach(HexEditor.Mode.allCases, id: \.self) { mode in
+                        Label(mode.title, systemImage: mode.symbol).tag(mode)
+                    }
                 }
+                .pickerStyle(.inline)
             }
-            .pickerStyle(.menu)
             .help("What typing does")
         }
         ToolbarItem {
             Button("Find", systemImage: "magnifyingglass") { session.bar = session.bar == .find ? .none : .find }
                 .help("Find bytes or text")
         }
+    }
+
+    @ToolbarContentBuilder private var inspectorTool: some ToolbarContent {
+        ToolbarSpacer(.flexible)
         ToolbarItem {
             Button("Inspector", systemImage: "sidebar.trailing") { session.showsInspector.toggle() }
                 .help("Show what the selected bytes mean")

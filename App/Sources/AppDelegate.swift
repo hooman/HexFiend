@@ -4,8 +4,9 @@ import SwiftUI
 
 /// What the app does as a whole: starting, opening things, and the windows that belong to no document.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private lazy var settingsWindow = makeWindow(String(localized: "Settings"), SettingsView())
-    private lazy var diskWindow = makeWindow(String(localized: "Open Disk"), DiskPicker())
+    private lazy var settingsWindow = makeWindow(String(localized: "Settings"), SettingsController())
+    private lazy var diskWindow = makeWindow(
+        String(localized: "Open Disk"), NSHostingController(rootView: DiskPicker()))
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = ServicesProvider()
@@ -40,10 +41,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showHelp(_ sender: Any?) { NSWorkspace.shared.open(Links.manual) }
     @objc func showProject(_ sender: Any?) { NSWorkspace.shared.open(Links.project) }
 
-    private func makeWindow(_ title: String, _ content: some View) -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: content))
+    private func makeWindow(_ title: String, _ content: NSViewController) -> NSWindow {
+        let window = NSWindow(contentViewController: content)
         window.title = title
         window.styleMask = [.titled, .closable]
+        window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         window.center()
         return window

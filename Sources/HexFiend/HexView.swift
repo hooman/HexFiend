@@ -143,10 +143,13 @@ public final class HexView: NSView {
     var hexLayout: HexLayout { makeLayout(style) }
 
     private func makeLayout(_ style: HexStyle) -> HexLayout {
-        let scroller =
-            NSScroller.preferredScrollerStyle == .legacy && isScrollable
-            ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
-        return HexLayout(style: style, metrics: metrics, count: editor.count, availableWidth: bounds.width - scroller)
+        HexLayout(style: style, metrics: metrics, count: editor.count, availableWidth: availableWidth)
+    }
+
+    /// The width for bytes: everything except a scroller that does not lie on top, as with a mouse.
+    private var availableWidth: CGFloat {
+        guard isScrollable, NSScroller.preferredScrollerStyle == .legacy else { return bounds.width }
+        return bounds.width - NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
 
     /// The scroll position.
@@ -159,7 +162,7 @@ public final class HexView: NSView {
         super.layout()
         let layout = hexLayout
         scrollView.frame = bounds
-        let size = NSSize(width: max(layout.width, bounds.width), height: layout.height)
+        let size = NSSize(width: max(layout.width, availableWidth), height: layout.height)
         if spacer.frame.size != size {
             spacer.setFrameSize(size)
             invalidateIntrinsicContentSize()

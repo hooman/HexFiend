@@ -25,12 +25,13 @@ jobs:
           SWIFT
           swiftc -o w w.swift
           look() { echo "== $1"; date; ./w | tr -d '\n'; echo; screencapture -x "$1.png"; sips -s format jpeg -Z 1400 "$1.png" --out "pictures/$1.png" >/dev/null; }
-          look 0-before
-          cp docs/images/icon.png $work/icon.png
-          open -a "$app" $work/icon.png; sleep 12; look 1-file
-          sample "Hex Fiend" 1 -mayDie 2>/dev/null | head -60
-          open -a "$app" "hexfiend://open?path=$work/icon.png&offset=16&length=8&template=Images/PNG.tcl&panel=template"; sleep 10; look 2-link
-          Scripts/screenshots.sh "$app" pictures; look 3-script
-          log show --last 3m --predicate 'process == "Hex Fiend"' --style compact 2>/dev/null | grep -iE "error|fault|exception|fail|hexfiend" | cut -c1-300 | tail -40
+          open -a "$app"; sleep 8; look 0-start; pkill -x "Hex Fiend"; sleep 1
+          Scripts/screenshots.sh "$app" pictures; look 1-after
+          for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done; rm pictures/*
+          open -a "$app" docs/images/icon.png; sleep 4; osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 2
+          look 2-closed-inspector
+          pkill -x "Hex Fiend"; pluginkit -m -v -p com.apple.quicklook.preview | grep -i hex
+          head -c 5000 docs/images/icon.png > /tmp/some.hexdata; mdls -name kMDItemContentType -name kMDItemContentTypeTree /tmp/some.hexdata
+          (qlmanage -p /tmp/some.hexdata > ql.log 2>&1 &) ; sleep 8; look 3-quicklook; cat ql.log; pkill qlmanage
           for f in pictures/*.png; do echo "PICTURE $(basename "$f")"; base64 -b 4000 -i "$f"; echo "PICTURE-END"; done
           for f in ~/Library/Logs/DiagnosticReports/Hex*.ips; do [ -f "$f" ] && head -c 20000 "$f"; done; true
