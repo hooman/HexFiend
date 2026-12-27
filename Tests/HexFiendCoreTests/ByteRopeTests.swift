@@ -70,7 +70,7 @@ struct FileTests {
         #expect(throws: ByteError.self) { try ByteRope(contentsOf: "/") }
     }
 
-    @Test(.timeLimit(.minutes(1))) func `a named pipe is refused without waiting for a writer`() async throws {
+    @Test(.timeLimit(.minutes(5))) func `a named pipe is refused without waiting for a writer`() async throws {
         try await withTemporaryFolder { folder in
             let path = folder.appending(path: "pipe").path
             try #require(mkfifo(path, 0o600) == 0)

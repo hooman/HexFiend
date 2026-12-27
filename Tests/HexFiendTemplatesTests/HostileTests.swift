@@ -5,7 +5,10 @@ import Testing
 // Templates and the files they read come from strangers. Each of these once crashed the app, hung it, or gave a wrong
 // answer without a word; now each ends with a message or the right answer.
 
-struct HostileTests {
+// The time limits catch a script that never ends. They count the time a test waits for a free thread as well, so they are
+// longer than a run of all tests takes on a busy Mac in CI (2 minutes, December 2026). One script at a time, because each
+// is as expensive as we allow, and side by side they would mostly wait for each other.
+@Suite(.serialized) struct HostileTests {
     private func run(_ script: String, on bytes: ByteRope = ByteRope(repeating: 0, count: 64)) async -> TemplateResult {
         await Template(name: "Hostile", source: script).run(on: bytes)
     }
@@ -13,7 +16,7 @@ struct HostileTests {
     private static let deep = 100_000
 
     @Test(
-        .timeLimit(.minutes(1)),
+        .timeLimit(.minutes(5)),
         arguments: [
             ("goto 9223372036854775807; uint8 a", "Failed to read"),
             ("goto -9223372036854775808; bytes eof x", "Failed to read"),
@@ -40,7 +43,7 @@ struct HostileTests {
     }
 
     @Test(
-        .timeLimit(.minutes(1)),
+        .timeLimit(.minutes(5)),
         arguments: [
             String(repeating: "[", count: deep), "set a " + String(repeating: "$a(", count: deep),
             "expr {" + String(repeating: "[", count: deep) + "}",

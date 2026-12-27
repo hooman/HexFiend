@@ -38,7 +38,7 @@ struct SearchTests {
     }
 
     @Test(
-        .timeLimit(.minutes(1)),
+        .timeLimit(.minutes(5)),
         arguments: [
             "a{3,99999999999999999999}", "a(){1000}{1000}{1000}", "a((((){1000}){1000}){1000}){1000}", "a**",
             "a" + String(repeating: "*", count: 100_000), String(repeating: "(", count: 100_000),
