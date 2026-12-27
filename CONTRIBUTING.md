@@ -31,6 +31,27 @@ yours into the folder for its topic in [`Templates`](Templates), with these line
 
 Add a `requires` line for the bytes that identify the format, so that the app can choose the template by itself.
 
+## Translate
+
+This needs Xcode, but no Swift. If your language is not there yet:
+
+1. Open `App/HexFiend.xcodeproj`, select the project, and add the language under *Info → Localizations*.
+2. Translate the catalogs in `App/Resources`, and `Sources/HexFiend/Localizable.xcstrings` with the same language.
+   A comment says where a text appears if the text alone does not.
+3. Look at the result. This takes pictures of the windows, here in German:
+
+```bash
+Scripts/screenshots.sh "path/to/Hex Fiend.app" pictures -AppleLanguages "(de)"
+```
+
+Keep it as short as the English, and use the words that Apple uses in Finder and Xcode. Leave `%@`, `%lld` and
+`${file}` in the text; you can move them, as `%1$@` and `%2$@`. A native speaker should read a translation before it is
+merged. [Languages](docs/decisions/0013-languages.md) says what stays in English and why.
+
+If you change code: a text on screen needs nothing more than `Text("…")` or `String(localized: "…")`, or in the view module
+`String(localized: "…", bundle: .module)`. Write whole sentences, never parts. Build in Xcode and commit the catalogs that
+it updates; CI checks them. Then see whether twice the length still fits, with `-NSDoubleLocalizedStrings YES`.
+
 ## Change code
 
 - Say what you want to do in an issue first if it is more than a few hours of work.

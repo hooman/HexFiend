@@ -83,12 +83,16 @@ struct DescribeFileIntent: AppIntent {
         let library = await TemplateStore.shared.library
         let contents = try file.contents()
         guard let template = library.templates(for: contents, fileName: file.filename, typeIdentifiers: []).first else {
-            throw ByteError(operation: "describe", path: file.filename, reason: "No template suits this file.")
+            throw NoTemplate()
         }
         let result = await template.run(on: contents, fileName: file.filename, library: library)
         // The start of a damaged file is worth showing, but not without saying that it is only that.
-        let problem = result.problem.map { "\n\nStopped early: \($0.message)" } ?? ""
+        let problem = result.problem.map { "\n\n" + String(localized: "Stopped early: \($0.message)") } ?? ""
         return .result(value: result.text + problem)
+    }
+
+    private struct NoTemplate: Error, CustomLocalizedStringResourceConvertible {
+        let localizedStringResource: LocalizedStringResource = "No template suits this file."
     }
 }
 

@@ -7,7 +7,7 @@ internal import Foundation  // only for `String.Encoding` and its converters
 public struct TextEncoding: Sendable, Identifiable {
     /// A stable name for preferences and templates, such as `utf-8`.
     public let id: String
-    /// The name to show, such as “Unicode (UTF-8)”.
+    /// The name in English, such as “Unicode (UTF-8)”.
     public let name: String
 
     private let form: Form

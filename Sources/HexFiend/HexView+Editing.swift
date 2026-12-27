@@ -32,7 +32,7 @@ extension HexView: NSUserInterfaceValidations {
 
     /// Makes a menu with all formats for ``copyAs(_:)``.
     public static func copyAsMenu() -> NSMenu {
-        let menu = NSMenu(title: String(localized: "Copy As"))
+        let menu = NSMenu(title: String(localized: "Copy As", bundle: .module))
         for format in CopyFormat.allCases {
             let item = menu.addItem(withTitle: format.title, action: #selector(copyAs(_:)), keyEquivalent: "")
             item.representedObject = format.rawValue
@@ -44,7 +44,7 @@ extension HexView: NSUserInterfaceValidations {
     @objc public func cut(_ sender: Any?) {
         guard editor.mode == .insert, !editor.selection.isCaret else { return NSSound.beep() }
         copy(sender)
-        editor.delete(named: String(localized: "Cut"))
+        editor.delete(named: String(localized: "Cut", bundle: .module))
     }
 
     /// Puts what is on the clipboard in place of the selection.
@@ -53,7 +53,7 @@ extension HexView: NSUserInterfaceValidations {
     /// the text column otherwise.
     @objc public func paste(_ sender: Any?) {
         guard editor.isEditable, let bytes = pastedBytes() else { return NSSound.beep() }
-        editor.replaceSelection(with: bytes, named: String(localized: "Paste"))
+        editor.replaceSelection(with: bytes, named: String(localized: "Paste", bundle: .module))
         reveal(editor.selection.caret..<editor.selection.caret)
     }
 
@@ -115,7 +115,7 @@ extension HexView: @MainActor NSServicesMenuRequestor {
         guard let text = pasteboard.string(forType: .string), editor.isEditable else { return false }
         let bytes = activeColumn == .hex ? HexText.bytes(text) : style.encoding.encode(text)
         guard let bytes else { return false }
-        editor.replaceSelection(with: ByteRope(bytes), named: String(localized: "Services"))
+        editor.replaceSelection(with: ByteRope(bytes), named: String(localized: "Services", bundle: .module))
         return true
     }
 }
@@ -149,11 +149,11 @@ extension CopyFormat {
     /// The name to show in a menu.
     public var title: String {
         switch self {
-        case .hex: String(localized: "Hexadecimal")
-        case .spacedHex: String(localized: "Hexadecimal with Spaces")
-        case .cArray: String(localized: "C Array")
-        case .swiftArray: String(localized: "Swift Array")
-        case .base64: String(localized: "Base64")
+        case .hex: String(localized: "Hexadecimal", bundle: .module)
+        case .spacedHex: String(localized: "Hexadecimal with Spaces", bundle: .module)
+        case .cArray: String(localized: "C Array", bundle: .module)
+        case .swiftArray: String(localized: "Swift Array", bundle: .module)
+        case .base64: String(localized: "Base64", bundle: .module)
         }
     }
 }

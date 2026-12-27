@@ -57,7 +57,7 @@ final class FindModel {
             search = try makeSearch()
         } catch {
             // Half an expression is the normal state of affairs while typing it.
-            problem = error.description
+            problem = error.localizedDescription
             return
         }
         progress = 0
@@ -73,7 +73,7 @@ final class FindModel {
                 }
             } catch {
                 guard !Task.isCancelled else { return }
-                problem = "\(error)"
+                problem = error.localizedDescription
             }
             // A search that was cancelled ends like one that is done, but by now `progress` belongs to the next one.
             if !Task.isCancelled { progress = nil }
@@ -137,7 +137,7 @@ final class FindModel {
             if let match = try await search.firstMatch(in: contents, range: part, direction: direction) { return match }
             return try await search.firstMatch(in: contents, range: whole, direction: direction)
         } catch {
-            problem = "\(error)"
+            problem = error.localizedDescription
             return nil
         }
     }
@@ -153,7 +153,7 @@ final class FindModel {
             problem =
                 kind == .hex
                 ? String(localized: "The replacement is not hexadecimal.")
-                : String(localized: "The replacement has characters that \(encoding.name) does not have.")
+                : String(localized: "The replacement has characters that \(encoding.localizedName) does not have.")
         }
         return bytes
     }
@@ -191,7 +191,7 @@ final class FindModel {
             editor.replaceContents(with: result, named: String(localized: "Replace All"))
             restart()
         } catch {
-            problem = "\(error)"
+            problem = error.localizedDescription
         }
     }
 }

@@ -32,7 +32,7 @@ extension ByteRope {
         if let clone {
             descriptor = clone.descriptor
         } else {
-            descriptor = try posix("save", path) { unsafe open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o666) }
+            descriptor = try posix(.save, path) { unsafe open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o666) }
         }
         let file = OutputFile(descriptor: descriptor, path: path)
         try file.write(self, skippingUnmovedPiecesOf: clone?.identity, progress: progress)
@@ -51,7 +51,7 @@ extension ByteRope {
     ///   - progress: Called now and then with the number of bytes dealt with so far.
     public func writeInPlace(to path: String, progress: (Int) -> Void = { _ in }) throws(ByteError) {
         try writeInPlace(
-            takingOwnershipOf: try posix("save", path) { unsafe open(path, O_RDWR | O_CLOEXEC) }, path: path,
+            takingOwnershipOf: try posix(.save, path) { unsafe open(path, O_RDWR | O_CLOEXEC) }, path: path,
             progress: progress)
     }
 
@@ -68,9 +68,9 @@ extension ByteRope {
     ) throws(ByteError) {
         let file = OutputFile(descriptor: descriptor, path: path)
         let current = try FileSource(
-            takingOwnershipOf: try posix("save", path) { fcntl(descriptor, F_DUPFD_CLOEXEC, 0) }, path: path)
+            takingOwnershipOf: try posix(.save, path) { fcntl(descriptor, F_DUPFD_CLOEXEC, 0) }, path: path)
         guard current.count == count else {
-            throw ByteError(operation: "save", path: path, reason: "The number of bytes cannot change.")
+            throw ByteError(.save, path: path, .countChanged)
         }
         // Bytes that moved within the file must be in memory before anything is written over them.
         let settled = try loadingMovedPieces(of: current.identity)
@@ -111,7 +111,7 @@ extension ByteRope {
         for (position, piece) in pieces() where piece.isPart(of: file) && piece.range.lowerBound != position {
             loaded += piece.range.count
             guard loaded <= limit else {
-                throw ByteError(operation: "save", reason: "Too many bytes have moved to rearrange them in place.")
+                throw ByteError(.save, .tooManyMoved)
             }
             let range = position..<position + piece.range.count
             result.replaceSubrange(range, with: ByteRope(try read(range)))
@@ -156,26 +156,26 @@ private struct OutputFile: ~Copyable {
     }
 
     borrowing func truncate(to count: Int) throws(ByteError) {
-        try posix("save", path) { ftruncate(descriptor, off_t(count)) }
+        try posix(.save, path) { ftruncate(descriptor, off_t(count)) }
     }
 
     /// Hands everything to the drive. Its own cache may still be volatile; `F_FULLFSYNC` would wait for that too, but
     /// takes many times as long, and Apple reserves it for databases (fsync(2)).
     borrowing func synchronize() throws(ByteError) {
-        try posix("save", path) { fsync(descriptor) }
+        try posix(.save, path) { fsync(descriptor) }
     }
 
     private borrowing func write(_ bytes: [UInt8], at offset: Int) throws(ByteError) {
         var done = 0
         while done < bytes.count {
-            let count = try posix("save", path) {
+            let count = try posix(.save, path) {
                 unsafe bytes.withUnsafeBytes { buffer in
                     let rest = unsafe UnsafeRawBufferPointer(rebasing: buffer[done...])
                     return unsafe pwrite(descriptor, rest.baseAddress, rest.count, off_t(offset + done))
                 }
             }
             // A driver that accepts nothing and reports no error would keep us here forever.
-            guard count > 0 else { throw ByteError(operation: "save", path: path, reason: "Nothing was written.") }
+            guard count > 0 else { throw ByteError(.save, path: path, .nothingWritten) }
             done += count
         }
     }

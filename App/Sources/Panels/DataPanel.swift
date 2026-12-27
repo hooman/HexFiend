@@ -79,6 +79,8 @@ private struct InspectionRow: View {
         HStack(alignment: .firstTextBaseline) {
             Text(kind.title).foregroundStyle(.secondary).font(.callout)
             Spacer(minLength: 12)
+            // TODO: When there is a translation into Arabic or Hebrew, see whether dates have the time first. They do if macOS
+            // is told to write everything from right to left, and SwiftUI's `layoutDirection` does not help (26.6).
             TextField(kind.title, text: $text, prompt: Text("–"))
                 .labelsHidden()
                 .textFieldStyle(.plain)

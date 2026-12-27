@@ -75,7 +75,7 @@ struct FileTests {
             let path = folder.appending(path: "pipe").path
             try #require(mkfifo(path, 0o600) == 0)
             let error = #expect(throws: ByteError.self) { try ByteRope(contentsOf: path) }
-            #expect(error?.reason.contains("pipe") == true)
+            #expect(error?.reason == .notAFile)
         }
     }
 

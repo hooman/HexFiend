@@ -23,6 +23,7 @@ struct JumpBar: View {
                 .focused($isFocused)
                 .onSubmit(go)
                 .onExitCommand { session.closeBar() }
+                .environment(\.layoutDirection, .leftToRight)
             if let target {
                 Text(session.style.text(forOffset: target)).monospaced().foregroundStyle(.secondary)
             } else if !text.isEmpty {

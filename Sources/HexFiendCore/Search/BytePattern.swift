@@ -58,11 +58,11 @@ extension BytePattern {
             } else if let nibble = character.asciiValue.flatMap(HexText.nibble) {
                 digits.append((nibble, 15))
             } else if !(character.asciiValue.map(HexText.isSeparator) ?? false) {
-                throw SearchError("“\(character)” is not a hexadecimal digit.")
+                throw SearchError.notADigit(character)
             }
         }
-        guard !digits.isEmpty else { throw SearchError("There is nothing to look for.") }
-        guard digits.count.isMultiple(of: 2) else { throw SearchError("The last byte has only one digit.") }
+        guard !digits.isEmpty else { throw SearchError.empty }
+        guard digits.count.isMultiple(of: 2) else { throw SearchError.oddDigits }
         self.init(
             stride(from: 0, to: digits.count, by: 2).map { index in
                 let value = digits[index].value << 4 | digits[index + 1].value
@@ -73,11 +73,11 @@ extension BytePattern {
 
     /// Encodes text, allowing either case of each letter if asked to.
     init(text: String, encoding: TextEncoding, ignoringCase: Bool) throws(SearchError) {
-        guard !text.isEmpty else { throw SearchError("There is nothing to look for.") }
+        guard !text.isEmpty else { throw SearchError.empty }
         var positions: [ByteSet] = []
         for character in text {
             guard let bytes = encoding.encode(String(character)) else {
-                throw SearchError("“\(character)” does not exist in \(encoding.name).")
+                throw SearchError.notInEncoding(character, encoding)
             }
             var sets = bytes.map { ByteSet(CollectionOfOne($0)) }
             if ignoringCase {

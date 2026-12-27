@@ -73,7 +73,7 @@ public final class HexView: NSView {
     /// Called when the user or your code scrolls.
     public var onScroll: (() -> Void)?
 
-    let scrollView = NSScrollView()
+    let scrollView: NSScrollView = LeftToRightScrollView()
     private let spacer = SpacerView()
     let insertionIndicator = NSTextInsertionIndicator()
 
@@ -116,7 +116,7 @@ public final class HexView: NSView {
         addSubview(insertionIndicator)
         setAccessibilityElement(true)
         setAccessibilityRole(.textArea)
-        setAccessibilityLabel(String(localized: "Bytes"))
+        setAccessibilityLabel(String(localized: "Bytes", bundle: .module))
         applyStyle()
     }
 
@@ -145,6 +145,12 @@ public final class HexView: NSView {
     // MARK: Layout
 
     public override var isFlipped: Bool { true }
+
+    /// Always from left to right: offsets, bytes and their characters have one order in every language.
+    public override var userInterfaceLayoutDirection: NSUserInterfaceLayoutDirection {
+        get { .leftToRight }
+        set {}
+    }
 
     /// Where everything is right now.
     var hexLayout: HexLayout { makeLayout(style) }
@@ -338,6 +344,18 @@ public final class HexView: NSView {
 extension Range<Int> {
     /// The first few numbers of a range, as a range.
     func prefix(_ count: Int) -> Range<Int> { lowerBound..<Swift.min(upperBound, lowerBound + count) }
+}
+
+/// Keeps the vertical scroller on the right in every language. On the left it would cover the offsets.
+///
+/// Setting `userInterfaceLayoutDirection` does not move it (macOS 26.6).
+private final class LeftToRightScrollView: NSScrollView {
+    override func tile() {
+        super.tile()
+        contentView.frame.origin.x = 0
+        horizontalScroller?.frame.origin.x = 0
+        if let verticalScroller { verticalScroller.frame.origin.x = bounds.width - verticalScroller.frame.width }
+    }
 }
 
 /// Nothing at all, but as tall as the document.

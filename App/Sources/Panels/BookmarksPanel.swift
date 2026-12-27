@@ -46,7 +46,7 @@ struct BookmarksPanel: View {
     @ViewBuilder private func menu(for bookmark: Bookmark) -> some View {
         Picker("Color", selection: session.binding(bookmark, \.tint)) {
             ForEach(Bookmark.Tint.allCases, id: \.self) { tint in
-                Label(tint.rawValue.capitalized, systemImage: "circle.fill").tint(Color(tint.color)).tag(tint)
+                Label(tint.title, systemImage: "circle.fill").tint(Color(tint.color)).tag(tint)
             }
         }
         Button("Remove") { remove(bookmark.id) }
@@ -106,6 +106,19 @@ extension Session {
             guard let index = bookmarks.firstIndex(where: { $0.id == bookmark.id }) else { return }
             bookmarks[index][keyPath: property] = value
             editor.setBookmarks(bookmarks, named: String(localized: "Change Bookmark"))
+        }
+    }
+}
+
+extension Bookmark.Tint {
+    fileprivate var title: LocalizedStringKey {
+        switch self {
+        case .yellow: "Yellow"
+        case .green: "Green"
+        case .blue: "Blue"
+        case .purple: "Purple"
+        case .pink: "Pink"
+        case .orange: "Orange"
         }
     }
 }

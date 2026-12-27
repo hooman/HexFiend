@@ -73,6 +73,13 @@ jobs:
             -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES \
             -destination "generic/platform=macOS" build 2>&1 \
             | tee build.log | grep -E "error:|warning:|BUILD" | sort -u
+      - name: Compare the string catalogs with the source
+        run: |
+          Scripts/strings.sh build
+          git diff --exit-code -- "*.xcstrings" || {
+            echo "::error::The string catalogs are not up to date. Build the app in Xcode and commit them."
+            exit 1
+          }
       - name: Check
         run: |
           app="build/Build/Products/Release/Hex Fiend.app"
@@ -81,6 +88,10 @@ jobs:
           # Without these, Shortcuts does not see what the app can do.
           test -d "$app/Contents/Resources/Metadata.appintents"
           test -d "$app/Contents/Resources/Templates"
+          # The words of the view, for the app and for Quick Look.
+          words="Contents/Resources/HexFiend_HexFiend.bundle/Contents/Resources/en.lproj"
+          test -d "$app/$words"
+          test -d "$app/Contents/PlugIns/Hex Fiend Preview.appex/$words"
           # The licence has to be with every copy.
           test -f "$app/Contents/Resources/License.txt"
           "$app/Contents/MacOS/hexf" template list | wc -l

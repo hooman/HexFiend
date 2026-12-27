@@ -48,6 +48,8 @@ private struct ComparisonView: View {
             Divider()
             side(.right, model.sides.right)
         }
+        // The text below and the arguments of `hexf compare` say which file is on the left, in every language.
+        .environment(\.layoutDirection, .leftToRight)
         .frame(minWidth: 640, minHeight: 240)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack {

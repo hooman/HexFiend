@@ -27,6 +27,7 @@ let interface = modernSwift + [.defaultIsolation(MainActor.self)]
 
 let package = Package(
     name: "HexFiend",
+    defaultLocalization: "en",
     platforms: [.macOS(.v26)],
     products: [
         .library(name: "HexFiendCore", targets: ["HexFiendCore"]),
@@ -51,7 +52,9 @@ let package = Package(
 #if os(macOS)
     package.products.append(.library(name: "HexFiend", targets: ["HexFiend"]))
     package.targets += [
-        .target(name: "HexFiend", dependencies: ["HexFiendCore"], swiftSettings: interface),
+        .target(
+            name: "HexFiend", dependencies: ["HexFiendCore"], resources: [.process("Localizable.xcstrings")],
+            swiftSettings: interface),
         .testTarget(name: "HexFiendTests", dependencies: ["HexFiend", "HexFiendCore"], swiftSettings: interface),
     ]
 #endif

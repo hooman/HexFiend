@@ -19,10 +19,10 @@ struct ByteRegex: Sendable {
     private let backward: Program
 
     init(_ pattern: String, ignoringCase: Bool = false) throws(SearchError) {
-        guard !pattern.isEmpty else { throw SearchError("There is nothing to look for.") }
+        guard !pattern.isEmpty else { throw SearchError.empty }
         var parser = RegexParser(text: Array(pattern.utf8), ignoringCase: ignoringCase)
         let syntax = try parser.parse()
-        guard !syntax.canBeEmpty else { throw SearchError("This expression also matches nothing at all.") }
+        guard !syntax.canBeEmpty else { throw SearchError.matchesNothing }
         forward = try Program(syntax, isAnchored: false, prefersFirst: true)
         backward = try Program(syntax.reversed, isAnchored: true, prefersFirst: false)
     }
@@ -91,7 +91,7 @@ private struct RegexParser {
 
     mutating func parse() throws(SearchError) -> RegexSyntax {
         let result = try choice()
-        guard index == text.count else { throw SearchError("There is a “)” without a “(”.") }
+        guard index == text.count else { throw SearchError.unopenedParenthesis }
         return result
     }
 
@@ -115,7 +115,7 @@ private struct RegexParser {
         let isLazy = take("?")
         // One is enough, as in Python: `a**` says nothing that `a*` does not, and a long row of them would nest as deeply.
         guard try self.bounds() == nil else {
-            throw SearchError("Put parentheses around what is to be repeated a second time.")
+            throw SearchError.repeatedTwice
         }
         return .repetition(body, min: bounds.min, max: bounds.max, isLazy: isLazy)
     }
@@ -128,7 +128,7 @@ private struct RegexParser {
     }
 
     private mutating func counts() throws(SearchError) -> (min: Int, max: Int?) {
-        let malformed = SearchError("Write a count as {3}, {3,} or {3,5}, up to 1000.")
+        let malformed = SearchError.malformedCount
         guard let min = number(), min <= 1000 else { throw malformed }
         var max: Int? = min
         if take(",") { max = number() }
@@ -150,18 +150,18 @@ private struct RegexParser {
         switch character {
         case UInt8(ascii: "("):
             // Stop long before the stack does: a thread of Swift's pool has 512 KB.
-            guard depth < 200 else { throw SearchError("The parentheses are nested too deeply.") }
+            guard depth < 200 else { throw SearchError.tooDeep }
             depth += 1
             defer { depth -= 1 }
             _ = take("?") && take(":")  // nothing is captured, so (?:…) and (…) are the same
             let inner = try choice()
-            guard take(")") else { throw SearchError("A “(” is never closed.") }
+            guard take(")") else { throw SearchError.unclosedParenthesis }
             return inner
         case UInt8(ascii: "["): return .bytes(try bracket())
         case UInt8(ascii: "."): return .bytes(.all)
         case UInt8(ascii: "\\"): return .bytes(folded(try escape()))
         case UInt8(ascii: "*"), UInt8(ascii: "+"), UInt8(ascii: "?"), UInt8(ascii: "{"):
-            throw SearchError("There is nothing before “\(Character(Unicode.Scalar(character)))” to repeat.")
+            throw SearchError.nothingToRepeat(Character(Unicode.Scalar(character)))
         default: return .bytes(folded(ByteSet(CollectionOfOne(character))))
         }
     }
@@ -182,30 +182,30 @@ private struct RegexParser {
             }
             index += 1
             guard let high = try member().members.first, low <= high else {
-                throw SearchError("A range in brackets runs backward.")
+                throw SearchError.reversedRange
             }
             set.formUnion(ByteSet(low...high))
         }
-        guard take("]") else { throw SearchError("A “[” is never closed.") }
+        guard take("]") else { throw SearchError.unclosedBracket }
         let result = folded(set)
         return isInverted ? result.inverted : result
     }
 
     private mutating func member() throws(SearchError) -> ByteSet {
-        guard index < text.count else { throw SearchError("A “[” is never closed.") }
+        guard index < text.count else { throw SearchError.unclosedBracket }
         index += 1
         return text[index - 1] == UInt8(ascii: "\\") ? try escape() : ByteSet(CollectionOfOne(text[index - 1]))
     }
 
     private mutating func escape() throws(SearchError) -> ByteSet {
-        guard index < text.count else { throw SearchError("There is nothing after the last “\\”.") }
+        guard index < text.count else { throw SearchError.unfinishedEscape }
         let character = text[index]
         index += 1
         switch character {
         case UInt8(ascii: "x"):
             guard index + 1 < text.count, let high = HexText.nibble(text[index]),
                 let low = HexText.nibble(text[index + 1])
-            else { throw SearchError("Write a byte as \\x and two hexadecimal digits.") }
+            else { throw SearchError.malformedByte }
             index += 2
             return ByteSet(CollectionOfOne(high << 4 | low))
         case UInt8(ascii: "d"): return Self.digit
@@ -219,7 +219,7 @@ private struct RegexParser {
         case UInt8(ascii: "t"): return ByteSet(CollectionOfOne(0x09))
         case UInt8(ascii: "0"): return ByteSet(CollectionOfOne(0x00))
         case let other where Self.word.contains(other):
-            throw SearchError("“\\\(Character(Unicode.Scalar(other)))” has no meaning here.")
+            throw SearchError.unknownEscape(Character(Unicode.Scalar(other)))
         case let punctuation: return ByteSet(CollectionOfOne(punctuation))
         }
     }
@@ -263,7 +263,7 @@ private struct Program: Sendable {
     }
 
     private mutating func emit(_ syntax: RegexSyntax) throws(SearchError) {
-        guard budget > 0 else { throw SearchError("This expression is too large.") }
+        guard budget > 0 else { throw SearchError.tooLarge }
         budget -= 1
         switch syntax {
         case .bytes(let set):

@@ -66,13 +66,9 @@ final class Document: NSDocument {
     // MARK: Reading
 
     nonisolated override func read(from url: URL, ofType typeName: String) throws {
-        do throws(ByteError) {
-            let source = try FileSource(path: url.path)
-            // `canConcurrentlyReadDocuments` says no, so AppKit reads on the main thread.
-            MainActor.assumeIsolated { load(source, from: url) }
-        } catch {
-            throw error.forAlert
-        }
+        let source = try FileSource(path: url.path)
+        // `canConcurrentlyReadDocuments` says no, so AppKit reads on the main thread.
+        MainActor.assumeIsolated { load(source, from: url) }
     }
 
     private func load(_ source: FileSource, from url: URL) {
@@ -151,12 +147,8 @@ final class Document: NSDocument {
         guard let contents = saving.withLock({ $0 }) ?? current else { throw CocoaError(.fileWriteUnknown) }
         // The bytes cannot change under us, so work may go on.
         unblockUserInteraction()
-        do throws(ByteError) {
-            // AppKit gives us a new place next to the file and swaps the two when we are done.
-            try contents.write(to: url.path, replacing: originalContentsURL?.path)
-        } catch {
-            throw error.forAlert
-        }
+        // AppKit gives us a new place next to the file and swaps the two when we are done.
+        try contents.write(to: url.path, replacing: originalContentsURL?.path)
     }
 
     /// Writes the changes back to a disk, after asking.
@@ -184,7 +176,7 @@ final class Document: NSDocument {
                 session.editor.reset(to: ByteRope(source))
                 updateChangeCount(.changeCleared)
             } catch {
-                presentError((error as? ByteError)?.forAlert ?? error)
+                presentError(error)
             }
         }
     }

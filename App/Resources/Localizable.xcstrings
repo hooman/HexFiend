@@ -1,0 +1,924 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "shouldTranslate" : false
+    },
+    "%@ and %@" : {
+      "comment" : "The title of a window that compares two files: their names.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$@"
+          }
+        }
+      }
+    },
+    "%@%@ found" : {
+      "comment" : "A number of matches, and “+” if there may be more.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@ found"
+          }
+        }
+      }
+    },
+    "%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld bytes" : {
+      "comment" : "The exact size of a file.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld byte"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bytes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld bytes selected" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld byte selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bytes selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld differences" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld difference"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld differences"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %@%@" : {
+      "comment" : "Which match is selected, of how many, and “+” if there may be more.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$@%3$@"
+          }
+        }
+      }
+    },
+    "%lld results" : {
+      "comment" : "The number of matches of a search.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "300, 0x1F, +16, end-512" : {
+      "shouldTranslate" : false
+    },
+    "A map of the file. Green is text, orange looks random or compressed, blue is other data, empty is zeros." : {
+
+    },
+    "A template explains the bytes of a kind of file, such as PNG or ZIP. Choose one above." : {
+
+    },
+    "About Hex Fiend" : {
+
+    },
+    "Action" : {
+      "comment" : "Whether to go to an offset or to select up to it. Only VoiceOver says it."
+    },
+    "Actual Size" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add Bookmark" : {
+
+    },
+    "Alignment" : {
+
+    },
+    "All" : {
+      "comment" : "A button beside “Replace”: replaces all matches."
+    },
+    "Allow changes" : {
+
+    },
+    "Appearance" : {
+      "comment" : "A pane of the settings: font and colors."
+    },
+    "Big Endian" : {
+
+    },
+    "Bigger" : {
+
+    },
+    "Bits" : {
+      "comment" : "The digits of a byte in base 2."
+    },
+    "Blue" : {
+
+    },
+    "Bookmark" : {
+
+    },
+    "Bookmarks" : {
+
+    },
+    "Bring All to Front" : {
+
+    },
+    "By 16" : {
+
+    },
+    "By 2" : {
+
+    },
+    "By 4" : {
+
+    },
+    "By 8" : {
+
+    },
+    "By Kind" : {
+      "comment" : "Colors for bytes: one for text, one for zeros, and so on."
+    },
+    "Byte Order" : {
+
+    },
+    "Bytes per Line" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Change Bookmark" : {
+
+    },
+    "Change of %@" : {
+      "comment" : "Undo: a value of this type in the data inspector was changed, for example “Int32”."
+    },
+    "Changed Bytes in Red" : {
+
+    },
+    "Changed bytes in red" : {
+
+    },
+    "Choose a Template" : {
+
+    },
+    "Choose a template that suits the file" : {
+
+    },
+    "Choose the first file to compare." : {
+
+    },
+    "Choose the second file to compare." : {
+
+    },
+    "Choose what to show" : {
+
+    },
+    "Close" : {
+
+    },
+    "Cocoa Time" : {
+
+    },
+    "Color" : {
+
+    },
+    "Color Bytes" : {
+
+    },
+    "Color bytes" : {
+
+    },
+    "Columns" : {
+
+    },
+    "Compare Files…" : {
+
+    },
+    "Compare Front Two Windows" : {
+
+    },
+    "Comparing…" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy All as Text" : {
+
+    },
+    "Copy As" : {
+
+    },
+    "Copy Command" : {
+
+    },
+    "Copy Offset" : {
+
+    },
+    "Copy Value" : {
+
+    },
+    "Copy as Text" : {
+
+    },
+    "Count" : {
+
+    },
+    "Cut" : {
+
+    },
+    "DOS Time" : {
+
+    },
+    "Data Inspector" : {
+
+    },
+    "Decimal" : {
+
+    },
+    "Decode Base64" : {
+
+    },
+    "Decode Hexadecimal Text" : {
+
+    },
+    "Decompress (zlib, gzip or Deflate)" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Describe ${file}" : {
+
+    },
+    "Describe Binary File" : {
+
+    },
+    "Describe File" : {
+
+    },
+    "Difference %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Difference %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Do you want to write your changes to “%@”?" : {
+
+    },
+    "Done" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Editing" : {
+
+    },
+    "Encoding" : {
+
+    },
+    "Enter Full Screen" : {
+
+    },
+    "File" : {
+
+    },
+    "Fill" : {
+      "comment" : "Undo: the selection was filled with a pattern of bytes."
+    },
+    "Fill Selection…" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Find" : {
+
+    },
+    "Find ${kind} ${query} in ${file}" : {
+
+    },
+    "Find Bytes in File" : {
+
+    },
+    "Find First" : {
+
+    },
+    "Find Last" : {
+
+    },
+    "Find Next" : {
+
+    },
+    "Find Previous" : {
+
+    },
+    "Find and Replace…" : {
+
+    },
+    "Find bytes or text" : {
+
+    },
+    "Finds text, bytes or a pattern in a file and returns the offsets." : {
+
+    },
+    "Find…" : {
+
+    },
+    "Fit Window" : {
+
+    },
+    "Follow Insertions" : {
+      "comment" : "A way of comparing: bytes after an insertion line up again."
+    },
+    "Font" : {
+
+    },
+    "For a part of something larger, such as a dump of memory. This changes the numbers that you see, not the file." : {
+
+    },
+    "From 1 to 1024." : {
+
+    },
+    "General" : {
+
+    },
+    "Get ${count} bytes at ${offset} of ${file}" : {
+
+    },
+    "Get Bytes of File" : {
+
+    },
+    "Go" : {
+      "comment" : "A button that goes to the offset that was typed, and the menu with everything that goes somewhere."
+    },
+    "Go to" : {
+      "comment" : "Followed by a field for an offset."
+    },
+    "Go to Offset…" : {
+
+    },
+    "Go to Selection" : {
+
+    },
+    "Gray" : {
+
+    },
+    "Green" : {
+
+    },
+    "Group Bytes" : {
+
+    },
+    "Guess the text encoding" : {
+
+    },
+    "HFS+ Time" : {
+
+    },
+    "Help" : {
+
+    },
+    "Hex" : {
+      "comment" : "The column with hexadecimal digits."
+    },
+    "Hex Fiend" : {
+      "shouldTranslate" : false
+    },
+    "Hex Fiend Manual" : {
+
+    },
+    "Hexadecimal" : {
+
+    },
+    "Hexadecimal Bytes" : {
+
+    },
+    "Hexadecimal bytes, repeated as often as needed." : {
+
+    },
+    "Hidden" : {
+
+    },
+    "Hide Hex Fiend" : {
+
+    },
+    "Hide Others" : {
+
+    },
+    "How many bytes should a line have?" : {
+
+    },
+    "How the text column reads the bytes in this window" : {
+
+    },
+    "Ignore Case" : {
+
+    },
+    "Insert" : {
+      "comment" : "A mode of editing: typing pushes what follows along."
+    },
+    "Inspector" : {
+
+    },
+    "Install Command Line Tool…" : {
+
+    },
+    "Keep bookmarks when a file is closed" : {
+
+    },
+    "Kind" : {
+      "comment" : "Of a search: text, hexadecimal or pattern."
+    },
+    "Kind of Search" : {
+
+    },
+    "Like Other Bytes" : {
+
+    },
+    "Like other bytes" : {
+
+    },
+    "Limit" : {
+
+    },
+    "Little Endian" : {
+
+    },
+    "Map" : {
+      "comment" : "A narrow picture of the whole file."
+    },
+    "Map of the file" : {
+
+    },
+    "Minimize" : {
+
+    },
+    "More" : {
+
+    },
+    "Name" : {
+
+    },
+    "New" : {
+
+    },
+    "New from Selection" : {
+
+    },
+    "Next" : {
+
+    },
+    "Next Bookmark" : {
+
+    },
+    "Next Change" : {
+
+    },
+    "Next Difference" : {
+
+    },
+    "No Bookmarks" : {
+
+    },
+    "No Results" : {
+
+    },
+    "No Template" : {
+
+    },
+    "No template suits this file." : {
+
+    },
+    "None" : {
+
+    },
+    "Not at All" : {
+      "comment" : "Bytes are not colored or not grouped."
+    },
+    "Not found" : {
+
+    },
+    "Not in this file" : {
+
+    },
+    "Nothing" : {
+      "comment" : "In an empty field for the replacement: the match will be deleted."
+    },
+    "OK" : {
+
+    },
+    "Offset" : {
+
+    },
+    "Offsets" : {
+
+    },
+    "Only in Selection" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open ${file} at ${offset}" : {
+
+    },
+    "Open Disk" : {
+
+    },
+    "Open Disk…" : {
+
+    },
+    "Open File at Offset" : {
+
+    },
+    "Open Folder" : {
+
+    },
+    "Open Templates Folder" : {
+
+    },
+    "Open files for" : {
+      "comment" : "Followed by a mode: insert, overwrite or read-only."
+    },
+    "Opens a file in Hex Fiend and goes to an offset." : {
+
+    },
+    "Open…" : {
+
+    },
+    "Options" : {
+
+    },
+    "Orange" : {
+
+    },
+    "Other…" : {
+
+    },
+    "Overwrite" : {
+      "comment" : "A mode of editing: typing replaces what follows."
+    },
+    "Panel" : {
+
+    },
+    "Paste" : {
+
+    },
+    "Pattern" : {
+      "comment" : "A regular expression for bytes."
+    },
+    "Pink" : {
+
+    },
+    "Press ⌘F to find text, bytes or patterns." : {
+
+    },
+    "Previous" : {
+
+    },
+    "Previous Bookmark" : {
+
+    },
+    "Previous Change" : {
+
+    },
+    "Previous Difference" : {
+
+    },
+    "Project on GitHub" : {
+
+    },
+    "Purple" : {
+
+    },
+    "Quit Hex Fiend" : {
+
+    },
+    "Read-Only" : {
+
+    },
+    "Reads a file with the template that suits it and returns the fields as text." : {
+
+    },
+    "Red bytes are only on the left, green ones only on the right." : {
+
+    },
+    "Redo" : {
+
+    },
+    "Reload Templates" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove All Bookmarks" : {
+
+    },
+    "Remove Bookmark" : {
+
+    },
+    "Replace" : {
+
+    },
+    "Replace All" : {
+
+    },
+    "Replace with" : {
+
+    },
+    "Replacement" : {
+
+    },
+    "Restore Defaults" : {
+
+    },
+    "Returns a part of a file as hexadecimal text." : {
+
+    },
+    "Revert to Saved" : {
+
+    },
+    "Rows" : {
+      "comment" : "Of the data inspector: which types to show."
+    },
+    "Same Bytes" : {
+      "comment" : "In “New from Selection”: a new document with the bytes as they are."
+    },
+    "Same Offsets" : {
+      "comment" : "A way of comparing: each byte with the one at the same offset."
+    },
+    "Save As…" : {
+
+    },
+    "Save…" : {
+
+    },
+    "Search Results" : {
+
+    },
+    "Searching" : {
+
+    },
+    "Searching…" : {
+
+    },
+    "Select All" : {
+
+    },
+    "Select Bytes" : {
+
+    },
+    "Select all of the encoded bytes, starting with the first one. The result can have up to 1 GB." : {
+
+    },
+    "Select some bytes and press ⌘D to mark them." : {
+
+    },
+    "Select to" : {
+      "comment" : "Followed by a field for an offset."
+    },
+    "Services" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Show All" : {
+
+    },
+    "Show All Results" : {
+
+    },
+    "Show what the selected bytes mean" : {
+
+    },
+    "Single" : {
+      "comment" : "Bytes are not grouped."
+    },
+    "Size" : {
+
+    },
+    "Smaller" : {
+
+    },
+    "Spectrum" : {
+      "comment" : "Colors for bytes: a rainbow from 0 to 255."
+    },
+    "Start Counting At…" : {
+
+    },
+    "Start at Beginning" : {
+
+    },
+    "Start at Selection" : {
+
+    },
+    "Status Bar" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stopped early: %@" : {
+      "comment" : "A template ended with this error. The error is always in English."
+    },
+    "System" : {
+      "comment" : "The standard font of the system."
+    },
+    "Temperature" : {
+      "comment" : "Colors for bytes: from cold (0) to hot (255)."
+    },
+    "Template" : {
+      "comment" : "A script that explains the bytes of a kind of file."
+    },
+    "Templates" : {
+
+    },
+    "Text" : {
+      "comment" : "The column with characters, and a kind of search."
+    },
+    "Text encoding" : {
+
+    },
+    "The app contains a command line tool, hexf, that opens, dumps, searches and compares files. To make it available everywhere, run this once:\n\n%@" : {
+
+    },
+    "The bytes are the same." : {
+
+    },
+    "The first %lld of %lld" : {
+      "comment" : "Below a list of matches that is not complete.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The first %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "The offset of the caret, in hexadecimal and decimal. Click to go somewhere else." : {
+
+    },
+    "The replacement has characters that %@ does not have." : {
+
+    },
+    "The replacement is not hexadecimal." : {
+
+    },
+    "The selection cannot be decoded." : {
+
+    },
+    "They go straight to the disk and cannot be undone. A mistake can make everything on it unreadable." : {
+
+    },
+    "This template is for another kind of file." : {
+
+    },
+    "Undo" : {
+
+    },
+    "Unix Time, 32 Bits" : {
+
+    },
+    "Unix Time, 64 Bits" : {
+
+    },
+    "Untitled" : {
+
+    },
+    "Use Hex Fiend in Terminal" : {
+
+    },
+    "Use Selection for Find" : {
+
+    },
+    "Usual Rows" : {
+      "comment" : "Restores the rows that the data inspector shows at first."
+    },
+    "View" : {
+
+    },
+    "What should fill the selection?" : {
+
+    },
+    "What typing does" : {
+
+    },
+    "Whether bytes after an insertion line up again, or each byte meets the one at the same offset" : {
+
+    },
+    "Which byte of a number comes first: the least or the most significant one" : {
+
+    },
+    "Which offset does the first byte have?" : {
+
+    },
+    "While overwriting, the replacement must be as long as the match." : {
+
+    },
+    "Window" : {
+
+    },
+    "Windows Time" : {
+
+    },
+    "Without this, the disk opens read-only and nothing can go wrong." : {
+
+    },
+    "Write to Disk" : {
+
+    },
+    "Yellow" : {
+
+    },
+    "You need an administrator’s permission to do that." : {
+
+    },
+    "Zeros" : {
+      "comment" : "How bytes that are 0 look."
+    },
+    "Zoom" : {
+
+    },
+    "–" : {
+      "shouldTranslate" : false
+    }
+  },
+  "version" : "1.0"
+}

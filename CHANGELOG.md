@@ -18,6 +18,7 @@ A new Hex Fiend, written from scratch in Swift for macOS 26. [The triage](docs/T
 - **Decode a selection**: Base64, hexadecimal text, zlib, gzip and Deflate, into a new document.
 - **`hexf`** works without the app: `dump`, `find`, `diff`, `inspect` and `template`.
 - **Shortcuts** actions, a Quick Look preview, `hexfiend:` links and a Service.
+- **Ready for translation**: every text on screen, with plurals and layouts from right to left. [Help is welcome](CONTRIBUTING.md#translate).
 - **HexFiend for Swift**: a view for AppKit and SwiftUI, and the engine without a view.
 
 ### Changed

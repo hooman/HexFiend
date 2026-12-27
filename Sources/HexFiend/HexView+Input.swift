@@ -108,11 +108,11 @@ extension HexView {
     private func standardMenu() -> NSMenu {
         let menu = NSMenu()
         func add(_ title: String.LocalizationValue, _ action: Selector) {
-            menu.addItem(withTitle: String(localized: title), action: action, keyEquivalent: "")
+            menu.addItem(withTitle: String(localized: title, bundle: .module), action: action, keyEquivalent: "")
         }
         add("Cut", #selector(cut(_:)))
         add("Copy", #selector(copy(_:)))
-        let formats = NSMenuItem(title: String(localized: "Copy As"), action: nil, keyEquivalent: "")
+        let formats = NSMenuItem(title: String(localized: "Copy As", bundle: .module), action: nil, keyEquivalent: "")
         formats.submenu = Self.copyAsMenu()
         menu.addItem(formats)
         add("Paste", #selector(paste(_:)))
@@ -212,7 +212,7 @@ extension HexView {
 
     private func delete(_ direction: HexEditor.Direction) {
         guard editor.mode == .insert else { return NSSound.beep() }
-        editor.delete(direction, named: String(localized: "Delete"))
+        editor.delete(direction, named: String(localized: "Delete", bundle: .module))
         reveal(editor.selection.caret..<editor.selection.caret)
     }
 
@@ -224,7 +224,7 @@ extension HexView {
     /// Types some characters into the active column.
     private func insert(_ text: String) {
         guard editor.isEditable else { return NSSound.beep() }
-        let name = String(localized: "Typing")
+        let name = String(localized: "Typing", bundle: .module)
         if activeColumn == .text {
             guard let bytes = style.encoding.encode(text) else { return NSSound.beep() }
             editor.type(bytes, named: name)
