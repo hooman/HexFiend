@@ -11,11 +11,19 @@ cd "$(dirname "$0")/.."
 llvm=
 [ "$(uname)" != Darwin ] || llvm=xcrun
 
+log=.build/tests.log
+mkdir -p .build
+code=0
 # shellcheck disable=SC2086  # several options, so without quotes
-swift test --enable-code-coverage ${SWIFT_FLAGS:-} 2>&1 | grep -E "Test run with|✘|error:|warning:" | tee .build/tests.log
+swift test --enable-code-coverage ${SWIFT_FLAGS:-} > "$log" 2>&1 || code=$?
+grep -E "Test run with|✘|error:|warning:" "$log" || true
 # If a test stops the main run loop, as the event loop of AppKit does, the process exits halfway and Swift calls that a success
 # (6.3, December 2026). Only the last line proves that all tests have run.
-grep -q "Test run with .* passed" .build/tests.log || { echo "The tests did not run to the end."; exit 1; }
+if [ $code != 0 ] || ! grep -q "Test run with .* passed" "$log"; then
+    echo "The tests failed or did not run to the end (exit code $code). The last lines:"
+    tail -30 "$log"
+    exit 1
+fi
 folder=$(dirname "$(swift test --show-codecov-path)")
 # The tests start the tool as a program of its own. Swift's report leaves that out, although the counts are there.
 tests=.build/debug/HexFiendPackageTests.xctest
