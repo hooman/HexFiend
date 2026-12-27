@@ -14,8 +14,8 @@ llvm=
 swift test --enable-code-coverage ${SWIFT_FLAGS:-} 2>&1 | grep -E "Test run with|✘|error:|warning:"
 folder=$(dirname "$(swift test --show-codecov-path)")
 # The tests start the tool as a program of its own. Swift's report leaves that out, although the counts are there.
-tests=$(find -L .build/debug -name "HexFiendPackageTests" -type f -path "*Contents/MacOS*" | head -1)
-[ -n "$tests" ] || tests=.build/debug/HexFiendPackageTests.xctest
+tests=.build/debug/HexFiendPackageTests.xctest
+[ ! -d "$tests" ] || tests=$tests/Contents/MacOS/HexFiendPackageTests  # a bundle on the Mac, a file on Linux
 report() {
     $llvm llvm-cov "$1" "$tests" -object .build/debug/hexf -instr-profile "$folder/default.profdata" \
         -ignore-filename-regex '(/Tests/|\.build/|derived)' "${@:2}"
