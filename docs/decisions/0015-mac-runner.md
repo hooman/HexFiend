@@ -1,6 +1,6 @@
 # 15. A Mac of our own for the checks
 
-**Status:** accepted, and off until the variable below is set.
+**Status:** accepted, in use since December 2026.
 
 ## Situation
 
