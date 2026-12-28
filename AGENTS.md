@@ -31,6 +31,8 @@ Scripts/docs.sh site                           # the documentation; fails if a l
 - **The app** is built by Xcode: `xcodebuild -project App/HexFiend.xcodeproj -scheme "Hex Fiend" build`. Then
   `Scripts/screenshots.sh` starts it, tries it, and takes the pictures and animations of the manual. Look at them after you change anything that people see:
   a script that ends well can still show the wrong thing. CI keeps them with each run, as *Pictures*.
+- An *Apple silicon* job that failed without a single step never ran: GitHub had no Mac for it
+  ([why](docs/decisions/0015-mac-runner.md)).
 - CI uses Swift 6.3 and treats warnings as errors. Swift 6.4 has other opinions about `unsafe`; 6.3 decides.
 - Logic that needs no window goes into `Sources/HexFiendModels` and not into `App`, so that it can be tested, also on Linux.
 - Files in `App/Sources` and `App/Resources` belong to the project as soon as they exist. Nothing has to be registered.
