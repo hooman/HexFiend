@@ -16,11 +16,19 @@ import Testing
         return url.path
     }
 
+    /// Where the tests were built, and the tool with them: not always `.build/debug`.
+    private static var products: URL {
+        #if os(macOS)
+            final class InTheseTests {}
+            return Bundle(for: InTheseTests.self).bundleURL.deletingLastPathComponent()
+        #else
+            return Bundle.main.bundleURL
+        #endif
+    }
+
     private func hexf(_ arguments: String...) throws -> (output: String, code: Int32) {
-        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent()
         let process = Process()
-        process.executableURL = root.appending(path: ".build/debug/hexf")
+        process.executableURL = Self.products.appending(path: "hexf")
         process.arguments = arguments
         let pipe = Pipe()
         (process.standardOutput, process.standardError) = (pipe, pipe)
