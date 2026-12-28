@@ -35,6 +35,7 @@ SWIFT
 swiftc -o "$work/window" "$work/window.swift"
 swiftc -o "$work/animate" "$root/Scripts/animate.swift"
 
+# Braces around a name before “”: bash may take the first byte of the sign for a part of the name.
 fail() { echo "error: $1"; exit 1; }
 
 dark_mode() {
@@ -81,7 +82,7 @@ last=
 picture() {
     sleep 2
     screencapture -x -o -l "$("$work/window")" "$out/$1.png"
-    [ -z "$last" ] || ! cmp -s "$out/$last.png" "$out/$1.png" || fail "Nothing has changed between “$last” and “$1”."
+    [ -z "$last" ] || ! cmp -s "$out/$last.png" "$out/$1.png" || fail "Nothing has changed between “${last}” and “${1}”."
     last=$1
     echo "$1: $(sips -g pixelWidth -g pixelHeight "$out/$1.png" | tail -2 | tr -s ' \n' ' ')"
 }
@@ -117,7 +118,7 @@ menu() {
     sleep 1
 }
 
-expect() { [ "$(cat "$work/note.txt")" = "$1" ] || fail "The file should say “$1” but says “$(cat "$work/note.txt")”."; }
+expect() { [ "$(cat "$work/note.txt")" = "$1" ] || fail "The file should say “${1}” but says “$(cat "$work/note.txt")”."; }
 
 echo 'import AppKit; _ = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1]).size' > "$work/icons.swift"
 swiftc -o "$work/icons" "$work/icons.swift"
