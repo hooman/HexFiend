@@ -59,5 +59,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      # Only the engine: a template runs on one thread, and under this sanitizer those tests take half an hour.
-      - run: swift test --sanitize thread --filter HexFiendCoreTests 2>&1 | grep -E 'Test run|✘|WARNING|SUMMARY|error:'
+      # Optimized, because this sanitizer is slow: 25 seconds instead of a quarter of an hour. Without the templates, which
+      # hand their result from a thread to a task with a continuation. That is safe, but the sanitizer does not know it and
+      # reports even the smallest program that does so (Swift 6.3 on Linux).
+      - run: >
+          swift test -c release -Xswiftc -enable-testing --sanitize thread --skip HexFiendTemplatesTests 2>&1
+          | grep -E 'Test run|✘|WARNING|SUMMARY|error:'
