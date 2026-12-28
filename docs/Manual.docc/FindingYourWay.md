@@ -28,6 +28,8 @@ Press ⌘L, or click the position in the bottom bar. You can type:
 
 Calculations work too: `0x200 * 3 + 8`.
 
+![Command-L opens a bar above the bytes. After typing end-0x20 and Return, the caret is 32 bytes before the end.](going)
+
 Choose *Select to* instead of *Go to* to select everything on the way.
 
 ### Change how it looks
@@ -37,3 +39,5 @@ colours. If the file is a part of something larger, such as a dump of memory, *O
 its first byte the right number.
 
 *Color Bytes → By Kind* is a good start: it makes text, control characters and other bytes easy to tell apart.
+
+![The bytes of a picture, with each kind of byte in its own colour.](colors)

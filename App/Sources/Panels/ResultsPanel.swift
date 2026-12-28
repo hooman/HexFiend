@@ -64,9 +64,6 @@ private struct ResultRow: View {
         guard range.upperBound <= session.editor.count, let bytes = try? session.editor.contents.read(range) else {
             return ""
         }
-        return AttributedString(
-            session.style.encoding.string(bytes).map { $0.isNewline || $0 == "\0" ? "·" : $0 }.reduce(into: "") {
-                $0.append($1)
-            })
+        return AttributedString(session.style.encoding.visibleString(bytes))
     }
 }

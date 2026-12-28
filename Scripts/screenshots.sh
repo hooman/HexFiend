@@ -1,10 +1,11 @@
 #!/bin/bash
-# Starts the app, uses it a little, and takes pictures of its windows for the documentation.
+# Starts the app, uses it a little, and takes pictures and short animations of its windows for the documentation.
 # Also a test that the finished app starts, edits and saves, which is why CI runs it.
 #
 # Usage: Scripts/screenshots.sh "path/to/Hex Fiend.app" <output folder> [arguments for the app]
 # With arguments, the app speaks another language: -AppleLanguages "(de)" for one that it has, or, to find texts that are
 # cut off or cannot be translated, -NSDoubleLocalizedStrings YES.
+# It begins with the usual settings, and gives you back yours at the end.
 # The script that runs it needs permission to control the computer and to record the screen.
 set -euo pipefail
 app=$1
@@ -32,6 +33,7 @@ let sharp = modes.filter { $0.pixelWidth == $0.width * 2 && $0.width >= 1100 }.m
 if let sharp { print("sharp:", sharp.width, sharp.height, CGDisplaySetDisplayMode(CGMainDisplayID(), sharp, nil).rawValue) }
 SWIFT
 swiftc -o "$work/window" "$work/window.swift"
+swiftc -o "$work/animate" "$root/Scripts/animate.swift"
 
 fail() { echo "error: $1"; exit 1; }
 
@@ -59,7 +61,6 @@ wait_for_window() {
     done
     if [ -n "${CI:-}" ] && ! has_icons; then
         echo "::warning::This Mac has no icons for files after 5 minutes, so no app can show one. The app was not tried."
-        pkill -x "Hex Fiend"
         exit 0
     fi
     fail "The app shows no window."
@@ -71,6 +72,37 @@ picture() {
     echo "$1: $(sips -g pixelWidth -g pixelHeight "$out/$1.png" | tail -2 | tr -s ' \n' ' ')"
 }
 
+# An animation is made of one picture for each step, so that every run shows the same, however slow the Mac is.
+# step <seconds> <keys> <text>
+step() {
+    local shot
+    shot=$(mktemp "$work/step.XXXXXX")
+    screencapture -x -o -t png -l "$("$work/window")" "$shot"
+    printf '%s\t%s\t%s\t%s\n' "$shot" "$1" "$2" "$3" >> "$work/steps"
+}
+animation() { "$work/animate" "$work/steps" "$out/$1.gif"; rm "$work/steps"; }
+
+# Types a word, with a step for each letter.
+word() {
+    local text=$1 i
+    for i in $(seq ${#text}); do
+        keys "keystroke \"${text:i-1:1}\""
+        step 0.25 "" "$2"
+    done
+}
+
+resize() {
+    osascript -e "tell application \"System Events\" to tell process \"Hex Fiend\" to set size of window 1 to {$1, $2}"
+    sleep 1
+}
+
+# menu <menu> <submenu> <item>
+menu() {
+    osascript -e "tell application \"System Events\" to tell process \"Hex Fiend\" to click menu item \"$3\" of menu 1 of \
+        menu item \"$2\" of menu 1 of menu bar item \"$1\" of menu bar 1" > /dev/null
+    sleep 1
+}
+
 expect() { [ "$(cat "$work/note.txt")" = "$1" ] || fail "The file should say “$1” but says “$(cat "$work/note.txt")”."; }
 
 echo 'import AppKit; _ = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1]).size' > "$work/icons.swift"
@@ -80,6 +112,18 @@ swiftc -o "$work/icons" "$work/icons.swift"
 # Typing, saving, and undoing what was saved.
 # The app must not be in use, and must not open the windows of last time, or somebody's documents end up in the pictures.
 ! pgrep -x "Hex Fiend" > /dev/null || fail "Hex Fiend is running. Quit it first."
+domain=$(defaults read "$(cd "$app" && pwd)/Contents/Info" CFBundleIdentifier)
+defaults export "$domain" "$work/settings.plist"
+defaults delete "$domain" 2> /dev/null || true
+restore() {
+    pkill -x "Hex Fiend" && sleep 1
+    defaults delete "$domain" 2> /dev/null || true
+    defaults import "$domain" "$work/settings.plist"
+    [ -z "${was_dark:-}" ] || dark_mode "$was_dark"
+}
+# Whatever this Mac uses, it gets back at the end, also if something fails.
+trap restore EXIT
+
 printf 'Hello' > "$work/note.txt"
 open -a "$app" "$work/note.txt" --args -ApplePersistenceIgnoreState YES "$@"
 wait_for_window
@@ -100,41 +144,121 @@ if [ $# = 0 ]; then  # or the menu has another name
     [ "$count" = 1 ] || fail "The File menu should have “Open Recent” once but has it $count times."
 fi
 
-# Whatever this Mac uses, it gets back at the end, also if something fails.
 was_dark=$(osascript -e 'tell application "System Events" to tell appearance preferences to get dark mode')
-trap 'dark_mode "$was_dark"' EXIT
 dark_mode false
 
 cp "$root/docs/images/icon.png" "$work/icon.png"
-# The same picture with some bytes changed, some removed, and some added.
-{
-    head -c 60 "$work/icon.png"
-    printf 'inserted'
-    head -c 300 "$work/icon.png" | tail -c 240 | LC_ALL=C tr '\000-\017' '\020-\037'
-    tail -c +320 "$work/icon.png"
-} > "$work/changed.png"
+# Another copy, for what must not show the bookmarks of the first.
+cp "$work/icon.png" "$work/picture.png"
+# Two versions of a text, with something added, something changed, and something removed.
+cat > "$work/before.txt" <<'TEXT'
+Bread for two days
+
+500 g flour
+350 ml water
+10 g salt
+1 tsp yeast
+
+Mix, and let it rest for 12 hours.
+Bake for 45 minutes at 230 degrees.
+Do not cut it while it is hot!
+TEXT
+sed -e 's/^500 g flour/500 g wheat flour/' -e 's/45 minutes/50 minutes/' -e 's/ while it is hot//' \
+    "$work/before.txt" > "$work/after.txt"
 
 link "open?path=$work/icon.png&offset=16&length=8&template=Images/PNG.tcl&panel=template"
 picture app
 link "open?path=$work/icon.png&offset=16&length=8&panel=data"
 picture data
-keys 'keystroke "f" using command down'
+keys 'keystroke "f" using {command down, option down}'
 keys 'keystroke "IDAT"'
-picture find
+picture replace
 keys 'key code 53'
 link "open?path=$work/icon.png&offset=37&length=4"
 keys 'keystroke "d" using command down'
 link "open?path=$work/icon.png&offset=130&length=4&panel=bookmarks"
 keys 'keystroke "d" using command down'
 picture bookmarks
+if [ $# = 0 ]; then
+    menu View "Color Bytes" "By Kind"
+    link "open?path=$work/icon.png&offset=0&panel=data"
+    picture colors
+    menu View "Color Bytes" "None"
+fi
 keys 'keystroke "," using command down'
 picture settings
 keys 'keystroke "w" using command down'
-link "compare?left=$work/icon.png&right=$work/changed.png"
-picture compare
+keys 'keystroke "s" using command down'  # The bookmarks can be undone, so they count as a change.
 keys 'keystroke "w" using command down'
+
+# Animations. The windows are smaller here, so that the text can be read on a page.
+printf 'Dear reader,\nthis is a letter.\n' > "$work/letter.txt"
+link "open?path=$work/letter.txt&offset=0&panel=data"
+resize 860 460
+step 2 "" "A letter, and the bytes that it is made of"
+keys 'key code 48'
+step 1.5 "Tab" "Go from the bytes to the text"
+for _ in 1 2 3 4 5; do keys 'key code 124'; done
+step 1.5 "→" "Move to the right place"
+word "kind " "Type. What is new is red until you save"
+step 1.5 "" "Type. What is new is red until you save"
+keys 'keystroke "s" using command down'
+step 2 "⌘S" "Save when you are ready"
+keys 'keystroke "z" using command down'
+step 2.5 "⌘Z" "Undo works even after saving"
+keys 'keystroke "s" using command down'
+keys 'keystroke "w" using command down'
+animation editing
+
+link "open?path=$work/picture.png&offset=0&panel=data"
+resize 860 460
+step 1.5 "" "Where in this picture is the image data?"
+keys 'keystroke "f" using command down'
+step 1 "⌘F" "Open the bar for finding"
+word "IDAT" "All matches light up while you type"
+step 1.5 "" "All matches light up while you type"
+keys 'key code 36'
+step 1.5 "Return" "Go to the first match"
+keys 'key code 36'
+step 1.5 "Return" "And to the next"
+keys 'keystroke "4" using command down'
+step 2.5 "⌘4" "See them all in a list"
+keys 'key code 53'
+animation finding
+
+link "open?path=$work/picture.png&offset=0&panel=data"
+step 1.5 "" "How does this file end?"
+keys 'keystroke "l" using command down'
+step 1 "⌘L" "Ask for a place"
+keys 'keystroke "end-0x20"'
+step 2 "" "Type a number, or a small calculation"
+keys 'key code 36'
+step 2.5 "Return" "There it is: 32 bytes before the end"
+animation going
+
+link "open?path=$work/picture.png&offset=12&template=Images/PNG.tcl&panel=template"
+step 2 "" "A template names every part of the file"
+for text in "These four bytes are the width" "The next four are the height" "Then come the bits for each color"; do
+    keys 'key code 124 using option down'
+    step 2 "⌥→" "$text"
+done
+animation templates
+keys 'keystroke "w" using command down'
+
+link "compare?left=$work/before.txt&right=$work/after.txt"
+resize 1100 400
+picture compare
+resize 1000 460
+step 2 "" "Two versions of a recipe, side by side"
+for text in "Something was added" "Something was changed" "Something was removed"; do
+    keys 'keystroke "]" using command down'
+    step 2 "⌘]" "$text"
+done
+animation comparing
+keys 'keystroke "w" using command down'
+
 dark_mode true
-link "open?path=$work/icon.png&offset=16&length=8&panel=template"
+link "open?path=$work/picture.png&offset=16&length=8&panel=template"
+resize 960 620
 picture dark
 pgrep -x "Hex Fiend" > /dev/null || fail "The app has quit."
-pkill -x "Hex Fiend"

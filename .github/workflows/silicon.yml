@@ -1,4 +1,4 @@
-# The tests of the libraries on Apple silicon. Apart from the others because these Macs can be busy for a long time.
+# The tests of the libraries on Apple silicon. Apart from the others because GitHub may not have such a Mac for hours.
 name: Apple silicon
 
 on:
@@ -16,7 +16,8 @@ concurrency:
 jobs:
   test:
     name: Libraries on Apple silicon
-    runs-on: macos-26
+    # A Mac of our own if there is one: docs/decisions/0015-mac-runner.md.
+    runs-on: ${{ fromJSON((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.MAC_RUNNER || '"macos-26"') }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0

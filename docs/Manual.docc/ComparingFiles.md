@@ -12,6 +12,8 @@ choose *Compare Front Two Windows*. If something is selected in both, only those
 Bytes that are only on the left are red, those only on the right green. ⌘] takes you to the next difference and ⌘[ to the
 one before. The two sides scroll together.
 
+![A command goes from one difference to the next: something added, something changed, something removed. Both sides scroll along.](comparing)
+
 ### Choose how they line up
 
 - **Follow Insertions** notices when bytes were added or removed, so what comes after them lines up again. Use this for

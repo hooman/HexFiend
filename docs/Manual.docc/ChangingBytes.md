@@ -7,6 +7,8 @@ Edit without fear: nothing reaches the file until you save, and all of it can be
 Click a byte and type hexadecimal digits. Press Tab, or click the text, to type characters instead. Changed bytes are red
 until you save. ⌥⌘] takes you from one change to the next.
 
+![The word kind is typed into a letter and appears in red, is saved, and is taken back with Command-Z.](editing)
+
 ### Choose what typing does
 
 The menu in the toolbar has three modes:
@@ -17,6 +19,8 @@ The menu in the toolbar has three modes:
 - **Read-Only.** Typing does nothing. This is for looking at something that must not change.
 
 In *Settings* you can say how files should open.
+
+![The settings of Hex Fiend.](settings)
 
 ### Copy and paste
 
