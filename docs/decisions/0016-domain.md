@@ -43,4 +43,5 @@ The public interface is still in `Int`. The module is not a product, and may cha
   look the same to it. Telling them apart is only worth it once places are kept across edits, and the public interface
   keeps numbers.
 - Bookmarks are stored as plain numbers, and drawing still uses them.
-- Lengths have 64 bits, also where an `Int` has 32, as in a browser. The module builds for Embedded Swift.
+- Lengths have 64 bits, also where an `Int` has 32, as in a browser. The module builds for Embedded
+  Swift, and its rules need no heap.

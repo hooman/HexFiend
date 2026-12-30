@@ -1,5 +1,5 @@
 /// What a click or a key takes as one.
-public enum GridUnit: Sendable, CaseIterable {
+public enum GridUnit: Sendable {
     /// One byte.
     case byte
     /// The bytes that are shown without a wider gap between them.
@@ -9,7 +9,7 @@ public enum GridUnit: Sendable, CaseIterable {
 }
 
 /// Which way to go.
-public enum Direction: Sendable, CaseIterable {
+public enum Direction: Sendable {
     /// Toward the start.
     case backward
     /// Toward the end.

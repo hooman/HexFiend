@@ -10,6 +10,10 @@ private let grids = [(1, 1), (1, 4), (3, 1), (4, 2), (8, 3), (10, 4), (5, 8)].ma
     Grid(columns: Length($0.0), group: Length($0.1))
 }
 
+// By hand: `CaseIterable` would need the heap.
+private let units: [GridUnit] = [.byte, .group, .line]
+private let directions: [Direction] = [.backward, .forward]
+
 extension Gap { fileprivate var number: Int { Int(offset.bytes) } }
 extension Stretch { fileprivate var range: Range<Int> { start.number..<end.number } }
 
@@ -89,7 +93,7 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
     @Test func `forward and then backward leads home`() {
         for grid in grids {
             for gap in gaps {
-                for unit in GridUnit.allCases {
+                for unit in units {
                     let (next, last) = (
                         grid.edge(.forward, of: unit, from: gap), grid.edge(.backward, of: unit, from: gap)
                     )
@@ -105,8 +109,8 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
 }
 
 @Suite struct CursorTests {
-    private static let motions: [Motion] = Direction.allCases.flatMap { way in
-        GridUnit.allCases.map { .step(way, $0) } + [.page(way), .lineEdge(way), .documentEdge(way)]
+    private static let motions: [Motion] = directions.flatMap { way in
+        units.map { .step(way, $0) } + [.page(way), .lineEdge(way), .documentEdge(way)]
     }
 
     /// The rules as they were when they still worked on plain offsets, in the view and in the editor.
