@@ -10,14 +10,14 @@ private let grids = [(1, 1), (1, 4), (3, 1), (4, 2), (8, 3), (10, 4), (5, 8)].ma
     Grid(columns: Length($0.0), group: Length($0.1))
 }
 
-extension Gap { fileprivate var number: Int { offset.bytes } }
+extension Gap { fileprivate var number: Int { Int(offset.bytes) } }
 extension Stretch { fileprivate var range: Range<Int> { start.number..<end.number } }
 
 @Suite struct PlaceTests {
     @Test func `every gap is in the document`() {
         #expect(Extent(-5).length == 0 && Extent(5).length == 5)
         for gap in gaps {
-            let count = gap.extent.length.bytes
+            let count = Int(Int(gap.extent.length.bytes))
             for distance in [.min, -13, -1, 0, 1, 2, 13, .max] {
                 let expected =
                     distance < -count ? 0 : distance > count ? count : min(max(gap.number + distance, 0), count)
@@ -25,6 +25,12 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
             }
             #expect(gap.extent.start.number == 0 && gap.extent.end.number == count)
         }
+    }
+
+    @Test func `places beyond 4 GB are exact`() {
+        let extent = Extent(Length(5_000_000_000 as Int64))
+        #expect(extent.start.moved(by: Length(4_999_999_999 as Int64)).moved(by: 9) == extent.end)
+        #expect(extent.end.offset.bytes == 5_000_000_000)
     }
 
     @Test func `distances lead from gap to gap`() {
@@ -61,8 +67,8 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
     @Test func `units cover everything, line by line`() {
         for grid in grids {
             for gap in gaps {
-                let (columns, count) = (grid.columns.bytes, gap.extent.length.bytes)
-                for (unit, length) in [(GridUnit.byte, 1), (.group, grid.group.bytes), (.line, columns)] {
+                let (columns, count) = (Int(grid.columns.bytes), Int(Int(gap.extent.length.bytes)))
+                for (unit, length) in [(GridUnit.byte, 1), (.group, Int(Int(grid.group.bytes))), (.line, columns)] {
                     // The slow way: walk from the start of the line, unit by unit.
                     var range = gap.number / columns * columns..<gap.number / columns * columns
                     let lineEnd = min(range.lowerBound + columns, count)
@@ -107,8 +113,10 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
     private func before(_ motion: Motion, _ cursor: Cursor, _ grid: Grid, _ page: Int, _ isExtending: Bool) -> (
         Int, Int
     ) {
-        let (anchor, caret, count) = (cursor.anchor.number, cursor.caret.number, cursor.caret.extent.length.bytes)
-        let (columns, bounds) = (grid.columns.bytes, cursor.bounds.range)
+        let (anchor, caret, count) = (
+            cursor.anchor.number, cursor.caret.number, Int(Int(cursor.caret.extent.length.bytes))
+        )
+        let (columns, bounds) = (Int(grid.columns.bytes), cursor.bounds.range)
         func to(_ offset: Int) -> (Int, Int) {
             let caret = min(max(offset, 0), count)
             return (isExtending ? anchor : caret, caret)
@@ -127,8 +135,8 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
         case .step(let way, .byte): return by(way == .forward ? 1 : -1)
         case .step(let way, .line): return by(way == .forward ? columns : -columns)
         case .page(let way): return by((way == .forward ? 1 : -1) * page * columns)
-        case .step(.backward, .group): return to(unit(grid.group.bytes, max(caret - 1, 0)).lowerBound)
-        case .step(.forward, .group): return to(unit(grid.group.bytes, caret).upperBound)
+        case .step(.backward, .group): return to(unit(Int(grid.group.bytes), max(caret - 1, 0)).lowerBound)
+        case .step(.forward, .group): return to(unit(Int(grid.group.bytes), caret).upperBound)
         case .lineEdge(let way):
             return to(way == .forward ? unit(columns, caret).upperBound : unit(columns, caret).lowerBound)
         case .documentEdge(let way): return to(way == .forward ? count : 0)
@@ -149,7 +157,7 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
                                 tried += 1
                                 if (new.anchor.number, new.caret.number) != old {
                                     different.append(
-                                        "\(motion) \(anchor.number)-\(caret.number) of \(caret.extent.length.bytes), \(grid.columns.bytes) columns, page \(page): \(new.caret.number), was \(old.1)"
+                                        "\(motion) \(anchor.number)-\(caret.number) of \(Int(caret.extent.length.bytes)), \(Int(grid.columns.bytes)) columns, page \(page): \(new.caret.number), was \(old.1)"
                                     )
                                 }
                             }
