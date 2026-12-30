@@ -4,7 +4,7 @@
 ///
 /// - Invariant: A mark stays on the bytes that it was on, as long as any of them are left.
 ///   Test: `marks stay on their bytes`.
-/// - Invariant: What it was asked about is from before the edit, and what it answers is from after.
+/// - Invariant: A mark from a document of another length stops the program. One of the same length is not noticed.
 ///   Test: `marks from another document stop the program`.
 public struct Edit: Equatable, Sendable {
     /// The bytes that were replaced, in the document as it was.
@@ -23,7 +23,8 @@ public struct Edit: Equatable, Sendable {
 
     /// Where a mark is now, or `nil` if the edit replaced all of it.
     ///
-    /// New bytes at the end of a mark belong to it only if they replaced some of it; at its start they never do.
+    /// If the length changes, new bytes belong to a mark when they are in the middle of it, or when they replaced its last
+    /// bytes and nothing behind them. At its start they never do.
     public func moved(_ mark: Stretch) -> Stretch? {
         precondition(mark.start.extent == old.start.extent, "This mark is not from the document before the edit")
         let growth = new.length - old.length
