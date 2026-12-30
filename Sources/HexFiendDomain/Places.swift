@@ -79,6 +79,8 @@ public struct Stretch: Equatable, Sendable {
     /// Takes the two gaps in either order.
     public init(_ a: Gap, _ b: Gap) { (start, end) = (min(a, b), max(a, b)) }
 
+    /// How many bytes are in it. Never negative.
+    public var length: Length { end - start }
     /// Whether there is no byte in it.
     public var isEmpty: Bool { start == end }
 }
@@ -97,6 +99,9 @@ public struct Extent: Equatable, Sendable {
     public var start: Gap { Gap(0, in: self) }
     /// The gap after the last byte.
     public var end: Gap { Gap(length, in: self) }
+
+    /// The gap at an offset, or `nil` if there is none.
+    public func gap(at offset: Length) -> Gap? { offset >= 0 && offset <= length ? Gap(offset, in: self) : nil }
 
     /// The gap at an offset, or the nearest one if there is none.
     public func gap(near offset: Length) -> Gap { start.moved(by: offset) }

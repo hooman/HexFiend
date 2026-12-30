@@ -9,7 +9,7 @@ The reasons behind the design are in [docs/decisions](docs/decisions/README.md).
 
 | Folder | What is in it | Runs on |
 |---|---|---|
-| [`Sources/HexFiendDomain`](Sources/HexFiendDomain) | The rules for moving and selecting: places, lines and groups, the cursor | any actor; macOS, Linux |
+| [`Sources/HexFiendDomain`](Sources/HexFiendDomain) | The rules for moving, selecting and editing: places, lines and groups, the cursor, what an edit does to marks | any actor; macOS, Linux |
 | [`Sources/HexFiendCore`](Sources/HexFiendCore) | The engine: bytes, editing, searching, comparing, saving | any actor; macOS, Linux |
 | [`Sources/HexFiendTemplates`](Sources/HexFiendTemplates) | Explains binary formats with Tcl scripts | a thread of its own; macOS, Linux |
 | [`Sources/HexFiend`](Sources/HexFiend) | The view that shows and edits bytes | the main actor; macOS |

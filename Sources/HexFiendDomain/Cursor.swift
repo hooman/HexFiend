@@ -42,6 +42,11 @@ public struct Cursor: Equatable, Sendable {
         }
     }
 
+    /// The byte beside the caret; nothing at the start or the end, if there is none.
+    public func byte(_ direction: Direction) -> Stretch {
+        Stretch(caret, caret.moved(by: direction == .forward ? 1 : -1))
+    }
+
     /// Moves the caret by a distance.
     ///
     /// As in text, a movement that does not extend first drops the selection at the edge it points to. A single byte does

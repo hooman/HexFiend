@@ -17,7 +17,7 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
     @Test func `every gap is in the document`() {
         #expect(Extent(-5).length == 0 && Extent(5).length == 5)
         for gap in gaps {
-            let count = Int(Int(gap.extent.length.bytes))
+            let count = Int(gap.extent.length.bytes)
             for distance in [.min, -13, -1, 0, 1, 2, 13, .max] {
                 let expected =
                     distance < -count ? 0 : distance > count ? count : min(max(gap.number + distance, 0), count)
@@ -67,8 +67,8 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
     @Test func `units cover everything, line by line`() {
         for grid in grids {
             for gap in gaps {
-                let (columns, count) = (Int(grid.columns.bytes), Int(Int(gap.extent.length.bytes)))
-                for (unit, length) in [(GridUnit.byte, 1), (.group, Int(Int(grid.group.bytes))), (.line, columns)] {
+                let (columns, count) = (Int(grid.columns.bytes), Int(gap.extent.length.bytes))
+                for (unit, length) in [(GridUnit.byte, 1), (.group, Int(grid.group.bytes)), (.line, columns)] {
                     // The slow way: walk from the start of the line, unit by unit.
                     var range = gap.number / columns * columns..<gap.number / columns * columns
                     let lineEnd = min(range.lowerBound + columns, count)
@@ -114,7 +114,7 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
         Int, Int
     ) {
         let (anchor, caret, count) = (
-            cursor.anchor.number, cursor.caret.number, Int(Int(cursor.caret.extent.length.bytes))
+            cursor.anchor.number, cursor.caret.number, Int(cursor.caret.extent.length.bytes)
         )
         let (columns, bounds) = (Int(grid.columns.bytes), cursor.bounds.range)
         func to(_ offset: Int) -> (Int, Int) {
@@ -201,6 +201,93 @@ extension Stretch { fileprivate var range: Range<Int> { start.number..<end.numbe
         for (last, anchor, caret) in [(8..<12, 4, 12), (4..<8, 4, 8), (0..<4, 8, 0), (5..<6, 4, 8)] {
             let cursor = Cursor(from: stretch(4..<8), to: stretch(last))
             #expect(cursor.anchor.number == anchor && cursor.caret.number == caret)
+        }
+    }
+}
+
+@Suite struct EditTests {
+    /// Every way to replace some bytes of a short document, with every mark in it.
+    private static let cases: [(old: Range<Int>, new: Int, mark: Range<Int>, count: Int)] = (0...6).flatMap { count in
+        let ranges = (0...count).flatMap { a in (a...count).map { a..<$0 } }
+        return ranges.flatMap { old in (0...4).flatMap { new in ranges.map { (old, new, $0, count) } } }
+    }
+
+    private static func stretch(_ range: Range<Int>, _ count: Int) -> Stretch {
+        let extent = Extent(Length(count))
+        return Stretch(extent.gap(near: Length(range.lowerBound)), extent.gap(near: Length(range.upperBound)))
+    }
+
+    /// The rule as it was before, on plain numbers.
+    private static func before(_ old: Range<Int>, _ new: Int, _ mark: Range<Int>) -> Range<Int>? {
+        guard old.count != new || old.isEmpty else { return mark }
+        guard old.isEmpty || old.lowerBound > mark.lowerBound || old.upperBound < mark.upperBound else { return nil }
+        func moved(_ position: Int, isEnd: Bool) -> Int {
+            if position < old.lowerBound || (isEnd && position == old.lowerBound) { return position }
+            if position < old.upperBound { return isEnd ? old.lowerBound : old.lowerBound + new }
+            return position - old.count + new
+        }
+        let start = moved(mark.lowerBound, isEnd: false)
+        return start..<max(start, moved(mark.upperBound, isEnd: true))
+    }
+
+    @Test func `marks move as they did before`() {
+        var (tried, different) = (0, 0)
+        for (old, new, mark, count) in Self.cases {
+            let edit = Edit(Self.stretch(old, count), becomes: Length(new))
+            tried += 1
+            if edit.moved(Self.stretch(mark, count))?.range != Self.before(old, new, mark) { different += 1 }
+        }
+        #expect(tried == 7980)
+        #expect(different == 0)
+    }
+
+    /// Gives each byte a name, and looks where the names went.
+    @Test func `marks stay on their bytes`() {
+        for (old, new, mark, count) in Self.cases where old.count != new {
+            var names = Array(0..<count)
+            names.replaceSubrange(old, with: Array(repeating: -1, count: new))
+            let left = names.indices.filter { mark.contains(names[$0]) }
+            let now = Edit(Self.stretch(old, count), becomes: Length(new)).moved(Self.stretch(mark, count))
+            guard let now else {
+                #expect(left.isEmpty)
+                continue
+            }
+            #expect(now.start.extent.length == Length(names.count))
+            #expect(left.allSatisfy(now.range.contains))
+            #expect(!now.range.contains { names[$0] >= 0 && !mark.contains(names[$0]) })
+        }
+    }
+
+    @Test func `new bytes are where the old ones were`() {
+        for (old, new, _, count) in Self.cases {
+            let edit = Edit(Self.stretch(old, count), becomes: Length(new))
+            #expect(edit.old.range == old && edit.old.length == Length(old.count))
+            #expect(edit.new.range == old.lowerBound..<old.lowerBound + new)
+            #expect(edit.new.end.extent.length == Length(count - old.count + new))
+        }
+    }
+
+    @Test func `marks from another document stop the program`() async {
+        let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+            let (five, six) = (Extent(5), Extent(6))
+            _ = Edit(Stretch(five.start, five.end), becomes: 0).moved(Stretch(six.start, six.end))
+        }
+        let said = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+        #if DEBUG
+            #expect(said.contains("This mark is not from the document before the edit"))
+        #endif
+    }
+
+    @Test func `an offset from outside may lead nowhere`() {
+        let extent = Extent(3)
+        #expect((-1...4).map { extent.gap(at: Length($0))?.number } == [nil, 0, 1, 2, 3, nil])
+    }
+
+    @Test func `the byte beside the caret`() {
+        for gap in gaps {
+            let (cursor, place) = (Cursor(anchor: gap, caret: gap), gap.number)
+            #expect(cursor.byte(.backward).range == max(place - 1, 0)..<place)
+            #expect(cursor.byte(.forward).range == place..<min(place + 1, Int(gap.extent.length.bytes)))
         }
     }
 }
