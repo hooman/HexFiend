@@ -1,3 +1,5 @@
+package import HexFiendDomain
+
 /// What is selected: one or more ranges, and the end of the last one that moves.
 ///
 /// A selection knows nothing about how many bytes there are. ``HexEditor/select(_:)-(Selection)`` cuts it to size.
@@ -57,5 +59,25 @@ public struct Selection: Equatable, Sendable {
         result.caret = min(max(caret, 0), count)
         result.ranges = RangeSet(ranges.ranges.map { $0.clamped(to: 0..<count) })
         return result
+    }
+}
+
+// MARK: - The domain
+
+extension Cursor {
+    /// Describes a selection to the rules for moving around.
+    package init(_ selection: Selection, in extent: Extent) {
+        func gap(_ offset: Int) -> Gap { extent.gap(near: Length(offset)) }
+        let bounds = selection.bounds
+        self.init(
+            anchor: gap(selection.anchor), caret: gap(selection.caret),
+            bounds: Stretch(gap(bounds.lowerBound), gap(bounds.upperBound)))
+    }
+}
+
+extension Selection {
+    /// Selects what a movement led to.
+    package init(_ cursor: Cursor) {
+        self.init(anchor: cursor.anchor.offset.bytes, caret: cursor.caret.offset.bytes)
     }
 }

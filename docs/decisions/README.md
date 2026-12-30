@@ -21,5 +21,6 @@ the way it is. Comments in the source point here.
 | [13](0013-languages.md) | Languages | The engine says what happened, the interface finds the words. |
 | [14](0014-hostile-input.md) | Hostile input | A fuzzer looks for the attacks that we did not think of. |
 | [15](0015-mac-runner.md) | A Mac of our own | Each job in a virtual machine that is thrown away; strangers use GitHub's. |
+| [16](0016-domain.md) | Places are not numbers | The rules for moving and selecting have their own types. |
 
 To propose a change to one of these, add a page with the next number and link the two.

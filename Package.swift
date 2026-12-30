@@ -37,12 +37,14 @@ let package = Package(
         .executable(name: "hexf", targets: ["hexf"]),
     ],
     targets: [
-        .target(name: "HexFiendCore", swiftSettings: engine),
+        .target(name: "HexFiendDomain", swiftSettings: engine),
+        .target(name: "HexFiendCore", dependencies: ["HexFiendDomain"], swiftSettings: engine),
         .target(name: "HexFiendTemplates", dependencies: ["HexFiendCore"], swiftSettings: engine),
         .target(name: "HexFiendModels", dependencies: ["HexFiendCore"], swiftSettings: interface),
         .executableTarget(name: "hexf", dependencies: ["HexFiendCore", "HexFiendTemplates"], swiftSettings: engine),
         .target(
             name: "TestSupport", dependencies: ["HexFiendCore"], path: "Tests/TestSupport", swiftSettings: modernSwift),
+        .testTarget(name: "HexFiendDomainTests", dependencies: ["HexFiendDomain"], swiftSettings: modernSwift),
         .testTarget(
             name: "HexFiendCoreTests", dependencies: ["HexFiendCore", "TestSupport"], swiftSettings: modernSwift),
         .testTarget(
@@ -62,9 +64,11 @@ let package = Package(
     package.products.append(.library(name: "HexFiend", targets: ["HexFiend"]))
     package.targets += [
         .target(
-            name: "HexFiend", dependencies: ["HexFiendCore"], resources: [.process("Localizable.xcstrings")],
+            name: "HexFiend", dependencies: ["HexFiendCore", "HexFiendDomain"],
+            resources: [.process("Localizable.xcstrings")],
             swiftSettings: interface),
         .testTarget(
-            name: "HexFiendTests", dependencies: ["HexFiend", "HexFiendCore", "TestSupport"], swiftSettings: interface),
+            name: "HexFiendTests", dependencies: ["HexFiend", "HexFiendCore", "HexFiendDomain", "TestSupport"],
+            swiftSettings: interface),
     ]
 #endif

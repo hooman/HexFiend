@@ -1,5 +1,6 @@
 public import AppKit
 internal import HexFiendCore
+internal import HexFiendDomain
 
 // What the user does with the mouse, the keyboard and input methods, turned into calls to the editor.
 
@@ -18,7 +19,7 @@ extension HexView {
         if area != .offsets { activeColumn = area == .text ? .text : .hex }
 
         // One click puts the caret, two take a group, three a line; the offsets stand for whole lines.
-        let unit: HexLayout.Unit? =
+        let unit: GridUnit? =
             switch (area, event.clickCount) {
             case (.offsets, _), (_, 3...): .line
             case (_, 2): area == .text ? .byte : .group
@@ -27,15 +28,11 @@ extension HexView {
         let isAdding = event.modifierFlags.contains(.command)
         let isExtending = event.modifierFlags.contains(.shift)
         let before = editor.selection
-        let anchor = isExtending ? before.anchor..<before.anchor : target(of: event, unit, in: area)
+        let start = Cursor(before, in: Extent(Length(editor.count))).anchor
+        let first = isExtending ? Stretch(start, start) : target(of: event, unit, in: area)
 
         track(from: event) { [self] event in
-            let end = target(of: event, unit, in: area)
-            // Dragging back over the start keeps the unit that it started with.
-            let isBackward = end.lowerBound < anchor.lowerBound
-            let next = Selection(
-                anchor: isBackward ? anchor.upperBound : anchor.lowerBound,
-                caret: isBackward ? end.lowerBound : max(end.upperBound, anchor.upperBound))
+            let next = Selection(Cursor(from: first, to: target(of: event, unit, in: area)))
             if isAdding, !next.isCaret {
                 var sum = before
                 sum.add(next.bounds)
@@ -47,11 +44,12 @@ extension HexView {
     }
 
     /// The unit under the mouse, or the gap that is nearest to it if there is no unit.
-    private func target(of event: NSEvent, _ unit: HexLayout.Unit?, in area: HexLayout.Area) -> Range<Int> {
+    private func target(of event: NSEvent, _ unit: GridUnit?, in area: HexLayout.Area) -> Stretch {
         let (layout, place) = (hexLayout, place(of: event))
-        if let unit { return layout.range(of: unit, at: place, in: area) }
         let gap = layout.gap(at: place, in: area)
-        return gap..<gap
+        let range = unit.map { layout.range(of: $0, at: place, in: area) } ?? gap..<gap
+        let extent = Extent(Length(layout.count))
+        return Stretch(extent.gap(near: Length(range.lowerBound)), extent.gap(near: Length(range.upperBound)))
     }
 
     /// Follows the mouse until the button comes up, scrolling when it leaves the view.
@@ -107,25 +105,19 @@ extension HexView {
 // MARK: - The keyboard
 
 extension HexView {
-    /// Where a movement key goes.
-    private enum Motion {
-        case bytes(Int)
-        case groups(Int)
-        case rows(Int)
-        case pages(Int)
-        case lineStart, lineEnd, start, end
-    }
-
     /// The standard key bindings, which people can change for all apps at once. Each also exists with
     /// `AndModifySelection` at the end.
     private static let motions: [String: Motion] = [
-        "moveLeft": .bytes(-1), "moveRight": .bytes(1), "moveBackward": .bytes(-1), "moveForward": .bytes(1),
-        "moveWordLeft": .groups(-1), "moveWordRight": .groups(1), "moveWordBackward": .groups(-1),
-        "moveWordForward": .groups(1), "moveUp": .rows(-1), "moveDown": .rows(1), "pageUp": .pages(-1),
-        "pageDown": .pages(1), "moveToBeginningOfLine": .lineStart, "moveToEndOfLine": .lineEnd,
-        "moveToLeftEndOfLine": .lineStart, "moveToRightEndOfLine": .lineEnd,
-        "moveToBeginningOfParagraph": .lineStart, "moveToEndOfParagraph": .lineEnd,
-        "moveToBeginningOfDocument": .start, "moveToEndOfDocument": .end,
+        "moveLeft": .step(.backward, .byte), "moveRight": .step(.forward, .byte),
+        "moveBackward": .step(.backward, .byte), "moveForward": .step(.forward, .byte),
+        "moveWordLeft": .step(.backward, .group), "moveWordRight": .step(.forward, .group),
+        "moveWordBackward": .step(.backward, .group), "moveWordForward": .step(.forward, .group),
+        "moveUp": .step(.backward, .line), "moveDown": .step(.forward, .line),
+        "pageUp": .page(.backward), "pageDown": .page(.forward),
+        "moveToBeginningOfLine": .lineEdge(.backward), "moveToEndOfLine": .lineEdge(.forward),
+        "moveToLeftEndOfLine": .lineEdge(.backward), "moveToRightEndOfLine": .lineEdge(.forward),
+        "moveToBeginningOfParagraph": .lineEdge(.backward), "moveToEndOfParagraph": .lineEdge(.forward),
+        "moveToBeginningOfDocument": .documentEdge(.backward), "moveToEndOfDocument": .documentEdge(.forward),
     ]
 
     public override func keyDown(with event: NSEvent) {
@@ -144,35 +136,16 @@ extension HexView {
     }
 
     private func move(_ motion: Motion, isExtending: Bool) {
-        let layout = hexLayout
-        let columns = layout.columns
-        let caret = editor.selection.caret
-        let line = layout.range(of: .line, around: caret)
         // Whole lines of the page, less one to keep the eye oriented.
-        let page = max(1, Int(bounds.height / metrics.lineHeight) - 1)
-        switch motion {
-        case .bytes(let count): editor.moveCaret(by: count, extending: isExtending)
-        case .rows(let count): editor.moveCaret(by: count * columns, extending: isExtending)
-        case .pages(let count):
-            if isScrollable { scroll(toY: origin.y + CGFloat(count * page) * metrics.lineHeight) }
-            editor.moveCaret(by: count * page * columns, extending: isExtending)
-        case .groups(let count):
-            let group = layout.range(of: .group, around: count < 0 ? max(caret - 1, 0) : caret)
-            move(to: count < 0 ? group.lowerBound : group.upperBound, isExtending)
-        case .lineStart: move(to: line.lowerBound, isExtending)
-        // After the last byte of a line is before the first of the next: one place, shown there.
-        case .lineEnd: move(to: line.upperBound, isExtending)
-        case .start: move(to: 0, isExtending)
-        case .end: move(to: editor.count, isExtending)
+        let lines = max(1, Int(bounds.height / metrics.lineHeight) - 1)
+        if case .page(let direction) = motion, isScrollable {
+            let distance = CGFloat(lines) * metrics.lineHeight
+            scroll(toY: origin.y + (direction == .forward ? distance : -distance))
         }
+        let grid = hexLayout.grid
+        editor.move { $0.moved(motion, on: grid, linesPerPage: lines, isExtending: isExtending) }
         let position = editor.selection.caret
         reveal(position..<position)
-    }
-
-    private func move(to offset: Int, _ isExtending: Bool) {
-        var selection = editor.selection
-        selection.moveCaret(to: min(max(offset, 0), editor.count), extending: isExtending)
-        editor.select(selection)
     }
 
     public override func insertTab(_ sender: Any?) {
