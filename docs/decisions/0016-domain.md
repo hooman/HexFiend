@@ -38,3 +38,5 @@ The public interface is still in `Int`. The module is not a product, and may cha
 - There is more code than before, most of it documentation and tests.
 - At the edges, numbers are converted by hand. Those places show where the public interface could change.
 - Bookmarks, editing and drawing still use plain numbers.
+- Lengths have 64 bits, also where an `Int` has 32, as in a browser. The module builds for Embedded
+  Swift, and its rules need no heap.

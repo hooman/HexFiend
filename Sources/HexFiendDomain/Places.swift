@@ -11,13 +11,18 @@
 ///   Test: `distances lead from gap to gap`.
 public struct Length: Comparable, Sendable, ExpressibleByIntegerLiteral {
     /// The plain number, for whoever stores or shows it.
-    public let bytes: Int
+    ///
+    /// It has 64 bits everywhere. In a browser an `Int` has 32, and files are longer than that.
+    public let bytes: Int64
 
     /// Takes a number from outside.
-    public init(_ bytes: Int) { self.bytes = bytes }
+    public init(_ bytes: Int64) { self.bytes = bytes }
+
+    /// Takes a count from the standard library.
+    public init(_ count: Int) { self.init(Int64(count)) }
 
     /// So that `1` can stand for one byte.
-    public init(integerLiteral bytes: Int) { self.init(bytes) }
+    public init(integerLiteral bytes: Int64) { self.init(bytes) }
 
     /// Whether `a` is less than `b`; any negative length is less than zero.
     public static func < (a: Length, b: Length) -> Bool { a.bytes < b.bytes }
@@ -32,7 +37,7 @@ public struct Length: Comparable, Sendable, ExpressibleByIntegerLiteral {
     public static func % (a: Length, b: Length) -> Length { Length(a.bytes % b.bytes) }
 
     /// The length so many times, such as a number of lines.
-    public static func * (a: Length, times: Int) -> Length { Length(a.bytes * times) }
+    public static func * (a: Length, times: Int) -> Length { Length(a.bytes * Int64(times)) }
 }
 
 /// A place between two bytes, where a caret can stand. A document of 3 bytes has 4 of them: |a|b|c|

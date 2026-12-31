@@ -78,6 +78,6 @@ extension Cursor {
 extension Selection {
     /// Selects what a movement led to.
     package init(_ cursor: Cursor) {
-        self.init(anchor: cursor.anchor.offset.bytes, caret: cursor.caret.offset.bytes)
+        self.init(anchor: Int(cursor.anchor.offset.bytes), caret: Int(cursor.caret.offset.bytes))
     }
 }
