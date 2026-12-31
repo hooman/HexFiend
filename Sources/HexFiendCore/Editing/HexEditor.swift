@@ -110,9 +110,11 @@ public final class HexEditor {
         move { $0.moved(by: Length(distance), isExtending: extending) }
     }
 
+    private var cursor: Cursor { Cursor(selection, in: state.extent) }
+
     /// Changes the selection by the rules for moving around, which are in ``Cursor``.
     package func move(_ next: (Cursor) -> Cursor) {
-        select(Selection(next(Cursor(selection, in: Extent(Length(count))))))
+        select(Selection(next(cursor)))
     }
 
     // MARK: Editing
@@ -136,8 +138,8 @@ public final class HexEditor {
         case .insert:
             var next = state
             next.remove(selection.ranges)
-            next.replace(start..<start, with: bytes)
-            next.selection = Selection(caret: start + bytes.count)
+            let new = next.replace(start..<start, with: bytes)
+            next.selection = Selection(caret: new.upperBound)
             commit(next, named: name)
         case .overwrite:
             overwrite(at: start, with: bytes, named: name)
@@ -159,8 +161,7 @@ public final class HexEditor {
         guard isEditable, mode == .insert || range.count == bytes.count else { return }
         finishTyping()
         var next = state
-        next.replace(range, with: bytes)
-        next.selection = Selection(range.lowerBound..<range.lowerBound + bytes.count)
+        next.selection = Selection(next.replace(range, with: bytes))
         commit(next, named: name)
     }
 
@@ -197,17 +198,9 @@ public final class HexEditor {
     ///   - name: The edit in the user's words, for the Undo menu.
     public func delete(_ direction: Direction = .backward, named name: String) {
         guard mode == .insert else { return }
-        let caret = selection.caret
-        let doomed =
-            if !selection.isCaret {
-                selection.ranges
-            } else if pendingDigit {
-                RangeSet(caret..<caret + 1)  // the caret is still before the byte, waiting for the second digit
-            } else if direction == .backward {
-                RangeSet(max(0, caret - 1)..<caret)
-            } else {
-                RangeSet(caret..<min(caret + 1, count))
-            }
+        // While a byte waits for its second digit, the caret is still before it.
+        let isAhead = direction == .forward || pendingDigit
+        let doomed = selection.isCaret ? RangeSet(Range(cursor.byte(isAhead ? .forward : .backward))) : selection.ranges
         guard let start = doomed.ranges.first?.lowerBound else { return }
         finishTyping()
         var next = state
@@ -280,8 +273,8 @@ public final class HexEditor {
         var next = state
         let continues = typingPosition == position && selection.isCaret
         if mode == .insert, !selection.isCaret { next.remove(selection.ranges) }
-        next.replace(position..<position + replaced, with: ByteRope(bytes))
-        next.selection = Selection(caret: position + bytes.count)
+        let new = next.replace(position..<position + replaced, with: ByteRope(bytes))
+        next.selection = Selection(caret: new.upperBound)
         commit(next, named: name, continuesPrevious: continues)
         typingPosition = next.selection.caret
     }
@@ -292,11 +285,12 @@ public final class HexEditor {
     }
 
     private func overwrite(at start: Int, with bytes: ByteRope, named name: String) {
-        let length = min(bytes.count, count - start)
-        guard length > 0 else { return }
+        let first = state.extent.gap(near: Length(start))
+        let old = Range(Stretch(first, first.moved(by: Length(bytes.count))))
+        guard !old.isEmpty else { return }
         var next = state
-        next.replace(start..<start + length, with: bytes[0..<length])
-        next.selection = Selection(caret: start + length)
+        next.replace(old, with: bytes[0..<old.count])
+        next.selection = Selection(caret: old.upperBound)
         commit(next, named: name)
     }
 
@@ -311,8 +305,7 @@ public final class HexEditor {
     @discardableResult
     public func addBookmark(label: String = "", tint: Bookmark.Tint? = nil, named name: String) -> Bookmark {
         let tints = Bookmark.Tint.allCases
-        let caret = selection.caret
-        let range = selection.isCaret ? caret..<min(caret + 1, count) : selection.bounds
+        let range = selection.isCaret ? Range(cursor.byte(.forward)) : selection.bounds
         let bookmark = Bookmark(range: range, label: label, tint: tint ?? tints[bookmarks.count % tints.count])
         setBookmarks(bookmarks + [bookmark], named: name)
         return bookmark
@@ -365,10 +358,17 @@ public final class HexEditor {
 }
 
 extension HexEditor.State {
-    /// Replaces bytes and moves the bookmarks behind them along.
-    fileprivate mutating func replace(_ range: Range<Int>, with bytes: ByteRope) {
+    fileprivate var extent: Extent { Extent(Length(contents.count)) }
+
+    /// Replaces bytes, moves the bookmarks along by the rules in ``Edit``, and returns where the new bytes are.
+    @discardableResult
+    fileprivate mutating func replace(_ range: Range<Int>, with bytes: ByteRope) -> Range<Int> {
+        guard let start = extent.gap(at: Length(range.lowerBound)), let end = extent.gap(at: Length(range.upperBound))
+        else { preconditionFailure("The range is not in the document") }
+        let edit = Edit(Stretch(start, end), becomes: Length(bytes.count))
         contents.replaceSubrange(range, with: bytes)
-        bookmarks = bookmarks.compactMap { $0.adjusted(forReplacing: range, withCount: bytes.count) }
+        bookmarks = bookmarks.compactMap { $0.moved(by: edit) }
+        return Range(edit.new)
     }
 
     /// This state without what lies outside of the bytes. Every new state passes through here, wherever it comes from: a
@@ -376,7 +376,7 @@ extension HexEditor.State {
     fileprivate func trimmed() -> Self {
         var result = self
         result.selection = selection.clamped(to: contents.count)
-        result.bookmarks.removeAll { $0.range.lowerBound < 0 || $0.range.upperBound > contents.count }
+        result.bookmarks.removeAll { $0.stretch(in: extent) == nil }
         return result
     }
 

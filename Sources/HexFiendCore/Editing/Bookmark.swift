@@ -1,3 +1,5 @@
+internal import HexFiendDomain
+
 /// A labelled, coloured range that keeps its place as bytes are inserted and removed around it.
 ///
 /// Persisted beside the file as JSON with the keys `start`, `end`, `label` and `tint`; changing those, or the names of the
@@ -26,22 +28,18 @@ public struct Bookmark: Identifiable, Equatable, Codable, Sendable {
         self.tint = tint
     }
 
-    /// The bookmark after bytes in `replaced` became `newCount` other bytes, or `nil` if the edit swallowed it whole.
-    func adjusted(forReplacing replaced: Range<Int>, withCount newCount: Int) -> Bookmark? {
-        guard replaced.count != newCount || replaced.isEmpty else { return self }  // overwriting moves nothing
-        let isSwallowed =
-            !replaced.isEmpty && replaced.lowerBound <= range.lowerBound && replaced.upperBound >= range.upperBound
-        guard !isSwallowed else { return nil }
-        /// Positions past the edit shift; positions inside it move to its start.
-        func moved(_ position: Int, isEnd: Bool) -> Int {
-            // Inserting exactly at the start pushes the bookmark along; exactly at the end leaves it alone.
-            if position < replaced.lowerBound || (isEnd && position == replaced.lowerBound) { return position }
-            if position < replaced.upperBound { return isEnd ? replaced.lowerBound : replaced.lowerBound + newCount }
-            return position - replaced.count + newCount
-        }
+    /// The marked bytes in a document, or `nil` if they are not all in it.
+    func stretch(in extent: Extent) -> Stretch? {
+        guard let start = extent.gap(at: Length(range.lowerBound)), let end = extent.gap(at: Length(range.upperBound))
+        else { return nil }
+        return Stretch(start, end)
+    }
+
+    /// The bookmark after an edit, or `nil` if there is nothing left of it.
+    func moved(by edit: Edit) -> Bookmark? {
+        guard let now = stretch(in: edit.old.start.extent).flatMap(edit.moved) else { return nil }
         var result = self
-        let start = moved(range.lowerBound, isEnd: false)
-        result.range = start..<max(start, moved(range.upperBound, isEnd: true))
+        result.range = Range(now)
         return result
     }
 
