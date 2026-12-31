@@ -60,21 +60,30 @@ extension HexView {
         var last = event
         // Periodic events keep the scrolling going while the mouse rests outside. A second start would raise an exception;
         // this loop does not return to the app until the button is up, so there cannot be one.
-        NSEvent.startPeriodicEvents(afterDelay: 0.1, withPeriod: 0.03)
+        NSEvent.startPeriodicEvents(afterDelay: 0.1, withPeriod: Self.dragScrollPeriod)
         defer { NSEvent.stopPeriodicEvents() }
         while let next = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp, .periodic]) {
-            if next.type == .leftMouseUp { return }
-            if next.type == .leftMouseDragged { last = next }
-            let point = convert(last.locationInWindow, from: nil)
-            let isOutside = isScrollable && (point.y < 0 || point.y > bounds.height)
-            guard isOutside || next.type == .leftMouseDragged else { continue }
-            if isOutside {
-                // The further away, the faster.
-                scroll(toY: origin.y + (point.y < 0 ? point.y : point.y - bounds.height))
+            switch next.type {
+            case .leftMouseUp: return
+            case .leftMouseDragged: last = next
+            default:
+                // Only the clock scrolls. If each movement did as well, a trembling hand would scroll faster than a calm one.
+                // Each tick counts the same, because these events do not say when they happened: their time is 0 (macOS 27.4).
+                let y = convert(last.locationInWindow, from: nil).y
+                let distance = y < 0 ? y : max(y - bounds.height, 0)
+                guard isScrollable, distance != 0 else { continue }
+                scroll(toY: origin.y + distance * Self.dragScrollRate * Self.dragScrollPeriod)
             }
             update(last)
         }
     }
+
+    /// The further outside of the view the mouse is, the faster it scrolls: by so many times that distance in a second. As in
+    /// Hex Fiend 2, which scrolled by the whole distance twenty times a second.
+    private static let dragScrollRate: CGFloat = 20
+
+    /// The seconds between two steps of that scrolling.
+    static let dragScrollPeriod: TimeInterval = 0.03
 
     public override func menu(for event: NSEvent) -> NSMenu? {
         let place = place(of: event)

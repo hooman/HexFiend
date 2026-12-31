@@ -54,6 +54,32 @@ import Testing
         #expect(view.editor.selection == Selection(anchor: 64, caret: 16))
     }
 
+    @Test func `a trembling hand scrolls no faster than a calm one`() throws {
+        /// How far ten ticks scroll with the mouse this far below the view, and so many movements before each of them.
+        func scrolled(_ distance: CGFloat, movements: Int) throws -> CGFloat {
+            let (view, _) = makeView(ByteRope(repeating: 0, count: 100_000))
+            let outside = NSPoint(x: 200, y: view.bounds.height + distance)
+            let movement = try view.event(.leftMouseDragged, outside)
+            let step = try Array(repeating: movement, count: movements) + [tick()]
+            try view.drag(
+                script: [movement] + Array(repeating: step, count: 10).flatMap(\.self), from: view.point(at: 5),
+                to: outside)
+            return view.origin.y
+        }
+        let calm = try scrolled(50, movements: 0)
+        #expect(calm > 0)
+        #expect(try scrolled(50, movements: 9) == calm)
+        #expect(try scrolled(100, movements: 1) == 2 * calm)
+    }
+
+    /// What `startPeriodicEvents` sends. Its time is always 0.
+    private func tick() throws -> NSEvent {
+        try #require(
+            NSEvent.otherEvent(
+                with: .periodic, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                subtype: 0, data1: 0, data2: 0))
+    }
+
     @Test func `dragging selects in both directions`() throws {
         let (view, _) = makeView(counting)
         try view.drag(view.point(at: 5), view.point(at: 40))
@@ -88,7 +114,10 @@ import Testing
     @Test func `dragging out of the view scrolls`() throws {
         let (view, _) = makeView(ByteRope(repeating: 0, count: 100_000))
         let bottom = view.visibleRange.upperBound
-        try view.drag(view.point(at: 5), NSPoint(x: 200, y: view.bounds.height + 100))
+        let outside = NSPoint(x: 200, y: view.bounds.height + 100)
+        let ticks = try (0..<5).map { _ in try tick() }
+        try view.drag(
+            script: [try view.event(.leftMouseDragged, outside)] + ticks, from: view.point(at: 5), to: outside)
         #expect(view.origin.y >= 100)
         #expect(view.editor.selection.anchor == 5 && view.editor.selection.caret > bottom)
     }
