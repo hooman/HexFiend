@@ -115,9 +115,11 @@ private struct SessionHexView: NSViewRepresentable {
         // The window follows, so that a line keeps its bytes when the font grows, or gets as many as somebody chose.
         var columns = view.columns
         if case .fixed(let number) = style.columns { columns = number }
+        let controller = view.window?.windowController as? DocumentWindowController
+        controller?.rememberPlace()
         view.style = style
         // Later, because SwiftUI is still arranging the window.
-        Task { (view.window?.windowController as? DocumentWindowController)?.fit(columns: columns) }
+        Task { controller?.fit(columns: columns) }
     }
 }
 

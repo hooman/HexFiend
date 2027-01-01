@@ -125,6 +125,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         fillMargin()
     }
 
+    /// Remembers how the bytes are, for when somebody takes a change back. Call it just before the change.
+    func rememberPlace() {
+        guard canResize, change == nil, let window else { return }
+        look.last = (currentPlace, window.frame)
+    }
+
     /// The place that still counts, or else what is there.
     private var currentPlace: WindowLook.Place {
         guard let window, let view else { return .init(columns: 0, width: 0, x: 0) }

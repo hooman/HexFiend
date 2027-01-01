@@ -70,6 +70,8 @@ final class Steadiness {
         for menu in [view] + view.items.compactMap(\.submenu) {
             for item in menu.items where canTry(item) {
                 let name = "\(situation): \(menu.title) > \(item.title)"
+                // As after a move by hand, which is a new start. Otherwise an item could rely on what the one before it has left.
+                front.setFrameOrigin(NSPoint(x: front.frame.minX == 100 ? 101 : 100, y: front.frame.minY))
                 let before = await settledScene()
                 let wasOn = itemsThatAreOn(in: menu)
                 perform(item, in: menu)
