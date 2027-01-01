@@ -153,6 +153,15 @@ expect 'Hello'
 keys 'keystroke "w" using command down'
 echo "Editing and saving work."
 
+# A file takes the place of a blank document that nobody has used. So closing the file leaves nothing.
+keys 'keystroke "n" using command down'
+open -a "$app" "$work/note.txt"
+sleep 2
+keys 'keystroke "w" using command down'
+count=$(osascript -e 'tell application "System Events" to tell process "Hex Fiend" to count windows')
+[ "$count" = 0 ] || fail "A file opened beside the blank window and not in it."
+echo "A file opens in the blank window."
+
 if [ $# = 0 ]; then  # or the menu has another name
     recent='menu items of menu "File" of menu bar item "File" of menu bar 1 whose name is "Open Recent"'
     count=$(osascript -e "tell application \"System Events\" to tell process \"Hex Fiend\" to count ($recent)")

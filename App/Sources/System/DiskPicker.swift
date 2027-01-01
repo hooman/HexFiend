@@ -58,7 +58,10 @@ struct DiskPicker: View {
                 let isWriting = canWrite && disk.isWritable
                 let source = try FileSource(
                     takingOwnershipOf: await disk.open(forWriting: isWriting), path: disk.path)
-                let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
+                let documents = NSDocumentController.shared
+                let document =
+                    try (documents as? DocumentController)?.blankDocument
+                    ?? documents.openUntitledDocumentAndDisplay(true)
                 (document as? Document)?.open(disk, source, canWrite: isWriting)
                 window?.close()
                 problem = nil
