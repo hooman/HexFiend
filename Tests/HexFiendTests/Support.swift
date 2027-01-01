@@ -54,9 +54,17 @@ extension HexView {
     /// ready before that begins.
     func drag(_ points: NSPoint..., clicks: Int = 1, holding modifiers: NSEvent.ModifierFlags = []) throws {
         let (first, last) = (try #require(points.first), try #require(points.last))
+        let script = try points.dropFirst().map { try event(.leftMouseDragged, $0, clicks, modifiers) }
+        try drag(script: script, from: first, to: last, clicks: clicks, holding: modifiers)
+    }
+
+    /// Presses, plays the events, and lets go.
+    func drag(
+        script: [NSEvent], from first: NSPoint, to last: NSPoint, clicks: Int = 1,
+        holding modifiers: NSEvent.ModifierFlags = []
+    ) throws {
         let window = try #require(window as? ScriptedWindow)
-        window.script = try points.dropFirst().map { try event(.leftMouseDragged, $0, clicks, modifiers) }
-        window.script.append(try event(.leftMouseUp, last, clicks, modifiers))
+        window.script = script + [try event(.leftMouseUp, last, clicks, modifiers)]
         mouseDown(with: try event(.leftMouseDown, first, clicks, modifiers))
         #expect(window.script.isEmpty)
     }
