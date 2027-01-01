@@ -24,6 +24,7 @@ swift format lint --strict --recursive Sources Tests App Examples Fuzzing/Source
 Scripts/coverage.sh                            # which lines no test reaches
 Scripts/fuzz.sh 60 script                      # made-up input for one target; Linux only
 Scripts/docs.sh site                           # the documentation; fails if a link is broken
+Scripts/steady.sh                              # that nothing in a window moves without a reason; on a Mac
 ```
 
 - **On Linux** there is no AppKit: `Sources/HexFiend` and `App` are left out without a word. If you changed them there, you have

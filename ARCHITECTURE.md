@@ -104,4 +104,6 @@ AppKit. `HexView` is divided into drawing, input and editing. `HexEditorView` wr
 - Every template that comes with the app runs on random data, to see that it uses nothing that we do not support.
 - A fuzzer makes up input for everything that comes from outside ([why](docs/decisions/0014-hostile-input.md)).
 - The view is tested in a window that is never shown.
+- The windows of the app are tested by going through the View menu: nothing may move without a reason
+  ([why](docs/decisions/0017-steady-windows.md)).
 - CI also builds the app, starts it, opens files in it and takes the pictures that you see in the README.

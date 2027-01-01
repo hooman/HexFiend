@@ -6,15 +6,22 @@ struct DocumentView: View {
     @Bindable var session: Session
     private let settings = Settings.shared
 
+    /// The bytes and the map, without the inspector.
+    static let smallestWidth: CGFloat = 420
+    static let inspectorWidths: ClosedRange<CGFloat> = 260...700
+    static let usualInspectorWidth: CGFloat = 320
+    /// With the line beside it.
+    static let mapWidth: CGFloat = 19
+
     var body: some View {
         HStack(spacing: 0) {
             BytesView(session: session)
             if settings.showsMap {
                 Divider()
-                MapView(session: session).frame(width: 18)
+                MapView(session: session).frame(width: Self.mapWidth - 1)
             }
         }
-        .frame(minWidth: 420, minHeight: 240)
+        .frame(minWidth: Self.smallestWidth, minHeight: 240)
         .safeAreaInset(edge: .top, spacing: 0) { bar }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if settings.showsStatus { StatusBar(session: session) }
@@ -22,7 +29,11 @@ struct DocumentView: View {
         .toolbar { editingTools }
         .inspector(isPresented: $session.showsInspector) {
             InspectorView(session: session)
-                .inspectorColumnWidth(min: 260, ideal: 320, max: 700)
+                .inspectorColumnWidth(
+                    min: Self.inspectorWidths.lowerBound,
+                    ideal: session.look.inspectorWidth,
+                    max: Self.inspectorWidths.upperBound
+                )
                 // Here rather than with the others, so that it stays above the inspector.
                 .toolbar { inspectorTool }
         }
@@ -94,14 +105,23 @@ private struct SessionHexView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> HexView {
         let view = HexView(editor: session.editor)
+        view.style = style
         session.view = view
         view.menu = nil
         return view
     }
 
     func updateNSView(_ view: HexView, context: Context) {
-        view.style = style
         view.highlights = highlights
+        guard view.style != style else { return }
+        // The window follows, so that a line keeps its bytes when the font grows, or gets as many as somebody chose.
+        var columns = view.columns
+        if case .fixed(let number) = style.columns { columns = number }
+        let controller = view.window?.windowController as? DocumentWindowController
+        controller?.rememberPlace()
+        view.style = style
+        // Later, because SwiftUI is still arranging the window.
+        Task { controller?.fit(columns: columns) }
     }
 }
 

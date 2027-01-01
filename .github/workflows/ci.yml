@@ -120,6 +120,9 @@ jobs:
         with:
           name: Hex Fiend
           path: dist/Hex Fiend.zip
+      - name: Check that nothing in a window moves without a reason
+        timeout-minutes: 15
+        run: Scripts/steady.sh
       - name: Take pictures
         timeout-minutes: 12
         run: Scripts/screenshots.sh "$PWD/build/Build/Products/Release/Hex Fiend.app" pictures

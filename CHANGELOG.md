@@ -13,6 +13,8 @@ A new Hex Fiend, written from scratch in Swift for macOS 26. [The triage](docs/T
   and copied as text.
 - **Comparison** that lines up again after inserted bytes, or compares offset by offset.
 - **Map** of the whole file: text, compressed data and zeros at a glance.
+- **Steady windows**: the bytes stay where they are when the inspector opens or you change tabs, and whatever you switch on and
+  off again, everything is as before.
 - **Bits** as a column of their own.
 - **Changed bytes** are red until you save, and you can go from one to the next.
 - **Decode a selection**: Base64, hexadecimal text, zlib, gzip and Deflate, into a new document.

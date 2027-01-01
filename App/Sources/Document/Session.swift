@@ -18,9 +18,21 @@ final class Session {
         var id: Self { self }
     }
 
-    /// The panel that the inspector shows, or showed last.
-    var panel = Panel.data
-    var showsInspector = false
+    /// What this document has in common with the other tabs of its window.
+    var look = WindowLook()
+    var panel: Panel {
+        get { look.panel }
+        set { look.panel = newValue }
+    }
+    var showsInspector: Bool {
+        get { look.showsInspector }
+        set {
+            guard newValue != look.showsInspector else { return }
+            look.showsInspector = newValue
+            (view?.window?.windowController as? DocumentWindowController)?.front
+                .makeRoom(for: .inspector, opens: newValue)
+        }
+    }
     /// The bar above the bytes.
     var bar = Bar.none
     enum Bar { case none, find, replace, jump }

@@ -94,6 +94,56 @@ import Testing
         #expect(view.visibleRange.lowerBound == count / 2)
     }
 
+    @Test func `returns to the same place when the width does`() {
+        let (view, _) = makeView(ByteRope(repeating: 7, count: 100_000))
+        view.style.columns = .automatic
+        func resize(_ widths: [CGFloat]) -> [Int] {
+            widths.map { width in
+                view.setFrameSize(NSSize(width: width, height: 400))
+                return view.columns
+            }
+        }
+        let usual = resize([700])
+        for start in [1003.0, 20_001.5] {
+            view.scroll(toY: start)
+            let bytes = view.visibleRange
+            #expect(Set(resize([500, 1000, 400, 1500]) + usual).count == 4)
+            #expect(view.visibleRange.contains(bytes.lowerBound))
+            #expect(resize([700]) == usual)
+            #expect(view.origin.y == start && view.visibleRange == bytes)
+        }
+        // Somebody scrolls in between: now that place counts.
+        _ = resize([500])
+        view.scroll(toY: 3000)
+        let top = view.visibleRange.lowerBound
+        _ = resize([1000, 400, 700])
+        #expect(view.visibleRange.contains(top))
+        // A larger font makes lines shorter, and then a window can make room for them again.
+        view.style.fontSize = 24
+        _ = resize([1400])
+        #expect(view.visibleRange.contains(top))
+    }
+
+    @Test func `can hold its columns while the width changes`() {
+        let (view, _) = makeView(ByteRope(repeating: 7, count: 100_000))
+        view.style.columns = .automatic
+        view.setFrameSize(NSSize(width: 1500, height: 400))
+        let usual = view.columns
+        view.scroll(toOffset: usual * 101)
+        let bytes = view.visibleRange
+        view.heldColumns = usual - 16
+        for width in [1400.0, 400, 1500] {
+            view.setFrameSize(NSSize(width: width, height: 400))
+            #expect(view.columns == usual - 16 && view.visibleRange.contains(bytes.lowerBound))
+        }
+        #expect(view.columns(forWidth: 1500) == usual)
+        view.style.columns = .fixed(usual + 1)
+        #expect(view.columns == usual + 1)
+        view.style.columns = .automatic
+        view.heldColumns = nil
+        #expect(view.columns == usual && view.visibleRange.contains(bytes.lowerBound))
+    }
+
     @Test func `keeps its place when the number of columns changes`() {
         let (view, _) = makeView(ByteRope(repeating: 7, count: 100_000))
         view.scroll(toOffset: 50_000)

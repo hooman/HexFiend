@@ -22,5 +22,6 @@ the way it is. Comments in the source point here.
 | [14](0014-hostile-input.md) | Hostile input | A fuzzer looks for the attacks that we did not think of. |
 | [15](0015-mac-runner.md) | A Mac of our own | Each job in a virtual machine that is thrown away; strangers use GitHub's. |
 | [16](0016-domain.md) | Places are not numbers | The rules for moving, selecting, editing and drawing have their own types. |
+| [17](0017-steady-windows.md) | Nothing moves without a reason | Off again means as before, and a check goes through the menu to see it. |
 
 To propose a change to one of these, add a page with the next number and link the two.
