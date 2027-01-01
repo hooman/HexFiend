@@ -97,6 +97,7 @@ final class Steadiness {
         defer { group.selectedWindow = selected }
         var expected = await settledScene()
         for window in group.windows {
+            if window !== group.selectedWindow { narrowInspector(in: window) }
             group.selectedWindow = window
             // Right away as well: something that jumps back is still a jump.
             for scene in [scene, await settledScene()] {
@@ -173,6 +174,15 @@ final class Steadiness {
         guard let view = session.view else { return }
         let width = front.frame.width - view.frame.width + view.width(forColumns: columns)
         front.setFrame(NSRect(x: 100, y: 100, width: width, height: 600), display: true)
+    }
+
+    /// Makes an open inspector as narrow as possible. In a hidden tab, macOS 26 does that now and then by itself.
+    private func narrowInspector(in window: NSWindow) {
+        var next: NSView? = (window.windowController?.document as? Document)?.session.view
+        while let view = next, !(view is NSSplitView) { next = view.superview }
+        guard let split = next as? NSSplitView, session.showsInspector else { return }
+        split.setPosition(split.bounds.width - DocumentView.inspectorWidths.lowerBound, ofDividerAt: 0)
+        window.layoutIfNeeded()
     }
 
     private func open(_ file: URL) async {

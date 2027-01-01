@@ -31,9 +31,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         window.delegate = self
         NotificationCenter.default.addObserver(
             self, selector: #selector(dividerDidMove), name: NSSplitView.didResizeSubviewsNotification, object: nil)
-        tabObserver = window.observe(\.tabGroup?.windows) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.shareLook() }
-        }
+        tabObservers = [
+            window.observe(\.tabGroup?.windows) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.shareLook() }
+            },
+            window.observe(\.tabGroup?.selectedWindow, options: .old) { [weak self] _, change in
+                MainActor.assumeIsolated {
+                    if let old = change.oldValue ?? nil { self?.takePlace(of: old) }
+                }
+            },
+        ]
     }
 
     @available(*, unavailable)
@@ -443,7 +450,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     private(set) var look: WindowLook {
         didSet { (document as? Document)?.session.look = look }
     }
-    private var tabObserver: NSKeyValueObservation?
+    private var tabObservers: [NSKeyValueObservation] = []
     /// The group that this tab is in, and how many tabs had joined any group before it.
     private var membership: (group: ObjectIdentifier?, number: Int) = (nil, 0)
     private static var joined = 0
@@ -494,6 +501,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
                 front.fillMargin()
             }
         }
+    }
+
+    /// Comes to the front instead of another tab, with the same size and the same inspector.
+    ///
+    /// An inspector that opens in a hidden tab doesn't always get the width that we ask for. On macOS 26 it is now and then as narrow as
+    /// possible. AppKit then fits the window to it, and would do so in front of everybody.
+    private func takePlace(of old: NSWindow) {
+        guard isInFront, let window, old !== window else { return }
+        if window.frame != old.frame { window.setFrame(old.frame, display: false) }
+        window.layoutIfNeeded()
+        moveDivider(to: look.inspectorWidth)
+        // In case that SwiftUI has only now begun to arrange it.
+        Task { fillMargin() }
     }
 
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { (document as? NSDocument)?.undoManager }
