@@ -20,7 +20,7 @@ immutable value can go to any thread, and needs no explanation.
 
 **Each rule has one home.** The second time that you write the same arithmetic or the same check, move it to the type that owns the
 rule. The groups of bytes were once worked out in three places, and ⌥→ did not stop where the display had its gaps. Now
-`HexLayout` answers for all of them, and `HexEditor` trims each new state in one place, wherever it comes from.
+`Grid` answers for all of them, and `HexEditor` trims each new state in one place, wherever it comes from.
 
 **Logic does not live in a view.** What can be decided without a window belongs into a package target, where a test reaches it, also
 on Linux. `HexFiendModels` is the place for what only the app needs; it says as a value what is wrong, and the app finds the words.
