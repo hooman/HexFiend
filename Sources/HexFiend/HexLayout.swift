@@ -161,8 +161,7 @@ struct HexLayout: Equatable {
     ///
     /// - Parameter offset: From 0 to `count`. The unit at `count` is what there is of its group or line, and may be empty.
     func range(of unit: Unit, around offset: Int) -> Range<Int> {
-        let stretch = grid.unit(unit, at: Extent(Length(count)).gap(near: Length(offset)))
-        return Int(stretch.start.offset.bytes)..<Int(stretch.end.offset.bytes)
+        Range(grid.unit(unit, at: Extent(Length(count)).gap(near: Length(offset))))
     }
 
     // MARK: Columns

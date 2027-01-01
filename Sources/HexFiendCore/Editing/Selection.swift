@@ -75,6 +75,11 @@ extension Cursor {
     }
 }
 
+extension Range where Bound == Int {
+    /// Turns places back into offsets.
+    package init(_ stretch: Stretch) { self = Int(stretch.start.offset.bytes)..<Int(stretch.end.offset.bytes) }
+}
+
 extension Selection {
     /// Selects what a movement led to.
     package init(_ cursor: Cursor) {
