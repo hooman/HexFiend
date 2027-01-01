@@ -36,8 +36,11 @@ public struct Length: Comparable, Sendable, ExpressibleByIntegerLiteral {
     /// What is left of `a` after as many whole `b` as fit in it.
     public static func % (a: Length, b: Length) -> Length { Length(a.bytes % b.bytes) }
 
+    /// How many whole `b` fit in `a`. A plain number: a length divided by a length has no unit.
+    public static func / (a: Length, b: Length) -> Int64 { a.bytes / b.bytes }
+
     /// The length so many times, such as a number of lines.
-    public static func * (a: Length, times: Int) -> Length { Length(a.bytes * Int64(times)) }
+    public static func * (a: Length, times: some BinaryInteger) -> Length { Length(a.bytes * Int64(times)) }
 }
 
 /// A place between two bytes, where a caret can stand. A document of 3 bytes has 4 of them: |a|b|c|

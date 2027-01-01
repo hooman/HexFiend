@@ -9,7 +9,7 @@ The reasons behind the design are in [docs/decisions](docs/decisions/README.md).
 
 | Folder | What is in it | Runs on |
 |---|---|---|
-| [`Sources/HexFiendDomain`](Sources/HexFiendDomain) | The rules for moving, selecting and editing: places, lines and groups, the cursor, what an edit does to marks | any actor; macOS, Linux |
+| [`Sources/HexFiendDomain`](Sources/HexFiendDomain) | The rules for moving, selecting, editing and drawing: places, lines and groups, the cursor, what an edit does to marks, where each byte is drawn | any actor; macOS, Linux |
 | [`Sources/HexFiendCore`](Sources/HexFiendCore) | The engine: bytes, editing, searching, comparing, saving | any actor; macOS, Linux |
 | [`Sources/HexFiendTemplates`](Sources/HexFiendTemplates) | Explains binary formats with Tcl scripts | a thread of its own; macOS, Linux |
 | [`Sources/HexFiend`](Sources/HexFiend) | The view that shows and edits bytes | the main actor; macOS |
@@ -33,8 +33,8 @@ the main actor, the engine to none.
 
 ### Showing
 
-`HexView` asks its `HexLayout` which lines are visible, reads those bytes from the rope and draws them. When you scroll,
-it does that again.
+`HexView` asks which lines are visible, reads those bytes from the rope and draws them. The answer comes from the
+`Picture` in the domain, through a `HexLayout`. When you scroll, it does that again.
 
 ![The hex view](docs/images/hexview.svg)
 
@@ -85,8 +85,9 @@ rolling checksum, starting with large blocks, and then looks closely at what lie
 bytes. `TemplateHost` adds the commands that read fields and build the tree. `TemplateLibrary` finds the templates that
 suit a file.
 
-**The view** ([`HexFiend`](Sources/HexFiend)). `HexLayout` is geometry and has no view in it. `HexView` is divided into
-drawing, input and editing. `HexEditorView` wraps it for SwiftUI.
+**The view** ([`HexFiend`](Sources/HexFiend)). Where everything is comes from
+[`Picture`](Sources/HexFiendDomain/Picture.swift) in the domain; `HexLayout` translates it into the numbers of
+AppKit. `HexView` is divided into drawing, input and editing. `HexEditorView` wraps it for SwiftUI.
 
 **The app** ([`App/Sources`](App/Sources)). `Session` is all that one window shows. `MainMenu` lists all commands.
 `Document` reads and saves. Each panel is one file. `FindModel` and `ComparisonModel` are in

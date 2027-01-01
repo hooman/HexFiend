@@ -45,11 +45,7 @@ extension HexView {
 
     /// The unit under the mouse, or the gap that is nearest to it if there is no unit.
     private func target(of event: NSEvent, _ unit: GridUnit?, in area: HexLayout.Area) -> Stretch {
-        let (layout, place) = (hexLayout, place(of: event))
-        let gap = layout.gap(at: place, in: area)
-        let range = unit.map { layout.range(of: $0, at: place, in: area) } ?? gap..<gap
-        let extent = Extent(Length(layout.count))
-        return Stretch(extent.gap(near: Length(range.lowerBound)), extent.gap(near: Length(range.upperBound)))
+        hexLayout.target(unit, at: place(of: event), in: area)
     }
 
     /// Follows the mouse until the button comes up, scrolling when it leaves the view.

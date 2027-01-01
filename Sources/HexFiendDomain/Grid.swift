@@ -16,6 +16,20 @@ public enum Direction: Sendable {
     case forward
 }
 
+/// One line of the picture. A number of lines and a number of bytes cannot be confused.
+///
+/// - Invariant: The greater its number, the further down it is. Test: `a line reaches from its top to the next one`.
+public struct Line: Comparable, Sendable {
+    /// Counted from zero, at the start of the document.
+    public let number: Int64
+
+    /// Takes the number of a line. Whether the document has so many is not checked.
+    public init(_ number: Int64) { self.number = number }
+
+    /// Whether `a` is above `b`.
+    public static func < (a: Line, b: Line) -> Bool { a.number < b.number }
+}
+
 /// How bytes are arranged in lines and groups.
 ///
 /// Nothing outside this type may do this arithmetic, so that the mouse, the keyboard and the picture cannot disagree.
@@ -23,6 +37,7 @@ public enum Direction: Sendable {
 /// - Invariant: A line and a group have at least one byte. Test: `a line has at least one byte`.
 /// - Invariant: Units follow each other without a hole, and none crosses the end of its line.
 ///   Test: `units cover everything, line by line`.
+/// - Invariant: A line and a column together lead back to the offset. Test: `lines and columns lead back to the byte`.
 public struct Grid: Equatable, Sendable {
     /// How long a line is.
     public let columns: Length
@@ -35,9 +50,18 @@ public struct Grid: Equatable, Sendable {
         self.group = max(group, 1)
     }
 
+    /// The line that an offset is in, also if no document is that long.
+    public func line(of offset: Length) -> Line { Line(offset / columns) }
+
+    /// How far an offset is from the start of its line.
+    public func column(of offset: Length) -> Length { offset % columns }
+
+    /// The offset at which a line begins, or would if the document were long enough.
+    public func start(of line: Line) -> Length { columns * line.number }
+
     /// The unit that begins at a gap or goes around it. At the end of the document it is what there is of one, and may be empty.
     public func unit(_ unit: GridUnit, at gap: Gap) -> Stretch {
-        let column = gap.offset % columns
+        let column = column(of: gap.offset)
         let line = gap.moved(by: 0 - column)
         let length =
             switch unit {

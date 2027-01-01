@@ -15,7 +15,7 @@ elastic scrolling, scroll bars and momentum exactly as the system does them.
 ![How the hex view is built](../images/hexview.svg)
 
 Drawing is fast because of what is *not* done: no attributed strings and no layout of text. The font is monospaced, so
-[`HexLayout`](../../Sources/HexFiend/HexLayout.swift) computes positions, and glyphs of one colour go to Core Graphics
+[`Picture`](../../Sources/HexFiendDomain/Picture.swift) computes positions, and glyphs of one colour go to Core Graphics
 in one call.
 
 ## Alternatives
@@ -27,4 +27,5 @@ in one call.
 ## Consequences
 
 - Positions are `Double`s. They are exact to a fraction of a point up to 2⁵⁰ bytes, which the tests check.
-- `HexLayout` is a value without a view, so that clicking, selecting and drawing can be tested without a window.
+- `Picture` is a value without a view ([why it is in the domain](0016-domain.md)), so that clicking,
+  selecting and drawing can be tested without a window.

@@ -114,4 +114,10 @@ public struct HexStyle: Equatable, Codable, Sendable {
         // `firstOffset` can be any number. Wrapping shows a strange offset, where trapping would take the app down.
         String(offset &+ firstOffset, radix: offsetFormat == .decimal ? 10 : 16, uppercase: true).padded(to: digits)
     }
+
+    /// How many digits the offsets need in a document of so many bytes. At least eight.
+    func offsetDigits(forCount count: Int) -> Int {
+        let last = max(0, count &+ firstOffset)  // wraps around at worst, and then only the width is off
+        return max(8, String(last, radix: offsetFormat == .decimal ? 10 : 16).count)
+    }
 }
