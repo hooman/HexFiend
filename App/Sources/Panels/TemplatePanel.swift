@@ -177,7 +177,7 @@ struct TemplatePanel: View {
 
     private func bookmark(_ node: TemplateNode) {
         session.editor.select(node.range)
-        session.editor.addBookmark(label: node.label, named: String(localized: "Add Bookmark"))
+        session.editor.addBookmark(label: session.bookmarkName(node.label), named: String(localized: "Add Bookmark"))
     }
 
     private func copy(_ text: String) {

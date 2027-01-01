@@ -4,8 +4,8 @@ Mark places that you want to come back to.
 
 ## Overview
 
-Select some bytes and press ⌘D. They get a colour, and an entry in the list of bookmarks, where you can give them a name.
-⌘3 shows the list. ⌥⌘↓ and ⌥⌘↑ go from one to the next.
+Select some bytes and press ⌘D. They get a colour and a name, such as *Bookmark* and then *Bookmark 2*. Click the name in the list
+of bookmarks to change it. ⌘3 shows the list. ⌥⌘↓ and ⌥⌘↑ go from one to the next.
 
 ![Two marked places in the bytes, and the list of bookmarks beside them.](bookmarks)
 
