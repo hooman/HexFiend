@@ -27,6 +27,8 @@ struct DocumentView: View {
                 .toolbar { inspectorTool }
         }
         .animation(.snappy(duration: 0.18), value: session.bar)
+        // Another document in this window gets new views, with nothing left of the one before.
+        .id(ObjectIdentifier(session))
     }
 
     @ViewBuilder private var bar: some View {

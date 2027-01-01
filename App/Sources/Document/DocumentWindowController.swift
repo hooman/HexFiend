@@ -25,6 +25,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Windows are made in code.") }
 
+    /// Shows another document from now on.
+    func show(_ session: Session) {
+        (contentViewController as? NSHostingController<DocumentView>)?.rootView = DocumentView(session: session)
+        // Whoever opened the document may want to scroll right away, and that needs the new hex view.
+        window?.layoutIfNeeded()
+        // The window may be the main one already, and then it does not become that again.
+        Task { focusIfNew() }
+    }
+
     func windowDidBecomeMain(_ notification: Notification) {
         // SwiftUI makes the views of a new window a moment later.
         Task { focusIfNew() }

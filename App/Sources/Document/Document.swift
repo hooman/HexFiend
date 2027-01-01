@@ -56,8 +56,30 @@ final class Document: NSDocument {
         set { super.displayName = newValue }
     }
 
-    override func makeWindowControllers() {
-        let controller = DocumentWindowController(session: session)
+    /// Whether nobody has done anything with this document yet.
+    ///
+    /// Something that was typed and undone counts: it can still be redone.
+    var isBlank: Bool {
+        fileURL == nil && provisionalName == nil && session.editor.count == 0 && !isDocumentEdited
+            && undoManager?.canUndo != true && undoManager?.canRedo != true && windowForSheet?.attachedSheet == nil
+    }
+
+    override func makeWindowControllers() { move(into: DocumentWindowController(session: session)) }
+
+    /// Takes the place of a blank document, which closes. The window stays where it is, as large as it is.
+    func takeWindow(from blank: Document) {
+        guard let controller = blank.windowControllers.first as? DocumentWindowController else {
+            return makeWindowControllers()
+        }
+        // The inspector belongs to the window for whoever opened it there.
+        (session.showsInspector, session.panel) = (blank.session.showsInspector, blank.session.panel)
+        blank.removeWindowController(controller)
+        controller.show(session)
+        move(into: controller)
+        blank.close()
+    }
+
+    private func move(into controller: DocumentWindowController) {
         addWindowController(controller)
         session.template.chooseAutomatically(
             fileName: session.fileName, type: fileType.flatMap { UTType($0) } ?? typeOfFile)
