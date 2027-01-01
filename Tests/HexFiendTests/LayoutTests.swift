@@ -74,6 +74,23 @@ import Testing
         }
     }
 
+    /// A window that follows its bytes asks for this again and again while somebody drags its edge.
+    @Test(arguments: [0, 4, 8, 12]) func `says how wide a view its bytes need`(group: Int) {
+        let view = HexView(editor: HexEditor(ByteRope(Array(repeating: 0, count: 5000))))
+        view.style.bytesPerGroup = group
+        for width in stride(from: 400.0, to: 2500, by: 13) {
+            let columns = view.columns(forWidth: width)
+            let needed = view.width(forColumns: columns)
+            view.setFrameSize(NSSize(width: needed, height: 300))
+            #expect(view.columns == columns)
+            // A single group stays whole, even if it is too wide.
+            guard columns > max(group, 4) else { continue }
+            #expect(needed <= width.rounded(.up) && view.columns(forWidth: needed - 1) < columns)
+        }
+        view.style.columns = .fixed(20)
+        #expect(view.columns == 20 && view.columns(forWidth: 100) == 20 && view.width(forColumns: 20) > 100)
+    }
+
     @Test func `covers a selection line by line`() {
         let layout = layout { $0.columns = .fixed(16) }
         let rectangles = layout.rectangles(for: 10..<40, in: .text, rows: 0..<10)

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import HexFiend
 
 /// What people have set, shared by all windows and kept from one start to the next.
@@ -20,7 +20,15 @@ final class Settings {
     /// Whether to keep bookmarks when a file is closed.
     var keepsBookmarks: Bool { didSet { defaults.set(keepsBookmarks, forKey: "keepsBookmarks") } }
     /// Whether windows show the map of the file beside the bytes.
-    var showsMap: Bool { didSet { defaults.set(showsMap, forKey: "showsMap") } }
+    var showsMap: Bool {
+        didSet {
+            defaults.set(showsMap, forKey: "showsMap")
+            guard showsMap != oldValue else { return }
+            for window in NSApp.windows {
+                (window.windowController as? DocumentWindowController)?.makeRoom(for: .map, opens: showsMap)
+            }
+        }
+    }
     /// Whether windows show the bar at the bottom.
     var showsStatus: Bool { didSet { defaults.set(showsStatus, forKey: "showsStatus") } }
     /// Whether the inspector reads numbers with the most significant byte first.

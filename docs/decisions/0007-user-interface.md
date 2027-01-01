@@ -20,6 +20,8 @@ inspector beside them has one panel at a time. All else is in the menus.
 
 ![The parts of a window](../images/window.svg)
 
+What may move in a window, and when, is [a decision of its own](0017-steady-windows.md).
+
 ## Consequences
 
 - The app and the hex view run on the main actor by default, the engine does not. The compiler checks the border.

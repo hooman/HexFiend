@@ -32,11 +32,13 @@ public final class HexView: NSView {
         didSet {
             guard style != oldValue else { return }
             // Another font or number of columns moves everything. Keep what was at the top there.
-            let top = visibleRange(in: makeLayout(oldValue)).lowerBound
+            let top = keptPlace?.offset ?? visibleRange(in: makeLayout(oldValue)).lowerBound
             applyStyle()
             guard window != nil, isScrollable else { return }
             layoutSubtreeIfNeeded()
-            scroll(toRow: hexLayout.row(of: top))
+            scroll(toRow: hexLayout.row(of: min(top, editor.count)))
+            // Lines may have another height now, so only the byte counts, not where it was.
+            kept = (Place(offset: top, position: nil), origin.y)
         }
     }
 
@@ -156,14 +158,52 @@ public final class HexView: NSView {
     var hexLayout: HexLayout { makeLayout(style) }
 
     private func makeLayout(_ style: HexStyle) -> HexLayout {
-        HexLayout(style: style, metrics: metrics, count: editor.count, availableWidth: availableWidth)
+        var style = style
+        if let heldColumns, style.columns == .automatic { style.columns = .fixed(heldColumns) }
+        return HexLayout(style: style, metrics: metrics, count: editor.count, availableWidth: availableWidth)
     }
 
-    /// The width for bytes: everything except a scroller that does not lie on top, as with a mouse.
-    private var availableWidth: CGFloat {
-        guard isScrollable, NSScroller.preferredScrollerStyle == .legacy else { return bounds.width }
-        return bounds.width - NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+    /// The width for bytes.
+    private var availableWidth: CGFloat { bounds.width - scrollerWidth }
+
+    /// The width of a scroller that does not lie on top, as with a mouse; otherwise zero.
+    private var scrollerWidth: CGFloat {
+        guard isScrollable, NSScroller.preferredScrollerStyle == .legacy else { return 0 }
+        return NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
+
+    /// The number of bytes in a line right now.
+    public var columns: Int { hexLayout.columns }
+
+    /// How wide the view has to be for so many bytes in a line, in whole points. In a wider one, the rest stays empty.
+    ///
+    /// Use it to make a window as wide as its bytes, for example while somebody resizes it.
+    public func width(forColumns columns: Int) -> CGFloat {
+        var style = style
+        style.columns = .fixed(columns)
+        return (makeLayout(style).width + scrollerWidth).rounded(.up)
+    }
+
+    /// How many bytes would be in a line if the view had another width.
+    public func columns(forWidth width: CGFloat) -> Int {
+        HexLayout(style: style, metrics: metrics, count: editor.count, availableWidth: width - scrollerWidth).columns
+    }
+
+    /// So many bytes in a line, whatever the width is, instead of as many as fit.
+    ///
+    /// When something slides in or out beside the view, its width changes in many small steps. Set this meanwhile to the number that
+    /// fits in the end, and the lines change only once. A fixed number in the style counts more.
+    public var heldColumns: Int? {
+        get { held }
+        set {
+            guard newValue != held else { return }
+            keepPlace {
+                held = newValue
+                refresh()
+            }
+        }
+    }
+    private var held: Int?
 
     /// The scroll position.
     var origin: CGPoint { isScrollable ? scrollView.contentView.bounds.origin : .zero }
@@ -194,14 +234,41 @@ public final class HexView: NSView {
     }
 
     public override func setFrameSize(_ newSize: NSSize) {
-        // A new width may change the number of columns. Keep the first visible byte where it is.
-        let top = visibleRange.lowerBound
-        let columns = hexLayout.columns
-        super.setFrameSize(newSize)
-        guard isScrollable, hexLayout.columns != columns else { return }
-        layoutSubtreeIfNeeded()
-        scroll(toRow: hexLayout.row(of: top))
+        keepPlace { super.setFrameSize(newSize) }
     }
+
+    /// Does something that may change the number of columns, and keeps the first visible byte where it is.
+    private func keepPlace(during change: () -> Void) {
+        let before = hexLayout.columns
+        let place = keptPlace ?? Place(offset: visibleRange.lowerBound, position: (before, origin.y))
+        change()
+        let columns = hexLayout.columns
+        guard isScrollable, columns != before else { return }
+        layoutSubtreeIfNeeded()
+        if let (oldColumns, y) = place.position, oldColumns == columns {
+            scroll(toY: y)
+        } else {
+            scroll(toRow: hexLayout.row(of: min(place.offset, editor.count)))
+        }
+        kept = (place, origin.y)
+    }
+
+    /// What somebody was looking at before the number of columns changed.
+    private struct Place {
+        /// The first visible byte.
+        var offset: Int
+        /// The number of columns and the scroll position, to return to exactly that.
+        var position: (columns: Int, y: CGFloat)?
+    }
+
+    /// The place to keep, and the scroll position that came of it.
+    private var kept: (place: Place, y: CGFloat)?
+
+    /// The place to keep, unless somebody has scrolled since.
+    ///
+    /// The width often changes many times in a row. Each time, the first byte moves to the start of a line, and what is first after
+    /// that would lead further and further up.
+    private var keptPlace: Place? { kept?.y == origin.y ? kept?.place : nil }
 
     // MARK: Scrolling
 
