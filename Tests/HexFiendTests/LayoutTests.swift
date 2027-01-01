@@ -1,5 +1,6 @@
 import AppKit
 import HexFiend
+import HexFiendDomain
 import Testing
 
 @testable import HexFiend

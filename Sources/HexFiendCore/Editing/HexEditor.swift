@@ -1,3 +1,4 @@
+package import HexFiendDomain
 public import Observation
 
 /// The state of one editing session: the bytes, the selection, the bookmarks, and the rules for changing them.
@@ -106,17 +107,12 @@ public final class HexEditor {
     ///   - distance: How many bytes to move; negative is backward. Too many leads to the start or the end.
     ///   - extending: Whether the other end of the selection stays put.
     public func moveCaret(by distance: Int, extending: Bool = false) {
-        // Cut to size first, so that "as far as possible" can be said with `Int.max` without overflowing below.
-        let distance = min(max(distance, -count), count)
-        var selection = selection
-        if extending || selection.isCaret {
-            selection.moveCaret(to: selection.caret + distance, extending: extending)
-        } else {
-            // As in text, an arrow key first drops the selection at the edge it points to.
-            let edge = distance < 0 ? selection.bounds.lowerBound : selection.bounds.upperBound
-            selection = Selection(caret: abs(distance) == 1 ? edge : edge + distance)
-        }
-        select(selection)
+        move { $0.moved(by: Length(distance), isExtending: extending) }
+    }
+
+    /// Changes the selection by the rules for moving around, which are in ``Cursor``.
+    package func move(_ next: (Cursor) -> Cursor) {
+        select(Selection(next(Cursor(selection, in: Extent(Length(count))))))
     }
 
     // MARK: Editing

@@ -1,4 +1,5 @@
 internal import CoreGraphics
+internal import HexFiendDomain
 
 /// Where everything is: the arithmetic between bytes and points, with nothing in it that needs a screen.
 ///
@@ -18,7 +19,7 @@ struct HexLayout: Equatable {
     enum Area: CaseIterable, Equatable { case offsets, hex, binary, text }
 
     /// What a click or a key takes as one. Without groups, a group is a single byte.
-    enum Unit { case byte, group, line }
+    typealias Unit = GridUnit
 
     let metrics: Metrics
     /// The number of bytes in a line.
@@ -29,7 +30,8 @@ struct HexLayout: Equatable {
     let digits: Int
     /// Where the wider gaps are. Without groups, further apart than any line is long.
     private let bytesPerGroup: Int
-    private let hasGroups: Bool
+    /// How the bytes are arranged, for the mouse and the keyboard.
+    let grid: Grid
     private let shown: [Area]
     private let starts: [Area: CGFloat]
     /// How wide everything is together.
@@ -91,7 +93,7 @@ struct HexLayout: Equatable {
         self.count = count
         self.digits = digits
         self.shown = shown
-        self.hasGroups = hasGroups
+        grid = Grid(columns: Length(columns), group: hasGroups ? Length(group) : 1)
         bytesPerGroup = group
     }
 
@@ -155,22 +157,12 @@ struct HexLayout: Equatable {
 
     // MARK: Units
 
-    /// The byte, group or line around a byte, as the display shows it: groups begin anew in each line, and the last one is
-    /// shorter if they do not divide it.
-    ///
-    /// Nothing outside this type may do this arithmetic, so that the mouse, the keyboard and the picture cannot disagree.
+    /// The byte, group or line around a byte, as the display shows it. The rules are in ``Grid``.
     ///
     /// - Parameter offset: From 0 to `count`. The unit at `count` is what there is of its group or line, and may be empty.
     func range(of unit: Unit, around offset: Int) -> Range<Int> {
-        let length =
-            switch unit {
-            case .byte: 1
-            case .group: hasGroups ? bytesPerGroup : 1
-            case .line: columns
-            }
-        let lineStart = offset - column(of: offset)
-        let start = offset - column(of: offset) % length
-        return start..<min(start + length, lineStart + columns, count)
+        let stretch = grid.unit(unit, at: Extent(Length(count)).gap(near: Length(offset)))
+        return Int(stretch.start.offset.bytes)..<Int(stretch.end.offset.bytes)
     }
 
     // MARK: Columns
