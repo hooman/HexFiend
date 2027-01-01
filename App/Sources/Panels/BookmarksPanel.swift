@@ -1,4 +1,5 @@
 import HexFiend
+import HexFiendModels
 import SwiftUI
 
 /// Lists the bookmarks. They have a name, a colour and an extent, and edits move them along.
@@ -93,8 +94,13 @@ extension Session {
             let start = min(editor.selection.caret, editor.count - 1)
             editor.select(start..<start + 1)
         }
-        editor.addBookmark(named: String(localized: "Add Bookmark"))
+        editor.addBookmark(label: bookmarkName(), named: String(localized: "Add Bookmark"))
         show(.bookmarks)
+    }
+
+    /// What to call a new bookmark, so that it can be told from the others.
+    func bookmarkName(_ wanted: String = "") -> String {
+        editor.newBookmarkName(wanted, usual: String(localized: "Bookmark"))
     }
 
     /// A property of a bookmark, to change it in a control.
