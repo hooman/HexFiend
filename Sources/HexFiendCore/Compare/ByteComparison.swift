@@ -231,7 +231,7 @@ private struct Comparer {
                 while x < bytesA.count, x - diagonal < bytesB.count, bytesA[x] == bytesB[x - diagonal] { x += 1 }
                 furthest[middle + diagonal] = x
                 guard x < bytesA.count || x - diagonal < bytesB.count else {
-                    return reportPath(history, middle: middle, a, b)
+                    return reportPath(history, middle: middle, a, b, bytesA, bytesB)
                 }
             }
         }
@@ -239,7 +239,9 @@ private struct Comparer {
     }
 
     /// Walks back along the winning path and reports each stretch of edits, joining those a couple of bytes apart.
-    private mutating func reportPath(_ history: [[Int]], middle: Int, _ a: Range<Int>, _ b: Range<Int>) {
+    private mutating func reportPath(
+        _ history: [[Int]], middle: Int, _ a: Range<Int>, _ b: Range<Int>, _ bytesA: [UInt8], _ bytesB: [UInt8]
+    ) {
         var steps: [ByteComparison.Difference] = []
         var (x, y) = (a.count, b.count)
         for (edits, furthest) in history.enumerated().dropFirst().reversed() {
@@ -256,7 +258,20 @@ private struct Comparer {
                     right: b.lowerBound + startY..<b.lowerBound + startY + (isInsertion ? 1 : 0)))
             (x, y) = (startX, startY)
         }
+        let first = differences.count
         for step in steps.reversed() { report(step.left, step.right, joiningWithin: 2) }
+        // Joining can take in bytes that agree at an end. From “dog” to “cat and dog” nothing changed, something was added.
+        for index in first..<differences.count {
+            var (left, right) = (differences[index].left, differences[index].right)
+            func agree(_ x: Int, _ y: Int) -> Bool { bytesA[x - a.lowerBound] == bytesB[y - b.lowerBound] }
+            while !left.isEmpty, !right.isEmpty, agree(left.upperBound - 1, right.upperBound - 1) {
+                (left, right) = (left.dropLast(), right.dropLast())
+            }
+            while !left.isEmpty, !right.isEmpty, agree(left.lowerBound, right.lowerBound) {
+                (left, right) = (left.dropFirst(), right.dropFirst())
+            }
+            differences[index] = .init(left: left, right: right)
+        }
     }
 
     // MARK: In place

@@ -5,29 +5,42 @@ public import AppKit
 /// A view can have several of these, one on top of the other. Each may hold millions of ranges: only those on screen are
 /// looked at.
 public struct Highlights {
+    /// How to mark the ranges. Each look can be told from the others without seeing its colour.
+    public enum Look: Sendable {
+        /// Fill the background.
+        case background
+        /// Draw a line under the bytes.
+        case underline
+        /// Draw dots under the bytes.
+        case dottedUnderline
+        /// Point at the place before the first byte of each range, as if to say that something is missing there. The ranges may be
+        /// empty.
+        case gap
+    }
+
     /// The ranges, in order and without overlaps.
     public let ranges: [Range<Int>]
-    /// The colour behind the bytes.
+    /// The colour behind the bytes, or that of the lines.
     public var color: NSColor
-    /// Whether to draw a line under the bytes rather than fill their background.
-    public var isUnderline: Bool
+    /// How the ranges are marked.
+    public var look: Look
 
     /// Creates highlights.
     ///
     /// - Parameters:
     ///   - ranges: The ranges to mark, sorted and without overlaps. Nobody checks; if they are not, some do not show.
-    ///   - color: The colour behind the bytes. It should let the text show through.
-    ///   - isUnderline: Whether to draw a line instead.
-    public init(_ ranges: [Range<Int>], color: NSColor, isUnderline: Bool = false) {
+    ///   - color: The colour. Behind the bytes, it should let the text show through.
+    ///   - look: How to mark the ranges.
+    public init(_ ranges: [Range<Int>], color: NSColor, look: Look = .background) {
         self.ranges = ranges
         self.color = color
-        self.isUnderline = isUnderline
+        self.look = look
     }
 
-    /// The ranges that touch a part of the document.
+    /// The ranges that touch a part of the document, and the empty ones at its ends.
     func ranges(touching part: Range<Int>) -> ArraySlice<Range<Int>> {
-        let first = ranges.partitionPoint { $0.upperBound <= part.lowerBound }
-        let end = ranges.partitionPoint { $0.lowerBound < part.upperBound }
+        let first = ranges.partitionPoint { $0.upperBound < part.lowerBound + ($0.isEmpty ? 0 : 1) }
+        let end = ranges.partitionPoint { $0.lowerBound < part.upperBound + ($0.isEmpty ? 1 : 0) }
         return first < end ? ranges[first..<end] : []
     }
 }

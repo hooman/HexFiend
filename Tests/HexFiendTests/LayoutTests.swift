@@ -119,4 +119,12 @@ import Testing
         #expect(Array(highlights.ranges(touching: 102..<121)) == [100..<103, 110..<113, 120..<123])
         #expect(highlights.ranges(touching: 103..<110).isEmpty)
     }
+
+    @Test func `finds empty highlights, also at the ends`() {
+        let highlights = Highlights([0..<0, 5..<9, 9..<9, 16..<16, 20..<20], color: .red, look: .gap)
+        #expect(Array(highlights.ranges(touching: 0..<9)) == [0..<0, 5..<9, 9..<9])
+        #expect(Array(highlights.ranges(touching: 9..<16)) == [9..<9, 16..<16])
+        #expect(Array(highlights.ranges(touching: 20..<20)) == [20..<20])
+        #expect(highlights.ranges(touching: 10..<15).isEmpty)
+    }
 }

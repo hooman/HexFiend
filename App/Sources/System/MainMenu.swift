@@ -222,7 +222,7 @@ enum MainMenu {
                 set(setting, to: !value(of: setting))
             }
         }
-        // A comparison has neither a map nor a bar with the offset.
+        // A comparison has neither a map nor a bar with the offset, and its marks are about the other side.
         let isDocument = { ComparisonWindow.current == nil }
         func resize(_ title: String.LocalizationValue, _ key: String, _ change: @escaping (Double) -> Double)
             -> NSMenuItem
@@ -279,7 +279,7 @@ enum MainMenu {
                 submenu(
                     "Zeros",
                     choices(\.style.zeros, [("Like Other Bytes", .normal), ("Gray", .dimmed), ("Hidden", .hidden)])),
-                toggle("Changed Bytes in Red", \.style.showsEdits),
+                toggle("Mark Changed Bytes", \.style.showsEdits, isEnabled: isDocument),
                 line,
                 resize("Bigger", "+") { $0 + 1 },
                 resize("Smaller", "-") { $0 - 1 },

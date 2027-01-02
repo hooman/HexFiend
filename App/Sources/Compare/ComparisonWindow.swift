@@ -86,8 +86,7 @@ private struct ComparisonView: View {
             HStack {
                 Text(model.summary).font(.callout).monospacedDigit()
                 Spacer()
-                Text("Red bytes are only on the left, green ones only on the right.")
-                    .font(.callout).foregroundStyle(.secondary)
+                Legend()
             }
             .padding(.horizontal, 12)
             .frame(height: 26)
@@ -116,7 +115,14 @@ private struct ComparisonView: View {
     private func side(_ side: ByteComparison.Side) -> some View {
         let content = model.content(side)
         let color = side == .left ? NSColor.systemRed : .systemGreen
-        let highlights = Highlights(model.differences(on: side), color: color.withAlphaComponent(0.25))
+        let marks = model.marks(on: side)
+        // Red and green look the same to many people. The lines say more than the colours, and are black to be easy to see.
+        let highlights = [
+            Highlights(model.differences(on: side), color: color.withAlphaComponent(0.25)),
+            Highlights(marks.changed, color: .labelColor, look: .underline),
+            Highlights(marks.added, color: .labelColor, look: .dottedUnderline),
+            Highlights(marks.missing, color: .labelColor, look: .gap),
+        ]
         return VStack(spacing: 0) {
             Text(content.name).font(.callout.bold()).lineLimit(1).truncationMode(.middle).padding(6)
             Divider()
@@ -127,7 +133,39 @@ private struct ComparisonView: View {
     private func style(_ content: ComparisonModel.Side) -> HexStyle {
         var style = settings.values.style
         style.firstOffset += content.start
+        // Here, red and lines are about the other side, not about what was changed since saving.
+        style.showsEdits = false
         return style
+    }
+}
+
+/// What the lines under the bytes mean. Each text has the line that it is about.
+private struct Legend: View {
+    var body: some View {
+        HStack(spacing: 16) {
+            Text("Changed", comment: "Underlined, as an example: these bytes are different on the other side.")
+                .overlay(alignment: .bottom) { Line().stroke(style: StrokeStyle(lineWidth: 1.5)).frame(height: 1.5) }
+            Text("Only on this side", comment: "Underlined with dots, as an example: the other side has no such bytes.")
+                .overlay(alignment: .bottom) {
+                    // The underline with dots that text can have looks like dashes, unlike the one under the bytes.
+                    Line().stroke(style: StrokeStyle(lineWidth: 1.5, dash: [1.5, 2])).frame(height: 1.5)
+                }
+            HStack(spacing: 4) {
+                Image(systemName: "arrowtriangle.up.fill").font(.system(size: 7)).accessibilityHidden(true)
+                Text("Missing here", comment: "After a small triangle: the other side has more bytes at this place.")
+            }
+        }
+        .font(.callout)
+        .lineLimit(1)
+    }
+}
+
+private nonisolated struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
     }
 }
 
@@ -136,13 +174,13 @@ private struct ComparedBytes: NSViewRepresentable {
     let views: PairedViews
     let side: ByteComparison.Side
     let style: HexStyle
-    let highlights: Highlights
+    let highlights: [Highlights]
 
     func makeNSView(context: Context) -> HexView { views.makeView(side, of: model) }
 
     func updateNSView(_ view: HexView, context: Context) {
         view.style = style
-        view.highlights = [highlights]
+        view.highlights = highlights
     }
 }
 

@@ -29,6 +29,17 @@ struct ComparisonTests {
         #expect(try await check([], [5]) == [.init(left: 0..<0, right: 0..<1)])
     }
 
+    @Test func `bytes before an equal one are not a change of it`() async throws {
+        // The shortest way finds the d of “and”, and then joins what is around it.
+        let (dog, more) = (ByteRope("A lazy dog sleeps.".utf8), ByteRope("a lazy cat and dog sleeps!".utf8))
+        let added = ByteComparison.Difference(left: 7..<7, right: 7..<15)
+        #expect(try await ByteComparison(of: dog, and: more).differences.map(\.left) == [0..<1, 7..<7, 17..<18])
+        #expect(try await ByteComparison(of: dog, and: more).differences.dropFirst().first == added)
+        #expect(
+            try await ByteComparison(of: more, and: dog).differences.dropFirst().first
+                == .init(left: added.right, right: added.left))
+    }
+
     @Test func `fixed alignment compares the same offsets`() async throws {
         #expect(
             try await check([1, 2, 3, 4], [1, 0, 3], .fixed)

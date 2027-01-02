@@ -24,6 +24,20 @@ in one call.
 - **Text views or SwiftUI `Text`.** Convenient and an order of magnitude slower.
 - **Metal.** Not needed: the frame is ready long before the display is.
 
+## Colour is never alone
+
+Not everybody can tell all colours apart, and red and green are the hardest. So what a colour says, a shape says as well. We draw
+the lines ourselves, as there is no text that could have an underline, and each has one meaning:
+
+| Mark | In a document | In a comparison |
+|---|---|---|
+| Line | changed | other bytes on the other side |
+| Dots | | only on this side |
+| Triangle between two bytes | | missing here |
+| Flag with a number | bookmark | |
+
+A third kind of line would be too much for a byte of two digits. The map still has nothing but colours.
+
 ## Consequences
 
 - Positions are `Double`s. They are exact to a fraction of a point up to 2⁵⁰ bytes, which the tests check.

@@ -55,6 +55,8 @@ struct ByteRopeTests {
             rope.replaceSubrange(50..<50, with: [1, 2, 3])
             #expect(rope.pieces().count == 3)
             #expect(rope.editedRanges(in: 0..<rope.count) == RangeSet(50..<53))
+            #expect(!rope.isNew && rope[50..<53].isNew)
+            #expect(ByteRope().isNew && ByteRope(repeating: 1, count: 9).isNew)
             rope.replaceSubrange(50..<53, with: [])
             #expect(rope.pieces().count == 1)
         }
