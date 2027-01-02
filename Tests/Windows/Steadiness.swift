@@ -439,16 +439,19 @@ final class Steadiness {
     }
 
     /// Waits until nothing has moved for a while. An animation takes a moment to begin.
+    ///
+    /// On a busy machine, the time can be over before the app has had a turn to do anything. So the turns count as well.
     private func settledScene() async -> Scene {
         var last = scene
-        var quiet = ContinuousClock.now
+        var (quiet, turns) = (ContinuousClock.now, 0)
         let start = quiet
-        while ContinuousClock.now - quiet < .seconds(0.1) || session.view?.heldColumns != nil {
+        while turns < 10 || ContinuousClock.now - quiet < .seconds(0.1) || session.view?.heldColumns != nil {
             try? await Task.sleep(for: .milliseconds(10))
             let now = scene
+            turns += 1
             if now != last {
                 last = now
-                quiet = .now
+                (quiet, turns) = (.now, 0)
             }
             if ContinuousClock.now - start > .seconds(5) {
                 failures.append("The window does not come to rest: \(last)")
