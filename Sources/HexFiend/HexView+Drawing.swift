@@ -314,6 +314,8 @@ struct GlyphBatch {
     func draw(_ font: NSFont, _ color: NSColor, in context: CGContext) {
         guard !glyphs.isEmpty || !lines.isEmpty else { return }
         context.setFillColor(color.cgColor)
+        // The places of glyphs count from the text position, and a line of the batch before has moved it.
+        context.textPosition = .zero
         CTFontDrawGlyphs(font, glyphs, places, glyphs.count, context)
         for (line, place) in lines {
             context.textPosition = place
