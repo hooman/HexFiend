@@ -1,5 +1,6 @@
 import AppKit
 import HexFiend
+import HexFiendModels
 
 /// What people have set, kept from one start to the next.
 ///
@@ -25,6 +26,8 @@ final class Settings {
     var isBigEndian: Bool { didSet { defaults.set(isBigEndian, forKey: "isBigEndian") } }
     /// The rows of the data inspector.
     var inspections: [Inspection] { didSet { save(inspections, "inspections") } }
+    /// What the list of bookmarks is sorted by.
+    var bookmarkOrder: BookmarkOrder { didSet { defaults.set(bookmarkOrder.rawValue, forKey: "bookmarkOrder") } }
 
     /// What the next window begins with: for each setting, what somebody chose last, in whichever window.
     var latest: ViewSettings {
@@ -60,6 +63,7 @@ final class Settings {
         showsStatus = defaults.bool(forKey: "showsStatus")
         isBigEndian = defaults.bool(forKey: "isBigEndian")
         inspections = Self.load("inspections", from: defaults) ?? Self.usualInspections
+        bookmarkOrder = defaults.string(forKey: "bookmarkOrder").flatMap(BookmarkOrder.init) ?? .offset
     }
 
     static let usualInspections: [Inspection] = [

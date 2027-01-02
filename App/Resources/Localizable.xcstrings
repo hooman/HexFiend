@@ -235,6 +235,9 @@
     "Choose the first file to compare." : {
 
     },
+    "Choose the order of the list" : {
+
+    },
     "Choose the second file to compare." : {
 
     },
@@ -578,6 +581,9 @@
     "Nothing" : {
       "comment" : "In an empty field for the replacement: the match will be deleted."
     },
+    "Number" : {
+
+    },
     "OK" : {
 
     },
@@ -777,6 +783,9 @@
 
     },
     "Smaller" : {
+
+    },
+    "Sort By" : {
 
     },
     "Spectrum" : {

@@ -5,9 +5,12 @@ import SwiftUI
 /// Lists the bookmarks. They have a number, a name, a colour and an extent, and edits move them along.
 struct BookmarksPanel: View {
     let session: Session
+    @Bindable private var settings = Settings.shared
     @State private var selected: Bookmark.ID?
 
     var body: some View {
+        let bookmarks = settings.bookmarkOrder.sorted(
+            session.editor.bookmarks, usual: String(localized: "Bookmark"))
         VStack(spacing: 0) {
             if bookmarks.isEmpty {
                 ContentUnavailableView {
@@ -16,16 +19,20 @@ struct BookmarksPanel: View {
                     Text("Select some bytes and press ⌘D to mark them.")
                 }
             } else {
-                List(bookmarks, selection: $selected) { bookmark in
-                    BookmarkRow(session: session, bookmark: bookmark)
-                        .contextMenu { menu(for: bookmark) }
-                }
-                .listStyle(.inset)
-                .onDeleteCommand { if selected != nil { remove(selected) } }
-                .onChange(of: selected) {
-                    guard let bookmark = bookmarks.first(where: { $0.id == selected }) else { return }
-                    session.editor.select(bookmark.range)
-                    session.view?.reveal(bookmark.range, isEmphasized: true)
+                ScrollViewReader { list in
+                    List(bookmarks, selection: $selected) { bookmark in
+                        BookmarkRow(session: session, bookmark: bookmark)
+                            .contextMenu { menu(for: bookmark) }
+                    }
+                    .listStyle(.inset)
+                    .onDeleteCommand { if selected != nil { remove(selected) } }
+                    .onChange(of: selected) {
+                        guard let bookmark = bookmarks.first(where: { $0.id == selected }) else { return }
+                        session.editor.select(bookmark.range)
+                        session.view?.reveal(bookmark.range, isEmphasized: true)
+                    }
+                    // The selected one may be far away now.
+                    .onChange(of: settings.bookmarkOrder) { if let selected { list.scrollTo(selected) } }
                 }
             }
             Divider()
@@ -33,15 +40,20 @@ struct BookmarksPanel: View {
                 Button("Add", systemImage: "plus") { session.addBookmark() }
                 Button("Remove", systemImage: "minus") { remove(selected) }.disabled(selected == nil)
                 Spacer()
+                Menu("Sort By", systemImage: "arrow.up.arrow.down") {
+                    Picker("Sort By", selection: $settings.bookmarkOrder) {
+                        ForEach(BookmarkOrder.allCases, id: \.self) { Text(String(localized: $0.title)).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
+                .fixedSize()
+                .help("Choose the order of the list")
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
             .padding(8)
         }
-    }
-
-    private var bookmarks: [Bookmark] {
-        session.editor.bookmarks.sorted { $0.range.lowerBound < $1.range.lowerBound }
     }
 
     @ViewBuilder private func menu(for bookmark: Bookmark) -> some View {
@@ -117,6 +129,16 @@ extension Session {
             guard let index = bookmarks.firstIndex(where: { $0.id == bookmark.id }) else { return }
             bookmarks[index][keyPath: property] = value
             editor.setBookmarks(bookmarks, named: String(localized: "Change Bookmark"))
+        }
+    }
+}
+
+extension BookmarkOrder {
+    var title: String.LocalizationValue {
+        switch self {
+        case .offset: "Offset"
+        case .number: "Number"
+        case .name: "Name"
         }
     }
 }
