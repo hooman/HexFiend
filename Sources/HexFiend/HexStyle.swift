@@ -69,6 +69,8 @@ public struct HexStyle: Equatable, Codable, Sendable {
     public var zeros = ZeroStyle.dimmed
     /// Whether to colour bytes that have changed since the file was opened or saved.
     public var showsEdits = true
+    /// Whether bookmarks have a flag with their number. Without it, only their colours tell them apart.
+    public var showsCallouts = true
 
     /// Creates the default style.
     public init() {}
@@ -94,6 +96,7 @@ public struct HexStyle: Equatable, Codable, Sendable {
         read(.byteColors, into: &byteColors)
         read(.zeros, into: &zeros)
         read(.showsEdits, into: &showsEdits)
+        read(.showsCallouts, into: &showsCallouts)
     }
 
     /// The encoding to show and type text in. If the stored one does not exist, ASCII.

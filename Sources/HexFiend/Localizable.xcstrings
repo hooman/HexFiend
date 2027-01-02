@@ -21,6 +21,12 @@
     "Bytes" : {
       "comment" : "What VoiceOver calls the hex view."
     },
+    "bookmark number %lld" : {
+      "comment" : "What VoiceOver says after the bytes, for a bookmark without a name."
+    },
+    "bookmark number %lld, %@" : {
+      "comment" : "What VoiceOver says after the bytes. The second part is the name of the bookmark."
+    },
     "C Array" : {
 
     },

@@ -33,6 +33,7 @@ extension HexView {
             drawMessage("\(error)", in: context)
         }
         context.restoreGState()
+        if style.showsCallouts { drawCallouts(layout, rows: rows) }
     }
 
     // MARK: Behind the bytes

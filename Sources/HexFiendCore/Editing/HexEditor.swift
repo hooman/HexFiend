@@ -84,6 +84,8 @@ public final class HexEditor {
     public var selection: Selection { state.selection }
     /// The bookmarks.
     public var bookmarks: [Bookmark] { state.bookmarks }
+    /// The number that the next new bookmark gets: the first that is free.
+    public var nextBookmarkNumber: Int { state.bookmarks.freeNumber }
 
     // MARK: Selecting
 
@@ -300,13 +302,15 @@ public final class HexEditor {
     ///
     /// - Parameters:
     ///   - label: What to call it.
-    ///   - tint: Its colour, or `nil` for the one whose turn it is.
+    ///   - tint: Its colour, or `nil` for the one that goes with its number.
     ///   - name: The edit in the user's words, for the Undo menu.
     @discardableResult
     public func addBookmark(label: String = "", tint: Bookmark.Tint? = nil, named name: String) -> Bookmark {
         let tints = Bookmark.Tint.allCases
         let range = selection.isCaret ? Range(cursor.byte(.forward)) : selection.bounds
-        let bookmark = Bookmark(range: range, label: label, tint: tint ?? tints[bookmarks.count % tints.count])
+        let number = nextBookmarkNumber
+        var bookmark = Bookmark(range: range, label: label, tint: tint ?? tints[(number - 1) % tints.count])
+        bookmark.number = number
         setBookmarks(bookmarks + [bookmark], named: name)
         return bookmark
     }
@@ -371,12 +375,14 @@ extension HexEditor.State {
         return Range(edit.new)
     }
 
-    /// This state without what lies outside of the bytes. Every new state passes through here, wherever it comes from: a
-    /// caller may hand in anything, and bookmarks also come from a file on disk, which anyone may have changed.
+    /// This state without what lies outside of the bytes, and with a number for each bookmark. Every new state passes through
+    /// here, wherever it comes from: a caller may hand in anything, and bookmarks also come from a file on disk, which anyone may
+    /// have changed.
     fileprivate func trimmed() -> Self {
         var result = self
         result.selection = selection.clamped(to: contents.count)
         result.bookmarks.removeAll { $0.stretch(in: extent) == nil }
+        result.bookmarks = result.bookmarks.numbered()
         return result
     }
 

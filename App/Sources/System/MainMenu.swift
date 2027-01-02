@@ -235,6 +235,7 @@ enum MainMenu {
                 line,
                 toggle("Map", \.showsMap),
                 toggle("Status Bar", \.showsStatus, "/"),
+                toggle("Callouts", \.style.showsCallouts, "b"),
                 line,
                 submenu(
                     "Columns",

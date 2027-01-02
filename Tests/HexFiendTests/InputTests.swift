@@ -356,5 +356,13 @@ import Testing
         #expect(view.accessibilitySelectedText() == "AD BE")
         view.press("moveToEndOfDocument")
         #expect(view.accessibilityValue() as? String == "00000003: ")
+        view.editor.select(1..<3)
+        view.editor.addBookmark(label: "Header", named: "")
+        #expect(view.accessibilityValue() as? String == "00000001: AD BE, bookmark number 1, Header")
+        view.editor.select(2..<2)
+        view.editor.addBookmark(named: "")
+        #expect(
+            view.accessibilityValue() as? String
+                == "00000002: BE, bookmark number 1, Header, bookmark number 2")
     }
 }

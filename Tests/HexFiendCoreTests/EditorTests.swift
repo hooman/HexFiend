@@ -193,11 +193,40 @@ struct EditorTests {
         #expect(editor.count == 1)
     }
 
+    @Test func `bookmarks keep their number`() {
+        let editor = editor("0123456789")
+        func numbers() -> [Int] { editor.bookmarks.map(\.number) }
+        for _ in 0..<3 { editor.addBookmark(named: "") }
+        #expect(numbers() == [1, 2, 3] && editor.nextBookmarkNumber == 4)
+        #expect(editor.bookmarks.map(\.tint) == [.yellow, .green, .blue])
+        editor.setBookmarks(editor.bookmarks.filter { $0.number != 2 }, named: "")
+        editor.replace(0..<0, with: [0], named: "")
+        #expect(numbers() == [1, 3])
+        // The free number comes back, and its colour with it.
+        #expect(editor.addBookmark(named: "").tint == .green)
+        #expect(numbers() == [1, 3, 2])
+        // Some without a number, and one twice.
+        let same = editor.bookmarks[0]
+        editor.setBookmarks([Bookmark(range: 0..<1, label: ""), same, same], named: "")
+        #expect(numbers() == [2, 1, 3])
+    }
+
     @Test func `bookmarks survive being written down`() throws {
         let bookmark = Bookmark(range: 3..<9, label: "“Größe”", tint: .blue)
         let data = try JSONEncoder().encode([bookmark])
         let read = try #require(try JSONDecoder().decode([Bookmark].self, from: data).first)
         #expect((read.range, read.label, read.tint) == (3..<9, "“Größe”", .blue))
+        // From before there were numbers, and from somebody who changed the file.
+        for (number, expected) in [
+            "": 0, #","number":7"#: 7, #","number":-7"#: 0, #","number":1e300"#: 0, #","number":"a""#: 0,
+        ] {
+            let text = "{\"start\":1,\"end\":2,\"label\":\"\",\"tint\":\"pink\"\(number)}"
+            #expect(try JSONDecoder().decode(Bookmark.self, from: Data(text.utf8)).number == expected, "\(number)")
+        }
+        let editor = editor("0123456789")
+        editor.addBookmark(named: "")
+        let stored = try JSONDecoder().decode([Bookmark].self, from: JSONEncoder().encode(editor.bookmarks))
+        #expect(stored.map(\.number) == [1])
         for range in [#""start":5,"end":4"#, #""start":-1,"end":4"#] {
             let text = "{\(range),\"label\":\"\",\"tint\":\"blue\"}"
             #expect(throws: DecodingError.self) { try JSONDecoder().decode(Bookmark.self, from: Data(text.utf8)) }

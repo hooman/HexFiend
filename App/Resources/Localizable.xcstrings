@@ -208,6 +208,9 @@
     "Bytes per Line" : {
 
     },
+    "Callouts" : {
+      "comment" : "Small flags with the numbers of the bookmarks, which point at the bytes."
+    },
     "Cancel" : {
 
     },
