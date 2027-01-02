@@ -86,6 +86,7 @@ public final class HexView: NSView {
     var markedText = ""
     private var isForwardingScroll = false
     private var lastSelection: Selection?
+    private var toolTips = ToolTips()
 
     /// Creates a view.
     public init(editor: HexEditor = HexEditor()) {
@@ -221,6 +222,7 @@ public final class HexView: NSView {
             invalidateIntrinsicContentSize()
         }
         placeInsertionIndicator(layout)
+        toolTips.set(bookmarkNames(layout), in: self)
         if lastSelection != editor.selection {
             lastSelection = editor.selection
             NSAccessibility.post(element: self, notification: .selectedTextChanged)

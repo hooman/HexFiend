@@ -23,5 +23,6 @@ number is on a flag at the first byte, as in Hex Fiend 2, in the list, and in wh
 
 - Bookmarks do not travel with a file, and a file that is moved loses them.
 - Files from before there were numbers get them in the order in which the bookmarks were made.
-- A flag covers about one byte of the line above. It can be switched off.
+- A flag covers about one byte of the line above. It can be switched off. A name would cover several, so it only appears when
+  somebody points at the flag, or at the dot before the offset. Pointing at the bytes shows nothing: some bookmarks fill the screen.
 - The setting “Keep bookmarks when a file is closed” turns it off.

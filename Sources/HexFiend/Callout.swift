@@ -17,6 +17,9 @@ struct Callout: Equatable {
             .union(NSRect(origin: tip, size: .zero).insetBy(dx: -1, dy: -1))
     }
 
+    /// The part with the number. Those of several flags for one byte do not overlap, only their tips do.
+    var head: NSRect { NSRect(origin: center, size: .zero).insetBy(dx: -radius, dy: -radius) }
+
     /// Finds a place next to a byte: above and to the left of it, where the bytes before it are. If there is no room, on the other side.
     ///
     /// - Parameters:
@@ -100,10 +103,72 @@ extension HexView {
         }
     }
 
+    /// The dot before the offset of a line in which a bookmark starts. It is there without the flags, too.
+    func bookmarkDot(_ layout: HexLayout, row: Int) -> NSRect {
+        let size = metrics.lineHeight * 0.36
+        return NSRect(
+            x: metrics.characterWidth * 0.35 - origin.x,
+            y: layout.y(ofRow: row) - origin.y + (metrics.lineHeight - size) / 2, width: size, height: size)
+    }
+
+    /// Where to point at to see what a bookmark is called, with the names: at the flags, and at the dots.
+    ///
+    /// Not at the bytes. Some bookmarks fill the screen, and then a name would come up wherever the pointer rests.
+    func bookmarkNames(_ layout: HexLayout) -> [(place: NSRect, names: String)] {
+        let rows = layout.rows(from: origin.y, height: bounds.height)
+        var result: [(place: NSRect, names: String)] = []
+        if style.showsCallouts {
+            result = callouts(layout, rows: rows).map { ($0.callout.head, $0.bookmark.shownName) }
+        }
+        if layout.shows(.offsets) {
+            let starting = editor.bookmarks.filter { rows.contains(layout.row(of: $0.range.lowerBound)) }
+            // One dot can be that of several.
+            for (row, bookmarks) in Dictionary(grouping: starting, by: { layout.row(of: $0.range.lowerBound) }) {
+                let sorted = bookmarks.sorted { ($0.range.lowerBound, $0.number) < ($1.range.lowerBound, $1.number) }
+                // The dot is small. Nearly hitting it is enough.
+                let place = bookmarkDot(layout, row: row).insetBy(dx: -3, dy: -4)
+                result.append((place, sorted.prefix(10).map(\.shownName).joined(separator: "\n")))
+            }
+        }
+        return result.filter { $0.place.intersects(bounds) }.sorted {
+            ($0.place.minY, $0.place.minX) < ($1.place.minY, $1.place.minX)
+        }
+    }
+
     func drawCallouts(_ layout: HexLayout, rows: Range<Int>) {
         // The first one lies on top.
         for (bookmark, callout) in callouts(layout, rows: rows).reversed() {
             callout.draw(bookmark.number, in: bookmark.tint)
         }
+    }
+}
+
+extension Bookmark {
+    /// The name to show, which is never empty. Names can come from a file that somebody else made, so they may be long.
+    fileprivate var shownName: String {
+        guard !label.isEmpty else {
+            return String(
+                localized: "Bookmark \(number)", bundle: .module, comment: "For a bookmark without a name: its number.")
+        }
+        // Not by counting, which would walk through all of it at every step of scrolling.
+        let start = label.prefix(200)
+        return start.endIndex == label.endIndex ? label : start + "…"
+    }
+}
+
+/// The places in a view that show a text when somebody points at them.
+struct ToolTips {
+    private var tags: [NSView.ToolTipTag] = []
+    /// The view does not keep the texts alive.
+    private var texts: [NSString] = []
+    private var places: [NSRect] = []
+
+    /// Replaces the places, unless they are the same: a text that is on screen would go away.
+    mutating func set(_ new: [(place: NSRect, names: String)], in view: NSView) {
+        guard new.map(\.place) != places || new.map(\.names) != texts.map({ $0 as String }) else { return }
+        for tag in tags { view.removeToolTip(tag) }
+        places = new.map(\.place)
+        texts = new.map { $0.names as NSString }
+        tags = zip(places, texts).map { view.addToolTip($0, owner: $1, userData: nil) }
     }
 }

@@ -18,6 +18,9 @@
     "Base64" : {
       "shouldTranslate" : false
     },
+    "Bookmark %lld" : {
+      "comment" : "For a bookmark without a name: its number."
+    },
     "Bytes" : {
       "comment" : "What VoiceOver calls the hex view."
     },
