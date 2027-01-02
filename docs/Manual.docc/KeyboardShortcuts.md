@@ -13,6 +13,7 @@ Everything that you can do without the mouse.
 | ⌘J | Go back to the selection |
 | ⌘D | Add a bookmark |
 | ⌥⌘↓, ⌥⌘↑ | Next and previous bookmark |
+| ⌘B | Show or hide the flags of the bookmarks |
 | ⌘], ⌘[ | Next and previous difference |
 | ⌥⌘], ⌥⌘[ | Next and previous change |
 | ⌘1, ⌘2, ⌘3, ⌘4 | Data, template, bookmarks, results |

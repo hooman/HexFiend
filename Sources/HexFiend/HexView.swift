@@ -398,7 +398,14 @@ public final class HexView: NSView {
         let shown = selection.isCaret ? selection.caret..<min(selection.caret + 1, editor.count) : selection.bounds
         // Reading out a megabyte helps nobody. If the bytes cannot be read, the offset still says where we are.
         let bytes = (try? editor.contents.read(shown.prefix(64))) ?? []
-        return "\(style.text(forOffset: shown.lowerBound)): \(HexText.string(bytes, separator: " "))"
+        // Colours and flags are only for the eyes. A few are enough to hear.
+        let bookmarks = editor.bookmarks.filter { $0.range.overlaps(shown) }.prefix(3).map { bookmark in
+            bookmark.label.isEmpty
+                ? String(localized: "bookmark number \(bookmark.number)", bundle: .module)
+                : String(localized: "bookmark number \(bookmark.number), \(bookmark.label)", bundle: .module)
+        }
+        let text = "\(style.text(forOffset: shown.lowerBound)): \(HexText.string(bytes, separator: " "))"
+        return ([text] + bookmarks).joined(separator: ", ")
     }
 
     public override func accessibilitySelectedText() -> String? {

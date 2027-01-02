@@ -56,4 +56,23 @@ extension Bookmark.Tint {
         case .orange: .systemOrange
         }
     }
+
+    /// Black or white, whichever is easier to read on ``color``. One of the two always has a contrast of 4.5 to 1 or more.
+    public var textColor: NSColor {
+        NSColor(name: nil) { appearance in
+            var background: NSColor?
+            appearance.performAsCurrentDrawingAppearance { background = color.usingColorSpace(.sRGB) }
+            return (background?.luminance ?? 1) > 0.179 ? .black : .white
+        }
+    }
+}
+
+extension NSColor {
+    /// How bright a colour in sRGB is for the eye, from 0 to 1, as WCAG 2.2 defines it.
+    var luminance: CGFloat {
+        func linear(_ value: CGFloat) -> CGFloat {
+            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(redComponent) + 0.7152 * linear(greenComponent) + 0.0722 * linear(blueComponent)
+    }
 }

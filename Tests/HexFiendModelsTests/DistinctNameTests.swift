@@ -31,6 +31,24 @@ import Testing
         #expect(editor.bookmarks.last?.label == "Bookmark 2")
     }
 
+    @Test func `names a bookmark after its number`() {
+        let editor = HexEditor(ByteRope("0123456789".utf8))
+        func add() -> String {
+            editor.addBookmark(label: editor.newBookmarkName(usual: "Bookmark"), named: "").label
+        }
+        func rename(_ index: Int, to name: String) {
+            var bookmarks = editor.bookmarks
+            bookmarks[index].label = name
+            editor.setBookmarks(bookmarks, named: "")
+        }
+        #expect([add(), add()] == ["Bookmark", "Bookmark 2"])
+        rename(0, to: "Header")
+        #expect(add() == "Bookmark 3")
+        rename(1, to: "Bookmark 4")
+        #expect(add() == "Bookmark 5")
+        #expect(editor.bookmarks.map(\.number) == [1, 2, 3, 4])
+    }
+
     @Test func `never repeats a name, whatever comes and goes`() {
         var random = SeededGenerator(seed: 17)
         var names: [String] = []

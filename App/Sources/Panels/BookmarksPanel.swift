@@ -2,7 +2,7 @@ import HexFiend
 import HexFiendModels
 import SwiftUI
 
-/// Lists the bookmarks. They have a name, a colour and an extent, and edits move them along.
+/// Lists the bookmarks. They have a number, a name, a colour and an extent, and edits move them along.
 struct BookmarksPanel: View {
     let session: Session
     @State private var selected: Bookmark.ID?
@@ -68,7 +68,12 @@ private struct BookmarkRow: View {
 
     var body: some View {
         HStack {
-            Circle().fill(Color(bookmark.tint.color)).frame(width: 9, height: 9)
+            Text(bookmark.number, format: .number.grouping(.never))
+                .font(.caption.bold()).monospacedDigit()
+                .foregroundStyle(Color(bookmark.tint.textColor))
+                .padding(.horizontal, 5)
+                .frame(minWidth: 18, minHeight: 18)
+                .background(Color(bookmark.tint.color), in: .capsule)
             TextField("Name", text: $label, prompt: Text("Bookmark")).textFieldStyle(.plain)
                 .focused($isEditing)
                 .onSubmit(commit)
