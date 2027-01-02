@@ -32,8 +32,6 @@ extension Session {
 
 /// Everything that the app can do. There is no command that is only a button or only in a context menu.
 enum MainMenu {
-    private static let settings = Settings.shared
-
     static func make() -> NSMenu {
         let menu = NSMenu()
         for part in [app, file, edit, view, go, bookmarks, window, help] {
@@ -195,26 +193,43 @@ enum MainMenu {
             ])
     }
 
+    /// How the window in front looks, or if there is none, the next one.
+    private static func value<Value>(of setting: WritableKeyPath<ViewSettings, Value>) -> Value {
+        let settings = Session.current?.settings ?? ComparisonWindow.current?.settings
+        return (settings?.values ?? Settings.shared.latest)[keyPath: setting]
+    }
+
+    private static func set<Value: Equatable>(_ setting: WritableKeyPath<ViewSettings, Value>, to value: Value) {
+        if let session = Session.current { return session.set(setting, to: value) }
+        ComparisonWindow.current?.settings.set(setting, to: value)
+        Settings.shared.latest[keyPath: setting] = value
+    }
+
     private static var view: NSMenu {
         /// Items of which one is on.
         func choices<Value: Equatable>(
-            _ property: ReferenceWritableKeyPath<Settings, Value>, _ values: [(String.LocalizationValue, Value)]
+            _ setting: WritableKeyPath<ViewSettings, Value>, _ values: [(String.LocalizationValue, Value)]
         ) -> [NSMenuItem] {
             values.map { title, value in
-                command(title, isOn: { settings[keyPath: property] == value }) {
-                    settings[keyPath: property] = value
-                }
+                command(title, isOn: { self.value(of: setting) == value }) { set(setting, to: value) }
             }
         }
         func toggle(
-            _ title: String.LocalizationValue, _ property: ReferenceWritableKeyPath<Settings, Bool>, _ key: String = ""
+            _ title: String.LocalizationValue, _ setting: WritableKeyPath<ViewSettings, Bool>, _ key: String = "",
+            isEnabled: @escaping () -> Bool = { true }
         ) -> NSMenuItem {
-            command(title, key, isOn: { settings[keyPath: property] }) { settings[keyPath: property].toggle() }
+            command(title, key, isEnabled: isEnabled, isOn: { value(of: setting) }) {
+                set(setting, to: !value(of: setting))
+            }
         }
+        // A comparison has neither a map nor a bar with the offset.
+        let isDocument = { ComparisonWindow.current == nil }
         func resize(_ title: String.LocalizationValue, _ key: String, _ change: @escaping (Double) -> Double)
             -> NSMenuItem
         {
-            command(title, key) { settings.style.fontSize = min(max(change(settings.style.fontSize), 6), 48) }
+            command(title, key) {
+                set(\.style.fontSize, to: min(max(change(value(of: \.style.fontSize)), 6), 48))
+            }
         }
         let panels = zip(Session.Panel.allCases, 1...).map { panel, number in
             let item = command(
@@ -233,9 +248,9 @@ enum MainMenu {
             "View",
             panels + [
                 line,
-                toggle("Map", \.showsMap),
-                toggle("Status Bar", \.showsStatus, "/"),
-                toggle("Callouts", \.style.showsCallouts, "b"),
+                toggle("Map", \.showsMap, isEnabled: isDocument),
+                toggle("Status Bar", \.showsStatus, "/", isEnabled: isDocument),
+                toggle("Callouts", \.style.showsCallouts, "b", isEnabled: isDocument),
                 line,
                 submenu(
                     "Columns",
@@ -279,7 +294,7 @@ enum MainMenu {
             return
         }
         guard let number = Int(text), (1...1024).contains(number) else { return NSSound.beep() }
-        settings.style.columns = .fixed(number)
+        set(\.style.columns, to: .fixed(number))
     }
 
     private static var go: NSMenu {

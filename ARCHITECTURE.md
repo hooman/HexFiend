@@ -90,8 +90,9 @@ suit a file.
 AppKit. `HexView` is divided into drawing, input and editing. `HexEditorView` wraps it for SwiftUI.
 
 **The app** ([`App/Sources`](App/Sources)). `Session` is all that one window shows. `MainMenu` lists all commands.
-`Document` reads and saves. Each panel is one file. `FindModel` and `ComparisonModel` are in
-[`HexFiendModels`](Sources/HexFiendModels), where tests reach them; the model of the template panel can follow.
+`Document` reads and saves. Each panel is one file. `FindModel`, `ComparisonModel` and `TabSettings`, which says what the tabs of a
+window have in common, are in [`HexFiendModels`](Sources/HexFiendModels), where tests reach them; the model of the template panel
+can follow.
 
 ![A window](docs/images/window.svg)
 
