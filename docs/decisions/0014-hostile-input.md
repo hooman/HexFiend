@@ -30,7 +30,10 @@ What is found becomes an ordinary test, so that it stays fixed everywhere and no
 - A USB stick that lies about its size could crash the app.
 
 The first came from AddressSanitizer, the second from reading the code again with the list in
-[Standards](../Standards.md#untrusted-input) at hand. The fuzzer has not found a crash in the engine so far (December 2026).
+[Standards](../Standards.md#untrusted-input) at hand.
+
+The fuzzer found its first crash in January 2027: a template that jumped behind the end of the file and read "the rest" there. Our
+own template for `.exe` files did so if the file was broken.
 
 ## What we turned down
 

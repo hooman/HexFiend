@@ -43,6 +43,29 @@ import Testing
         #expect(message?.contains(expected) == true, "\(message ?? "no problem")")
     }
 
+    /// Behind the end, `eof` stands for nothing at all, which is there everywhere. That is no reason to read at such a place.
+    @Test(arguments: [
+        "bytes eof", "hex eof", "ascii eof", "utf16 eof", "str eof utf8", "uint8", "uleb128", "sleb128", "cstr utf8",
+    ])
+    func `nothing is read outside the file`(command: String) async {
+        for place in ["goto 65", "goto 4000000000", "move 65", "goto -65"] {
+            let message = await run("\(place)\n\(command) x").problem?.message
+            #expect(message?.contains("Failed to read") == true, "\(place): \(message ?? "no problem")")
+        }
+    }
+
+    /// The header says that the program starts behind the end of the file.
+    @Test func `a broken program is refused by our own template`() async throws {
+        let template = try #require(TemplateLibraryTests.library["Executables/EXE.tcl"])
+        var file = [UInt8](repeating: 0, count: 64)
+        file.replaceSubrange(0..<2, with: Array("MZ".utf8))
+        file.replaceSubrange(8..<10, with: [0xFF, 0xFF])
+        let result = await template.run(
+            on: ByteRope(file), fileName: "broken.exe", library: TemplateLibraryTests.library)
+        #expect(result.problem?.message.contains("Failed to read") == true)
+        #expect(result.root.children.first?.label == "Header")
+    }
+
     /// With its type spelled out, because Swift 6.4 takes too long to find it inside `@Test`.
     private static let nested: [String] = [
         String(repeating: "[", count: deep),
