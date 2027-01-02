@@ -26,6 +26,45 @@ import Testing
         #expect(model.editor(.left) !== model.editor(.right))
     }
 
+    @Test func `says what is different about the bytes`() async {
+        let model = changed
+        #expect(model.marks(on: .left) == model.marks(on: .right) && model.marks(on: .left).changed.isEmpty)
+        await model.finish()
+        let (left, right) = (model.marks(on: .left), model.marks(on: .right))
+        #expect(left.changed == [10..<13] && left.added == [18..<20] && left.missing == [2..<2])
+        #expect(right.changed == [12..<15] && right.added == [2..<4] && right.missing == [20..<20])
+    }
+
+    @Test func `sorts a change that also made something longer`() async {
+        let model = model([1, 2, 3, 4], [1, 7, 8, 9, 4])
+        await model.finish()
+        let (left, right) = (model.marks(on: .left), model.marks(on: .right))
+        #expect(left.changed == [1..<3] && left.added.isEmpty && left.missing == [3..<3])
+        #expect(right.changed == [1..<3] && right.added == [3..<4] && right.missing.isEmpty)
+        // At the same offsets nothing lines up again, and what is longer goes on at the end.
+        model.alignment = .fixed
+        #expect(model.marks(on: .right).changed.isEmpty)
+        await model.finish()
+        #expect(model.marks(on: .left).changed == [1..<4] && model.marks(on: .left).missing == [4..<4])
+        #expect(model.marks(on: .right).changed == [1..<4] && model.marks(on: .right).added == [4..<5])
+    }
+
+    @Test(arguments: 1...20) func `together the marks are the differences`(seed: UInt64) async throws {
+        var generator = SeededGenerator(seed: seed)
+        func bytes() -> ByteRope { ByteRope((0..<60).map { _ in UInt8.random(in: 0..<4, using: &generator) }) }
+        let model = model(bytes(), bytes())
+        await model.finish()
+        let differences = try #require(model.comparison?.differences)
+        for side in ByteComparison.Side.allCases {
+            let marks = model.marks(on: side)
+            #expect(RangeSet(marks.changed).isDisjoint(RangeSet(marks.added)))
+            #expect(RangeSet(marks.changed + marks.added) == RangeSet(model.differences(on: side)))
+            #expect(marks.missing.count == model.marks(on: side.opposite).added.count)
+        }
+        #expect(model.marks(on: .left).changed.map(\.count) == model.marks(on: .right).changed.map(\.count))
+        #expect(differences.allSatisfy { !$0.left.isEmpty || !$0.right.isEmpty })
+    }
+
     @Test(arguments: [HexEditor.Direction.forward, .backward]) func `goes round and selects on both sides`(
         direction: HexEditor.Direction
     ) async throws {

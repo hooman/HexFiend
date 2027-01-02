@@ -11,12 +11,13 @@ A new Hex Fiend, written from scratch in Swift for macOS 26. [The triage](docs/T
 - **Inspector** with the data inspector, the template tree, bookmarks and search results in one place.
 - **Templates choose themselves** when you open a file they know. Fields can have colours, and the tree can be filtered
   and copied as text.
-- **Comparison** that lines up again after inserted bytes, or compares offset by offset.
+- **Comparison** that lines up again after inserted bytes, or compares offset by offset. It shows what was changed, what is only on
+  one side, and where something is missing.
 - **Map** of the whole file: text, compressed data and zeros at a glance.
 - **Steady windows**: the bytes stay where they are when the inspector opens or you change tabs, and whatever you switch on and
   off again, everything is as before.
 - **Bits** as a column of their own.
-- **Changed bytes** are red until you save, and you can go from one to the next.
+- **Changed bytes** are red and underlined until you save, and you can go from one to the next.
 - **Decode a selection**: Base64, hexadecimal text, zlib, gzip and Deflate, into a new document.
 - **`hexf`** works without the app: `dump`, `find`, `diff`, `inspect` and `template`.
 - **Shortcuts** actions, a Quick Look preview, `hexfiend:` links and a Service.

@@ -26,10 +26,24 @@ public final class ComparisonModel {
         }
     }
 
+    /// What to show of the differences on one side.
+    public nonisolated struct Marks: Equatable, Sendable {
+        /// The bytes that stand where the other side has different ones, in order.
+        public fileprivate(set) var changed: [Range<Int>] = []
+        /// The bytes that the other side does not have, in order.
+        public fileprivate(set) var added: [Range<Int>] = []
+        /// The places where the other side has bytes that are missing here, in order. All of these ranges are empty.
+        public fileprivate(set) var missing: [Range<Int>] = []
+    }
+
     /// How the two are lined up.
     public var alignment = ByteComparison.Alignment.shifting { didSet { if alignment != oldValue { compare() } } }
     /// The result, or `nil` as long as there is none.
-    public private(set) var comparison: ByteComparison?
+    public private(set) var comparison: ByteComparison? {
+        didSet { marks = (Marks(comparison, on: .left), Marks(comparison, on: .right)) }
+    }
+    /// Kept, as there can be millions and the window asks at every step.
+    private var marks = (left: Marks(), right: Marks())
     /// Why there will be no result: some bytes could not be read.
     public private(set) var problem: ByteError?
     /// The number of the difference that was visited last, counting from 0.
@@ -102,5 +116,23 @@ public final class ComparisonModel {
     /// The bytes that one side has and the other does not, in order.
     public func differences(on side: ByteComparison.Side) -> [Range<Int>] {
         (comparison?.differences ?? []).map { side == .left ? $0.left : $0.right }.filter { !$0.isEmpty }
+    }
+
+    /// The same bytes, sorted by what is different about them, and the places where some are missing.
+    public func marks(on side: ByteComparison.Side) -> Marks { side == .left ? marks.left : marks.right }
+}
+
+extension ComparisonModel.Marks {
+    /// Sorts the differences. In each, the two sides go together as far as the shorter one reaches, which is also how the
+    /// comparison lines them up; what the longer one has beyond that is missing in the other.
+    fileprivate nonisolated init(_ comparison: ByteComparison?, on side: ByteComparison.Side) {
+        for difference in comparison?.differences ?? [] {
+            let (here, there) =
+                side == .left ? (difference.left, difference.right) : (difference.right, difference.left)
+            let end = here.lowerBound + min(here.count, there.count)
+            if here.lowerBound < end { changed.append(here.lowerBound..<end) }
+            if end < here.upperBound { added.append(end..<here.upperBound) }
+            if here.count < there.count { missing.append(end..<end) }
+        }
     }
 }

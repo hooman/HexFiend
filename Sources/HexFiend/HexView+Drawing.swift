@@ -40,7 +40,7 @@ extension HexView {
 
     private func drawBackgrounds(_ layout: HexLayout, rows: Range<Int>, range: Range<Int>) {
         for bookmark in editor.bookmarks where bookmark.range.overlaps(range) {
-            fill(bookmark.range, bookmark.tint.color.withAlphaComponent(0.28), layout, rows)
+            mark([bookmark.range], bookmark.tint.color.withAlphaComponent(0.28), layout, rows)
             guard rows.contains(layout.row(of: bookmark.range.lowerBound)), layout.shows(.offsets) else { continue }
             let y = layout.y(ofRow: layout.row(of: bookmark.range.lowerBound)) - origin.y
             let size = metrics.lineHeight * 0.36
@@ -50,34 +50,73 @@ extension HexView {
                 height: size)
             NSBezierPath(ovalIn: place).fill()
         }
-        for highlight in highlights {
-            for part in highlight.ranges(touching: range) {
-                fill(part, highlight.color, layout, rows, isUnderline: highlight.isUnderline)
-            }
+        for highlight in highlights where highlight.look == .background {
+            mark(highlight.ranges(touching: range), highlight.color, layout, rows)
         }
         let color = isActive ? NSColor.selectedTextBackgroundColor : .unemphasizedSelectedTextBackgroundColor
-        for part in editor.selection.ranges.ranges where part.overlaps(range) {
-            for area in [HexLayout.Area.hex, .binary, .text] {
-                let isFocus = (area == .text) == (activeColumn == .text)
-                fill(part, color.withAlphaComponent(isFocus ? 1 : 0.5), layout, rows, areas: [area])
-            }
+        let selected = editor.selection.ranges.ranges.filter { $0.overlaps(range) }
+        for area in [HexLayout.Area.hex, .binary, .text] {
+            let isFocus = (area == .text) == (activeColumn == .text)
+            mark(selected, color.withAlphaComponent(isFocus ? 1 : 0.5), layout, rows, areas: [area])
+        }
+        // Lines come last: they have to show on selected bytes as well.
+        for highlight in highlights where highlight.look != .background {
+            mark(highlight.ranges(touching: range), highlight.color, layout, rows, highlight.look)
+        }
+        // Where every byte is new, there are no others to tell them from.
+        if style.showsEdits, !editor.contents.isNew {
+            mark(editor.contents.editedRanges(in: range).ranges, .systemRed, layout, rows, .underline)
         }
     }
 
-    private func fill(
-        _ range: Range<Int>, _ color: NSColor, _ layout: HexLayout, _ rows: Range<Int>,
-        areas: [HexLayout.Area] = [.hex, .binary, .text], isUnderline: Bool = false
+    /// Marks some bytes. All rectangles are painted in one go, as in a comparison every second byte can be different.
+    private func mark(
+        _ ranges: some Sequence<Range<Int>>, _ color: NSColor, _ layout: HexLayout, _ rows: Range<Int>,
+        _ look: Highlights.Look = .background, areas: [HexLayout.Area] = [.hex, .binary, .text]
     ) {
-        color.setFill()
-        for area in areas {
-            for var rectangle in layout.rectangles(for: range, in: area, rows: rows) {
-                rectangle = rectangle.offsetBy(dx: -origin.x, dy: -origin.y)
-                if isUnderline {
-                    rectangle = NSRect(x: rectangle.minX, y: rectangle.maxY - 2, width: rectangle.width, height: 2)
+        color.set()
+        var boxes: [NSRect] = []
+        for range in ranges {
+            // Only the lines that the bytes are in, or each range would look at all of them.
+            let first = layout.row(of: range.lowerBound)
+            let own = (first..<max(first, layout.row(of: max(range.upperBound - 1, 0))) + 1).clamped(to: rows)
+            guard !own.isEmpty else { continue }
+            for area in areas where layout.shows(area) {
+                guard look != .gap else {
+                    fillTriangle(before: range.lowerBound, layout, in: area)
+                    continue
                 }
-                rectangle.fill(using: .sourceOver)
+                for rectangle in layout.rectangles(for: range, in: area, rows: own) {
+                    let box = rectangle.offsetBy(dx: -origin.x, dy: -origin.y)
+                    switch look {
+                    case .underline: boxes.append(NSRect(x: box.minX, y: box.maxY - 2, width: box.width, height: 2))
+                    case .dottedUnderline:
+                        // Two dots for each character, always at the same places in it. Nobody sees that they are square.
+                        let (step, size) = (metrics.characterWidth / 2, max(1.5, metrics.characterWidth / 4.5))
+                        for x in stride(from: box.minX + (step - size) / 2, to: box.maxX - size / 2, by: step) {
+                            boxes.append(NSRect(x: x, y: box.maxY - size, width: size, height: size))
+                        }
+                    case .background, .gap: boxes.append(box)
+                    }
+                }
             }
         }
+        boxes.fill(using: .sourceOver)
+    }
+
+    /// Draws a small triangle under the line, which points at the place between two bytes. Each has a path of its own: one path with
+    /// hundreds of them takes several times as long.
+    private func fillTriangle(before offset: Int, _ layout: HexLayout, in area: HexLayout.Area) {
+        // Digits have some room between them. Characters have none.
+        let x = layout.x(of: offset, in: area) - origin.x - (area == .text ? 0 : metrics.characterWidth * 0.25)
+        let bottom = layout.y(ofRow: layout.row(of: offset)) - origin.y + metrics.lineHeight
+        let size = metrics.characterWidth * 0.5
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: x, y: bottom - size * 1.4))
+        path.line(to: NSPoint(x: x + size, y: bottom))
+        path.line(to: NSPoint(x: x - size, y: bottom))
+        path.close()
+        path.fill()
     }
 
     // MARK: The caret

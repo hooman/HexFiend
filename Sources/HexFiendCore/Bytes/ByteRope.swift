@@ -149,6 +149,9 @@ public struct ByteRope: Sendable {
         return result
     }
 
+    /// Whether all bytes are edits, as in a document that has never been in a file. Takes no time, whatever the number of edits.
+    package var isNew: Bool { root?.isNew ?? true }
+
     /// The parts of a range that are edits rather than bytes of a file.
     public func editedRanges(in range: Range<Int>) -> RangeSet<Int> {
         RangeSet(pieces(in: range).lazy.filter(\.piece.isEdit).map { $0.position..<$0.position + $0.piece.range.count })
@@ -175,6 +178,8 @@ private final class Node: Sendable {
     let right: Node?
     let count: Int
     let height: Int
+    /// Whether all pieces are edits.
+    let isNew: Bool
 
     init(_ left: Node?, _ piece: Piece, _ right: Node?) {
         self.left = left
@@ -182,6 +187,7 @@ private final class Node: Sendable {
         self.right = right
         count = left.count + piece.range.count + right.count
         height = max(left.height, right.height) + 1
+        isNew = piece.isEdit && left?.isNew ?? true && right?.isNew ?? true
     }
 
     // MARK: Building

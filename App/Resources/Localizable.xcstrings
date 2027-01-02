@@ -220,11 +220,8 @@
     "Change of %@" : {
       "comment" : "Undo: a value of this type in the data inspector was changed, for example “Int32”."
     },
-    "Changed Bytes in Red" : {
-
-    },
-    "Changed bytes in red" : {
-
+    "Changed" : {
+      "comment" : "Underlined, as an example: these bytes are different on the other side."
     },
     "Choose a Template" : {
 
@@ -524,8 +521,17 @@
     "Map of the file" : {
 
     },
+    "Mark Changed Bytes" : {
+
+    },
+    "Mark changed bytes" : {
+
+    },
     "Minimize" : {
 
+    },
+    "Missing here" : {
+      "comment" : "After a small triangle: the other side has more bytes at this place."
     },
     "More" : {
 
@@ -589,6 +595,9 @@
     },
     "Only in Selection" : {
 
+    },
+    "Only on this side" : {
+      "comment" : "Underlined with dots, as an example: the other side has no such bytes."
     },
     "Open" : {
 
@@ -672,9 +681,6 @@
 
     },
     "Reads a file with the template that suits it and returns the fields as text." : {
-
-    },
-    "Red bytes are only on the left, green ones only on the right." : {
 
     },
     "Redo" : {

@@ -33,6 +33,13 @@ let headers = Highlights([0..<8, 512..<520], color: .systemYellow.withAlphaCompo
 HexEditorView(editor, highlights: [headers])
 ```
 
+Not everybody sees every colour. If the colour means something, add a ``Highlights/Look`` that says the same: a line, dots, or a
+small triangle where something is missing.
+
+```swift
+let changed = Highlights([16..<20], color: .labelColor, look: .underline)
+```
+
 The ranges can come from a parser of your own. The
 [PNG Explorer](https://github.com/hooman/HexFiend/tree/master/Examples/PNGExplorer) finds the parts of a file with Apple's
 Swift Binary Parsing and colours them.

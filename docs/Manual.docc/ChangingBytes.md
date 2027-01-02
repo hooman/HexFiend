@@ -5,7 +5,7 @@ Edit without fear: nothing reaches the file until you save, and all of it can be
 ## Overview
 
 Click a byte and type hexadecimal digits. Press Tab, or click the text, to type characters instead. Changed bytes are red
-until you save. ⌥⌘] takes you from one change to the next.
+and underlined until you save. ⌥⌘] takes you from one change to the next. In a new document all bytes are new, so none has a line.
 
 ![The word kind is typed into a letter and appears in red, is saved, and is taken back with Command-Z.](editing)
 

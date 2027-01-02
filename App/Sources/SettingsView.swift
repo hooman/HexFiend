@@ -83,7 +83,7 @@ private struct AppearanceSettings: View {
                     Text("Gray").tag(HexStyle.ZeroStyle.dimmed)
                     Text("Hidden").tag(HexStyle.ZeroStyle.hidden)
                 }
-                Toggle("Changed bytes in red", isOn: everywhere(\.style.showsEdits))
+                Toggle("Mark changed bytes", isOn: everywhere(\.style.showsEdits))
                 Toggle("Map of the file", isOn: everywhere(\.showsMap))
             }
             Section {
