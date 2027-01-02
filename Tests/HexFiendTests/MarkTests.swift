@@ -72,6 +72,23 @@ import Testing
         }
     }
 
+    @Test(arguments: [1, 2]) func `shows a changed zero although zeros are hidden`(scale: Int) async throws {
+        try await withFile { view in
+            @MainActor func picture(_ zeros: HexStyle.ZeroStyle) throws -> Data {
+                view.style.zeros = zeros
+                return try self.picture(of: view, scale)
+            }
+            // There is no other zero in this file.
+            view.editor.replace(4..<8, with: [0, 1, 0, 2], named: "")
+            view.editor.select(20..<20)
+            let (shown, hidden) = try (picture(.normal), picture(.hidden))
+            #expect(shown == hidden)
+            view.style.showsEdits = false
+            let (plain, without) = try (picture(.normal), picture(.hidden))
+            #expect(plain != without)
+        }
+    }
+
     @Test(arguments: [1, 2]) func `a new document has no lines`(scale: Int) throws {
         let (view, _) = makeView([])
         view.editor.type([1, 2, 3, 4], named: "")

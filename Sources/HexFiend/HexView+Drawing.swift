@@ -217,9 +217,10 @@ extension HexView {
         }
         for offset in range {
             let byte = bytes[offset - start]
-            guard byte != 0 || style.zeros != .hidden else { continue }
-            let y = baseline(ofRow: layout.row(of: offset), layout)
             let color = colors[offset - range.lowerBound]
+            // A changed zero shows, or there would be a line under nothing, and nothing to see of what somebody typed.
+            guard byte != 0 || style.zeros != .hidden || color == edited else { continue }
+            let y = baseline(ofRow: layout.row(of: offset), layout)
             if layout.shows(.hex) {
                 let x = layout.x(of: offset, in: .hex)
                 batches[color].add(glyphs.digit(byte >> 4), at: CGPoint(x: x, y: y))
@@ -240,12 +241,14 @@ extension HexView {
                 let decoded = encoding.decode(bytes, at: index)
                 let offset = start + index
                 defer { index += decoded.length }
-                guard offset >= range.lowerBound, bytes[index] != 0 || style.zeros != .hidden else { continue }
+                guard offset >= range.lowerBound else { continue }
+                let color = colors[offset - range.lowerBound]
+                guard bytes[index] != 0 || style.zeros != .hidden || color == edited else { continue }
                 let place = CGPoint(
                     x: layout.x(of: offset, in: .text), y: baseline(ofRow: layout.row(of: offset), layout))
                 switch glyphs.glyph(for: decoded.character) {
-                case .glyph(let glyph): batches[colors[offset - range.lowerBound]].add(glyph, at: place)
-                case .line(let line): batches[colors[offset - range.lowerBound]].add(line, at: place)
+                case .glyph(let glyph): batches[color].add(glyph, at: place)
+                case .line(let line): batches[color].add(line, at: place)
                 case .unprintable(let glyph): batches[faint].add(glyph, at: place)
                 }
             }
