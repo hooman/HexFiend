@@ -18,6 +18,8 @@ A new Hex Fiend, written from scratch in Swift for macOS 26. [The triage](docs/T
 - **Bits** as a column of their own.
 - **Changed bytes** are red until you save, and you can go from one to the next.
 - **Decode a selection**: Base64, hexadecimal text, zlib, gzip and Deflate, into a new document.
+- **Numbers of today's file formats** in the data inspector and for templates: BFloat16, Float8 (E4M3 and E5M2), and Decimal64
+  and Decimal128 in both encodings. Templates can read Float16 too.
 - **`hexf`** works without the app: `dump`, `find`, `diff`, `inspect` and `template`.
 - **Shortcuts** actions, a Quick Look preview, `hexfiend:` links and a Service.
 - **Safe with files from strangers**: [what we promise](SECURITY.md), checked by a fuzzer and sanitizers on every change.

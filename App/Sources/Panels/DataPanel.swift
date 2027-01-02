@@ -86,6 +86,9 @@ private struct InspectionRow: View {
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.trailing)
                 .font(.body.monospaced())
+                // A number without its exponent would look like another one.
+                .truncationMode(.middle)
+                .help(value)
                 .focused($isEditing)
                 .disabled(!canEdit)
                 .onSubmit(commit)

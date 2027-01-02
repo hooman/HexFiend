@@ -11,6 +11,12 @@ public enum Inspection: String, CaseIterable, Codable, Identifiable, Sendable {
     case int8, uint8, int16, uint16, int24, uint24, int32, uint32, int64, uint64, int128, uint128
     /// IEEE 754 floating point.
     case float16, float32, float64
+    /// Floating point with fewer bits, as in models for machine learning: the upper half of a `float32`, and two kinds with
+    /// eight bits, named after those for the exponent and the fraction.
+    case bfloat16, float8E4M3, float8E5M2
+    /// IEEE 754 decimal floating point. The digits are one binary number (BID) or packed in threes (DPD); the bytes don't say
+    /// which.
+    case decimal64BID, decimal64DPD, decimal128BID, decimal128DPD
     /// Variable-length integers, as in DWARF, WebAssembly and Protocol Buffers.
     case uleb128, sleb128
     /// The eight bits of a byte.
@@ -58,7 +64,7 @@ public enum Inspection: String, CaseIterable, Codable, Identifiable, Sendable {
     /// Whether the order of the bytes makes a difference.
     public var dependsOnByteOrder: Bool {
         switch self {
-        case .int8, .uint8, .binary, .uleb128, .sleb128: false
+        case .int8, .uint8, .binary, .uleb128, .sleb128, .float8E4M3, .float8E5M2: false
         default: true
         }
     }
@@ -99,14 +105,25 @@ public enum Inspection: String, CaseIterable, Codable, Identifiable, Sendable {
         case .uint64: return number(UInt64.self)
         case .int128: return number(Int128.self)
         case .uint128: return number(UInt128.self)
-        case .float16:
-            #if arch(x86_64) && canImport(Darwin)
-                return nil  // `Float16` does not exist for Intel Macs
-            #else
-                return integer(UInt16.self).map { Reading(text: "\(Float16(bitPattern: $0))", length: 2) }
-            #endif
+        // `Float16` does not exist for Intel Macs.
+        case .float16: return integer(UInt16.self).map { Reading(text: ShortFloat.half.text(of: $0), length: 2) }
         case .float32: return integer(UInt32.self).map { Reading(text: "\(Float(bitPattern: $0))", length: 4) }
         case .float64: return integer(UInt64.self).map { Reading(text: "\(Double(bitPattern: $0))", length: 8) }
+        case .bfloat16:
+            return integer(UInt16.self).map { Reading(text: ShortFloat.bfloat16.text(of: $0), length: 2) }
+        // All digits: there are not many, and they show which of the few numbers it is.
+        case .float8E4M3:
+            return bytes.first.map { Reading(text: "\(ShortFloat.e4m3.value(of: UInt16($0)))", length: 1) }
+        case .float8E5M2:
+            return bytes.first.map { Reading(text: "\(ShortFloat.e5m2.value(of: UInt16($0)))", length: 1) }
+        case .decimal64BID, .decimal64DPD:
+            return integer(UInt64.self).map {
+                Reading(text: DecimalFloat(bits: UInt128($0), .decimal64, decimalEncoding).text, length: 8)
+            }
+        case .decimal128BID, .decimal128DPD:
+            return integer(UInt128.self).map {
+                Reading(text: DecimalFloat(bits: $0, .decimal128, decimalEncoding).text, length: 16)
+            }
         case .uleb128: return LEB128.readUnsigned(bytes).map { Reading(text: "\($0.value)", length: $0.length) }
         case .sleb128: return LEB128.readSigned(bytes).map { Reading(text: "\($0.value)", length: $0.length) }
         case .binary:
@@ -182,14 +199,19 @@ public enum Inspection: String, CaseIterable, Codable, Identifiable, Sendable {
         case .uint64: return number(UInt64.self)
         case .int128: return number(Int128.self)
         case .uint128: return number(UInt128.self)
-        case .float16:
-            #if arch(x86_64) && canImport(Darwin)
-                return nil
-            #else
-                return Float16(text)?.bitPattern.bytes(isBigEndian: isBigEndian)
-            #endif
+        case .float16: return Double(text).flatMap(ShortFloat.half.bits)?.bytes(isBigEndian: isBigEndian)
         case .float32: return Float(text)?.bitPattern.bytes(isBigEndian: isBigEndian)
         case .float64: return Double(text)?.bitPattern.bytes(isBigEndian: isBigEndian)
+        case .bfloat16:
+            return Double(text).flatMap(ShortFloat.bfloat16.bits)?.bytes(isBigEndian: isBigEndian)
+        case .float8E4M3: return Double(text).flatMap(ShortFloat.e4m3.bits).map { [UInt8($0)] }
+        case .float8E5M2: return Double(text).flatMap(ShortFloat.e5m2.bits).map { [UInt8($0)] }
+        case .decimal64BID, .decimal64DPD:
+            return DecimalFloat(text)?.bits(.decimal64, decimalEncoding).map {
+                UInt64($0).bytes(isBigEndian: isBigEndian)
+            }
+        case .decimal128BID, .decimal128DPD:
+            return DecimalFloat(text)?.bits(.decimal128, decimalEncoding)?.bytes(isBigEndian: isBigEndian)
         case .uleb128: return integer(UInt64.self).map(LEB128.write)
         case .sleb128: return integer(Int64.self).map(LEB128.write)
         case .binary: return text.count <= 8 ? UInt8(text, radix: 2).map { [$0] } : nil
@@ -198,6 +220,10 @@ public enum Inspection: String, CaseIterable, Codable, Identifiable, Sendable {
             return Self.swappingUUID(bytes, isBigEndian)
         case .unixTime32, .unixTime64, .macTime, .cocoaTime, .fileTime, .dosTime: return nil
         }
+    }
+
+    private var decimalEncoding: DecimalFloat.Encoding {
+        self == .decimal64DPD || self == .decimal128DPD ? .denselyPacked : .binary
     }
 
     /// Swaps the first three fields of a UUID, which is all that "little-endian" means for one. Its own inverse.

@@ -116,6 +116,13 @@ extension Inspection {
         case .int8, .int16, .int24, .int32, .int64, .int128: "Int\(rawValue.dropFirst(3))"
         case .uint8, .uint16, .uint24, .uint32, .uint64, .uint128: "UInt\(rawValue.dropFirst(4))"
         case .float16, .float32, .float64: "Float\(rawValue.dropFirst(5))"
+        case .bfloat16: "BFloat16"
+        case .float8E4M3: "Float8 E4M3"
+        case .float8E5M2: "Float8 E5M2"
+        case .decimal64BID: "Decimal64 BID"
+        case .decimal64DPD: "Decimal64 DPD"
+        case .decimal128BID: "Decimal128 BID"
+        case .decimal128DPD: "Decimal128 DPD"
         case .uleb128: "ULEB128"
         case .sleb128: "SLEB128"
         case .binary: String(localized: "Bits")
