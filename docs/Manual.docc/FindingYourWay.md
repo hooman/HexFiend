@@ -38,6 +38,9 @@ The *View* menu has it all: the number of bytes per line, how they are grouped, 
 colours. If the file is a part of something larger, such as a dump of memory, *Offsets → Start Counting At* gives
 its first byte the right number.
 
+A change counts for the window with all its tabs. If you then change something in another tab as well, that stays in this tab, and
+the rest goes on following the window. Other windows keep their look.
+
 *Color Bytes → By Kind* is a good start: it makes text, control characters and other bytes easy to tell apart.
 
 ![The bytes of a picture, with each kind of byte in its own colour.](colors)

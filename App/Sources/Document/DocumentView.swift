@@ -4,7 +4,6 @@ import SwiftUI
 /// What is in a document window: the bytes in the middle, bars above and below, and the inspector beside them.
 struct DocumentView: View {
     @Bindable var session: Session
-    private let settings = Settings.shared
 
     /// The bytes and the map, without the inspector.
     static let smallestWidth: CGFloat = 420
@@ -16,7 +15,7 @@ struct DocumentView: View {
     var body: some View {
         HStack(spacing: 0) {
             BytesView(session: session)
-            if settings.showsMap {
+            if session.settings.values.showsMap {
                 Divider()
                 MapView(session: session).frame(width: Self.mapWidth - 1)
             }
@@ -24,7 +23,7 @@ struct DocumentView: View {
         .frame(minWidth: Self.smallestWidth, minHeight: 240)
         .safeAreaInset(edge: .top, spacing: 0) { bar }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if settings.showsStatus { StatusBar(session: session) }
+            if session.settings.values.showsStatus { StatusBar(session: session) }
         }
         .toolbar { editingTools }
         .inspector(isPresented: $session.showsInspector) {
@@ -37,6 +36,8 @@ struct DocumentView: View {
                 // Here rather than with the others, so that it stays above the inspector.
                 .toolbar { inspectorTool }
         }
+        // Nobody sees a tab behind another one. Still on its way, the inspector would hold up the window at a switch.
+        .transaction { if session.isBehind { $0.disablesAnimations = true } }
         .animation(.snappy(duration: 0.18), value: session.bar)
         // Another document in this window gets new views, with nothing left of the one before.
         .id(ObjectIdentifier(session))

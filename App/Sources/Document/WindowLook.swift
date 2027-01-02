@@ -1,15 +1,14 @@
 import AppKit
 import HexFiend
 
-/// How a window looks, besides the settings that all windows share.
+/// The sizes in a window, besides what the View menu changes.
 ///
-/// All tabs of a window have the same one. So switching between them changes the bytes and nothing around them. A tab that joins a
-/// window takes over the look of that window, and one that leaves keeps a copy.
+/// All tabs of a window have the same one, also if somebody has made them look different. A tab that joins a window takes over the
+/// one of that window, and one that leaves keeps a copy.
 @Observable
 final class WindowLook {
-    var showsInspector = false
-    /// The panel that the inspector shows, or showed last.
-    var panel = Session.Panel.data
+    /// The panel that was open last. The button for the inspector opens it again.
+    var lastPanel = Session.Panel.data
     /// How wide the inspector is when it opens. For an open one, this is only a record.
     var inspectorWidth = DocumentView.usualInspectorWidth
 
@@ -20,7 +19,9 @@ final class WindowLook {
     struct Place {
         /// How many bytes a line had when it was as many as fit, or 0 if that was not the case yet.
         var columns: Int
-        var width: CGFloat
+        /// How much room the bytes had if somebody has given them less than a whole line needs, beside whatever takes the most in
+        /// any tab. Otherwise nothing: they get what they need.
+        var cut: CGFloat?
         var x: CGFloat
     }
     /// The last place, and the frame that came of it. As long as nobody changes that frame, the place still counts. So a window that
@@ -34,7 +35,7 @@ final class WindowLook {
 
     func copy() -> WindowLook {
         let copy = WindowLook()
-        (copy.showsInspector, copy.panel) = (showsInspector, panel)
+        copy.lastPanel = lastPanel
         (copy.inspectorWidth, copy.chosenInspectorWidth) = (inspectorWidth, chosenInspectorWidth)
         return copy
     }
