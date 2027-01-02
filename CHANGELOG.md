@@ -9,6 +9,7 @@ A new Hex Fiend, written from scratch in Swift for macOS 26. [The triage](docs/T
 - **Regular expressions** over bytes, wildcards such as `DE AD ?? EF`, and a list of all results that lights up while
   you type.
 - **Inspector** with the data inspector, the template tree, bookmarks and search results in one place.
+- **Bookmarks in your order**: sort the list by offset, number or name.
 - **Templates choose themselves** when you open a file they know. Fields can have colours, and the tree can be filtered
   and copied as text.
 - **Comparison** that lines up again after inserted bytes, or compares offset by offset.

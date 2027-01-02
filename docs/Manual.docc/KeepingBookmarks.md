@@ -12,6 +12,10 @@ can tell bookmarks apart without their colours. If a flag is in your way, ⌘B h
 
 ![Two marked places in the bytes, and the list of bookmarks beside them.](bookmarks)
 
+The list is in the order of the file. The button below it sorts by number or by name instead, and so does *Bookmarks → Sort By*.
+⌥⌘↓ and ⌥⌘↑ always follow the file. A new bookmark gets the lowest number that is free, so the numbers show the order in which you
+made them, unless you have removed some.
+
 Bookmarks move along when you insert or remove bytes before them.
 
 They are still there when you open the file again. Hex Fiend keeps them in its own folder and never puts them into your

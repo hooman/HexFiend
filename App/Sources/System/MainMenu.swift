@@ -1,5 +1,6 @@
 import AppKit
 import HexFiend
+import HexFiendModels
 
 /// What a menu item does, when it can, and whether it is on.
 ///
@@ -335,6 +336,14 @@ enum MainMenu {
                 ) {
                     $0.goToBookmark(.backward)
                 },
+                line,
+                submenu(
+                    "Sort By",
+                    BookmarkOrder.allCases.map { order in
+                        command(order.title, isOn: { Settings.shared.bookmarkOrder == order }) {
+                            Settings.shared.bookmarkOrder = order
+                        }
+                    }),
                 line,
                 command("Remove All Bookmarks", if: hasSome) {
                     $0.editor.setBookmarks([], named: String(localized: "Remove All Bookmarks"))
