@@ -1,5 +1,6 @@
 import AppKit
 import HexFiend
+import HexFiendModels
 import SwiftUI
 
 /// The window of a document.
@@ -7,7 +8,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     init(session: Session) {
         // The window will become a tab of the one in front. If it doesn't, it gets its own look later.
         look = Self.inFront?.look ?? session.look
-        session.look = look
+        settings = TabSettings(following: Self.inFront?.settings.window ?? WindowSettings(Settings.shared.latest))
+        (session.look, session.settings) = (look, settings)
         let content = NSHostingController(rootView: DocumentView(session: session))
         // Lets the SwiftUI view fill in the toolbar.
         content.sceneBridgingOptions = [.toolbars]
@@ -36,9 +38,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
                 MainActor.assumeIsolated { self?.shareLook() }
             },
             window.observe(\.tabGroup?.selectedWindow, options: .old) { [weak self] _, change in
-                MainActor.assumeIsolated {
-                    if let old = change.oldValue ?? nil { self?.takePlace(of: old) }
-                }
+                MainActor.assumeIsolated { self?.tabDidChange(from: change.oldValue ?? nil) }
             },
         ]
     }
@@ -80,6 +80,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     override var document: AnyObject? {
         didSet {
             (document as? Document)?.session.look = look
+            (document as? Document)?.session.settings = settings
             // The hex view has to exist before it can say how much room it needs.
             window?.layoutIfNeeded()
             if let view { resize(forBytes: view.frame.width) }
@@ -125,16 +126,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         }
         if canResize {
             var place = currentPlace
-            if view?.style.columns == .automatic {
-                // Not as many as there are: the screen may have had no room for more, or the smallest window too much.
-                if place.columns == 0 { place.columns = columns }
-                place.width = self.width(forColumns: place.columns)
-            } else {
-                place.width = self.width(forColumns: columns)
-            }
+            // Not as many as there are: the screen may have had no room for more, or the smallest window too much.
+            if isAutomatic, place.columns == 0 { place.columns = columns }
+            place.cut = nil
             setInspector(look.chosenInspectorWidth)
-            let wanted = place.width + widthOfTheRest
-            let width = wanted > screen.width ? self.width(upTo: screen.width) : max(wanted, window.minSize.width)
+            let wanted = self.width(for: place) + widthOfTheRest
+            let width = wanted > screen.width ? self.width(upTo: screen.width) : max(wanted, smallestWidth)
             window.setFrame(frame(width: width, x: place.x, on: screen), display: true)
             look.last = (place, window.frame)
         }
@@ -149,12 +146,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
 
     /// The place that still counts, or else what is there.
     private var currentPlace: WindowLook.Place {
-        guard let window, let view else { return .init(columns: 0, width: 0, x: 0) }
+        guard let window, let view else { return .init(columns: 0, x: 0) }
         if let last = look.last, last.frame == window.frame { return last.place }
-        // Without the margin that the smallest window has.
-        let width = min(view.frame.width, self.width(forColumns: view.columns))
-        let columns = view.style.columns == .automatic ? view.columns : 0
-        return .init(columns: columns, width: width, x: window.frame.minX)
+        let columns = columnsForAll
+        let isCut = view.frame.width < self.width(forColumns: columns)
+        return .init(columns: columns, cut: isCut ? view.frame.width - spare : nil, x: window.frame.minX)
+    }
+
+    /// How much room a place gives to the bytes of this tab.
+    private func width(for place: WindowLook.Place) -> CGFloat {
+        place.cut.map { $0 + spare } ?? width(forColumns: place.columns)
     }
 
     /// Gives the bytes this much room, or a little less if there would be an empty margin.
@@ -176,23 +177,81 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
 
     /// The width of a window without an empty margin. At most this much, unless the smallest window is wider.
     private func width(upTo width: CGFloat) -> CGFloat {
-        guard let window, view != nil else { return width }
+        guard window != nil, view != nil else { return width }
         let columns = columns(forWidth: width - widthOfTheRest)
-        return max(min(self.width(forColumns: columns) + widthOfTheRest, width), window.minSize.width)
-    }
-
-    // A tab with a very large file has longer offsets and needs more room. The window fits that one, and the others have a margin.
-    private func columns(forWidth width: CGFloat) -> Int {
-        tabs.compactMap { $0.view?.columns(forWidth: width) }.min() ?? 0
-    }
-    private func width(forColumns columns: Int) -> CGFloat {
-        tabs.compactMap { $0.view?.width(forColumns: columns) }.max() ?? 0
+        return max(min(self.width(forColumns: columns) + widthOfTheRest, width), smallestWidth)
     }
 
     /// The window with another width, as near to a place as the screen allows.
     private func frame(width: CGFloat, x: CGFloat, on screen: NSRect) -> NSRect {
         guard let old = window?.frame else { return screen }
         return NSRect(x: max(min(x, screen.maxX - width), screen.minX), y: old.minY, width: width, height: old.height)
+    }
+
+    // MARK: Tabs that need more room
+
+    // All tabs have the same window, and switching between them must not change its size. So it fits the one that needs the most, and
+    // the others get more room than that. They need the same unless a tab has a very large file, with longer offsets, or somebody has
+    // made one look different, for example without the inspector. Widths are those of the bytes in this tab.
+
+    /// What a tab has beside its bytes when nothing is moving.
+    private var widthBesideBytes: CGFloat {
+        let values = settings.values
+        return (values.showsMap ? DocumentView.mapWidth : 0)
+            + (values.inspector != nil ? look.chosenInspectorWidth : 0)
+    }
+
+    /// How much more another tab has beside its bytes than this one.
+    private func excess(of tab: DocumentWindowController) -> CGFloat { tab.widthBesideBytes - widthBesideBytes }
+
+    /// How much more the one with the most has. Never less than nothing, because this tab is one of them.
+    private var spare: CGFloat { tabs.map(excess).max() ?? 0 }
+
+    private var isAutomatic: Bool { settings.values.style.columns == .automatic }
+
+    /// How many bytes fit into a line in each tab. A tab with a fixed number has nothing to say about that, unless all have one.
+    private func columns(forWidth width: CGFloat) -> Int {
+        let automatic = tabs.filter(\.isAutomatic)
+        return (automatic.isEmpty ? tabs : automatic)
+            .compactMap { $0.view?.columns(forWidth: width - excess(of: $0)) }.min() ?? 0
+    }
+
+    /// The width with which each tab has room for so many bytes in a line, or for its fixed number.
+    private func width(forColumns columns: Int) -> CGFloat {
+        tabs.compactMap { tab in
+            guard let view = tab.view else { return nil }
+            let needed =
+                if case .fixed(let number) = tab.settings.values.style.columns { number } else {
+                    // With no room at all there is still one group of bytes. It may be longer than the line was before.
+                    max(columns, view.columns(forWidth: 0))
+                }
+            return view.width(forColumns: needed) + excess(of: tab)
+        }.max() ?? 0
+    }
+
+    /// How many bytes a line has in the tab that needs the most, or 0 if all tabs have a fixed number.
+    ///
+    /// Of those that look the same, this one counts: a file that has just come may be larger and need a wider window.
+    private var columnsForAll: Int {
+        guard let view else { return 0 }
+        let style = settings.values.style
+        let different = tabs.filter { excess(of: $0) != 0 || $0.settings.values.style != style }
+        return
+            ((isAutomatic ? [view.columns(forWidth: view.frame.width)] : [])
+            + different.filter(\.isAutomatic).compactMap {
+                $0.view?.columns(forWidth: view.frame.width - excess(of: $0))
+            }).min() ?? 0
+    }
+
+    /// The smallest width of the window in which every tab can still be. Otherwise AppKit would make it wider at a switch.
+    private var smallestWidth: CGFloat { max(window?.minSize.width ?? 0, smallestElsewhere) }
+
+    /// The smallest width for another tab, if that one has the inspector and this one does not.
+    private var smallestElsewhere: CGFloat {
+        guard settings.values.inspector == nil, tabs.contains(where: { $0.settings.values.inspector != nil }) else {
+            return 0
+        }
+        return DocumentView.smallestWidth + look.chosenInspectorWidth
     }
 
     // MARK: The inspector
@@ -243,13 +302,21 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         setInspector(divide(view.frame.width + visibleInspector).inspector)
     }
 
+    /// Whether the pointer holds the divider. That the button is down alone says nothing: a click on another tab moves it as well.
+    private var isDraggingDivider: Bool {
+        guard NSEvent.pressedMouseButtons & 1 != 0, let window, let split else { return false }
+        let pointer = window.convertPoint(fromScreen: NSEvent.mouseLocation)
+        let divider = split.convert(NSPoint(x: split.bounds.maxX - visibleInspector, y: 0), to: nil).x
+        // The inspector reaches up behind the toolbar and the tabs.
+        return abs(pointer.x - divider) < 12 && window.contentLayoutRect.contains(pointer)
+    }
+
     private var isArranging = false
     private var settling: Task<Void, Never>?
 
     /// Somebody drags the divider. Afterwards, the window gives up what the bytes cannot use, or else the inspector takes it.
     @objc private func dividerDidMove(_ notification: Notification) {
-        guard !isArranging, isInFront, change == nil, NSEvent.pressedMouseButtons & 1 != 0,
-            window?.inLiveResize == false,
+        guard !isArranging, isDraggingDivider, isInFront, change == nil,
             notification.object as? NSSplitView === split, DocumentView.inspectorWidths.contains(visibleInspector)
         else { return }
         look.chosenInspectorWidth = visibleInspector
@@ -282,11 +349,36 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
     private var change: Change?
     private var release: Task<Void, Never>?
 
+    /// Changes settings, and makes the room for what opens or closes by that in the tab in front.
+    func makeRoom(during change: () -> Void) {
+        let front = front
+        let before = front.settings.values
+        front.rememberPlace()
+        change()
+        let after = front.settings.values
+        if after.showsMap != before.showsMap { front.makeRoom(for: .map, opens: after.showsMap) }
+        if (after.inspector == nil) != (before.inspector == nil) {
+            front.makeRoom(for: .inspector, opens: after.inspector != nil)
+        }
+        // A tab behind it may need more room now.
+        if after == before, front !== self, let view = front.view { front.fit(columns: view.columns) }
+    }
+
+    /// Changes a setting in all windows and tabs, also in those where somebody has chosen something else.
+    static func setEverywhere<Value: Equatable>(_ setting: WritableKeyPath<ViewSettings, Value>, to value: Value) {
+        for controller in NSApp.windows.compactMap({ $0.windowController as? DocumentWindowController })
+        where controller.front === controller {
+            controller.makeRoom {
+                for tab in controller.tabs { tab.settings.setForWindow(setting, to: value) }
+            }
+        }
+    }
+
     /// Keeps the bytes still while something beside them opens or closes. Call it just before that begins.
     ///
     /// The window moves at the same time and in the same way as SwiftUI moves the inspector. It must not follow the inspector step by
     /// step: those steps happen while AppKit arranges the window, and if that changes its size then, AppKit stops the app.
-    func makeRoom(for part: Part, opens: Bool) {
+    private func makeRoom(for part: Part, opens: Bool) {
         guard let window, let view, isInFront else { return }
         if change == nil {
             change = Change(place: isFullScreen ? nil : currentPlace)
@@ -310,14 +402,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         }
         // What the bytes get in the end, without a margin in a window.
         let room = widest - rest
-        let fitting = self.columns(forWidth: min(change?.place?.width ?? room, room))
-        let bytes = min(change?.place?.width ?? room, room, self.width(forColumns: fitting))
+        let wanted = min(change?.place.map(width) ?? room, room)
+        let fitting = self.columns(forWidth: wanted)
+        let bytes = min(wanted, self.width(forColumns: fitting))
+        let width = max(bytes + rest, smallest, smallestElsewhere)
         // Fewer at once, and more when there is room for them.
-        view.heldColumns = min(view.columns, fitting)
+        view.heldColumns = min(view.columns, view.columns(forWidth: change?.place == nil ? room : width - rest))
         change?.rest = rest
         change?.frame = window.frame
         if let place = change?.place {
-            let frame = frame(width: max(bytes + rest, smallest), x: place.x, on: screen)
+            let frame = frame(width: width, x: place.x, on: screen)
             change?.frame = frame
             if part == .map {
                 window.setFrame(frame, display: false)
@@ -376,11 +470,30 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         if let columns = change.columns { fit(columns: columns) } else { front.fillMargin() }
     }
 
+    /// Whether a point is where people take hold of a window to change its size. At the corners there is more room for that.
+    private func isAtEdge(_ point: NSPoint, of frame: NSRect) -> Bool {
+        frame.insetBy(dx: -8, dy: -8).contains(point)
+            && !frame.insetBy(dx: 8, dy: 20).contains(point) && !frame.insetBy(dx: 20, dy: 8).contains(point)
+    }
+
     func windowWillStartLiveResize(_ notification: Notification) {
-        // AppKit says this about our own animation as well.
-        guard NSEvent.pressedMouseButtons & 1 != 0, change != nil, let window else { return }
+        // AppKit says this about our own animation as well, and somebody may click anything meanwhile.
+        guard change != nil, let window, NSEvent.pressedMouseButtons & 1 != 0,
+            isAtEdge(NSEvent.mouseLocation, of: window.frame)
+        else { return }
         stopMoving(at: window.frame)
         releaseBytes()
+    }
+
+    /// Goes to the end of a movement at once, because this tab is not in front any more. Otherwise the window would jump after the
+    /// switch.
+    ///
+    /// - Returns: The frame at the end, or `nil` if nothing moves.
+    private func finishMoving() -> NSRect? {
+        guard let change, change.place != nil else { return nil }
+        stopMoving(at: change.frame)
+        releaseBytes()
+        return change.frame
     }
 
     /// Ends an animation of the window. Only another one can do that.
@@ -405,7 +518,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
             if isFullScreen {
                 fillMargin()
             } else {
-                UserDefaults.standard.set(view.frame.width, forKey: Self.widthKey)
+                UserDefaults.standard.set(view.frame.width - spare, forKey: Self.widthKey)
             }
         }
     }
@@ -444,7 +557,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         window.layoutIfNeeded()
         setInspector(look.chosenInspectorWidth)
         if view.style == before.style, canResize {
-            let width = self.width(upTo: min(before.place.width + widthOfTheRest, screen.width))
+            let width = self.width(upTo: min(self.width(for: before.place) + widthOfTheRest, screen.width))
             window.setFrame(frame(width: width, x: before.place.x, on: screen), display: true)
             look.last = (before.place, window.frame)
         } else if case .fixed(let columns) = view.style.columns {
@@ -456,9 +569,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
 
     // MARK: Tabs
 
+    /// The sizes that all tabs of the window share.
     private(set) var look: WindowLook {
         didSet { (document as? Document)?.session.look = look }
     }
+    /// What the View menu changes. Shared with the other tabs as well, as long as nobody has changed a second one.
+    let settings: TabSettings<ViewSettings>
     private var tabObservers: [NSKeyValueObservation] = []
     /// The group that this tab is in, and how many tabs had joined any group before it.
     private var membership: (group: ObjectIdentifier?, number: Int) = (nil, 0)
@@ -494,12 +610,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
                     $0.membership.number < $1.membership.number
                 })
             else { return }
-            for tab in tabs where tab.look !== first.look { tab.look = first.look }
+            for tab in tabs where tab.look !== first.look {
+                tab.look = first.look
+                tab.settings.join(first.settings.window)
+            }
         } else if NSApp.windows.contains(where: {
             guard let other = $0.windowController as? DocumentWindowController else { return false }
             return other !== self && other.look === look
         }) {
             look = look.copy()
+            settings.leave()
         }
         // The new one may need more room, or has to fill another margin.
         Task {
@@ -512,15 +632,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate {
         }
     }
 
+    private func tabDidChange(from old: NSWindow?) {
+        (document as? Document)?.session.isBehind = !isInFront
+        if let old { takePlace(of: old) }
+    }
+
     /// Comes to the front instead of another tab, with the same size and the same inspector.
     ///
     /// An inspector that opens in a hidden tab doesn't always get the width that we ask for. On macOS 26 it is now and then as narrow as
     /// possible. AppKit then fits the window to it, and would do so in front of everybody.
     private func takePlace(of old: NSWindow) {
         guard isInFront, let window, old !== window else { return }
-        if window.frame != old.frame { window.setFrame(old.frame, display: false) }
+        let frame = (old.windowController as? DocumentWindowController)?.finishMoving() ?? old.frame
+        if window.frame != frame { window.setFrame(frame, display: false) }
         window.layoutIfNeeded()
-        moveDivider(to: look.inspectorWidth)
+        // It may have become wider, to fill a margin. If the window is narrower now, AppKit would make it wide again for that.
+        let most = max(look.chosenInspectorWidth, frame.width - DocumentView.smallestWidth)
+        moveDivider(to: min(look.inspectorWidth, most))
         // In case that SwiftUI has only now begun to arrange it.
         Task { fillMargin() }
     }

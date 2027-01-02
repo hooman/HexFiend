@@ -43,7 +43,16 @@ private struct GeneralSettings: View {
 }
 
 private struct AppearanceSettings: View {
-    @Bindable private var settings = Settings.shared
+    private let settings = Settings.shared
+
+    /// Shows what was chosen last, and sets it in all windows.
+    private func everywhere<Value: Equatable>(_ setting: WritableKeyPath<ViewSettings, Value>) -> Binding<Value> {
+        Binding {
+            settings.latest[keyPath: setting]
+        } set: {
+            settings.setEverywhere(setting, to: $0)
+        }
+    }
 
     private static let fonts: [String] = {
         let names = NSFontManager.shared.availableFontNames(with: .fixedPitchFontMask) ?? []
@@ -54,33 +63,33 @@ private struct AppearanceSettings: View {
     var body: some View {
         Form {
             Section {
-                Picker("Font", selection: $settings.style.fontName) {
+                Picker("Font", selection: everywhere(\.style.fontName)) {
                     Text("System").tag(String?.none)
                     ForEach(Self.fonts, id: \.self) { Text($0).tag(String?.some($0)) }
                 }
-                Stepper(value: $settings.style.fontSize, in: 6...48) {
-                    LabeledContent("Size", value: settings.style.fontSize, format: .number)
+                Stepper(value: everywhere(\.style.fontSize), in: 6...48) {
+                    LabeledContent("Size", value: settings.latest.style.fontSize, format: .number)
                 }
-                Picker("Text encoding", selection: $settings.style.encodingID) {
+                Picker("Text encoding", selection: everywhere(\.style.encodingID)) {
                     ForEach(TextEncoding.all) { Text($0.localizedName).tag($0.id) }
                 }
             }
             Section {
-                Picker("Color bytes", selection: $settings.style.byteColors) {
+                Picker("Color bytes", selection: everywhere(\.style.byteColors)) {
                     ForEach(ByteColors.allCases) { Text(String(localized: $0.title)).tag($0) }
                 }
-                Picker("Zeros", selection: $settings.style.zeros) {
+                Picker("Zeros", selection: everywhere(\.style.zeros)) {
                     Text("Like other bytes").tag(HexStyle.ZeroStyle.normal)
                     Text("Gray").tag(HexStyle.ZeroStyle.dimmed)
                     Text("Hidden").tag(HexStyle.ZeroStyle.hidden)
                 }
-                Toggle("Changed bytes in red", isOn: $settings.style.showsEdits)
-                Toggle("Map of the file", isOn: $settings.showsMap)
+                Toggle("Changed bytes in red", isOn: everywhere(\.style.showsEdits))
+                Toggle("Map of the file", isOn: everywhere(\.showsMap))
             }
             Section {
-                HexEditorView(Self.sample).hexStyle(settings.style).frame(height: 90)
+                HexEditorView(Self.sample).hexStyle(settings.latest.style).frame(height: 90)
             }
-            Button("Restore Defaults") { settings.style = HexStyle() }
+            Button("Restore Defaults") { settings.setEverywhere(\.style, to: HexStyle()) }
         }
         .formStyle(.grouped)
     }

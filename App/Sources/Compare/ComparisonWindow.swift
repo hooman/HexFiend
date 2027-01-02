@@ -7,6 +7,8 @@ import SwiftUI
 final class ComparisonWindow: NSWindowController, NSWindowDelegate {
     private let model: ComparisonModel
     private let views = PairedViews()
+    /// How both sides look. There are no tabs here, so nobody else follows.
+    let settings = TabSettings(following: WindowSettings(Settings.shared.latest))
     /// Open windows. Nobody else holds on to them, as there is no document.
     private static var open: Set<ComparisonWindow> = []
 
@@ -21,7 +23,7 @@ final class ComparisonWindow: NSWindowController, NSWindowDelegate {
 
     private init(_ model: ComparisonModel) {
         self.model = model
-        let content = NSHostingController(rootView: ComparisonView(model: model, views: views))
+        let content = NSHostingController(rootView: ComparisonView(model: model, views: views, settings: settings))
         content.sceneBridgingOptions = [.toolbars]
         content.sizingOptions = [.minSize]
         let window = NSWindow(contentViewController: content)
@@ -37,6 +39,10 @@ final class ComparisonWindow: NSWindowController, NSWindowDelegate {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Windows are made in code.") }
+
+    static func setEverywhere<Value: Equatable>(_ setting: WritableKeyPath<ViewSettings, Value>, to value: Value) {
+        for window in open { window.settings.setForWindow(setting, to: value) }
+    }
 
     /// Goes to the next difference in a direction.
     func step(_ direction: HexEditor.Direction) { model.step(direction, showingIn: views) }
@@ -65,6 +71,7 @@ extension ComparisonModel {
 private struct ComparisonView: View {
     @Bindable var model: ComparisonModel
     let views: PairedViews
+    let settings: TabSettings<ViewSettings>
 
     var body: some View {
         HStack(spacing: 0) {
@@ -118,7 +125,7 @@ private struct ComparisonView: View {
     }
 
     private func style(_ content: ComparisonModel.Side) -> HexStyle {
-        var style = Settings.shared.style
+        var style = settings.values.style
         style.firstOffset += content.start
         return style
     }

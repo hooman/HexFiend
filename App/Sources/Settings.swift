@@ -1,7 +1,7 @@
 import AppKit
 import HexFiend
 
-/// What people have set, shared by all windows and kept from one start to the next.
+/// What people have set, kept from one start to the next.
 ///
 /// The keys and the raw values of the enumerations are in people's preferences files. They do not change; a value that
 /// cannot be read any more becomes the default.
@@ -9,8 +9,8 @@ import HexFiend
 final class Settings {
     static let shared = Settings()
 
-    /// How all windows show their bytes. A window may have another text encoding.
-    var style: HexStyle { didSet { save(style, "style") } }
+    /// How the next window shows its bytes.
+    private var style: HexStyle { didSet { save(style, "style") } }
     /// What typing does in a file that was just opened.
     var openingMode: HexEditor.Mode { didSet { defaults.set(openingMode.rawValue, forKey: "openingMode") } }
     /// Whether to look for a template that suits a file when the template panel is open.
@@ -19,22 +19,29 @@ final class Settings {
     var guessesEncoding: Bool { didSet { defaults.set(guessesEncoding, forKey: "guessesEncoding") } }
     /// Whether to keep bookmarks when a file is closed.
     var keepsBookmarks: Bool { didSet { defaults.set(keepsBookmarks, forKey: "keepsBookmarks") } }
-    /// Whether windows show the map of the file beside the bytes.
-    var showsMap: Bool {
-        didSet {
-            defaults.set(showsMap, forKey: "showsMap")
-            guard showsMap != oldValue else { return }
-            for window in NSApp.windows {
-                (window.windowController as? DocumentWindowController)?.makeRoom(for: .map, opens: showsMap)
-            }
-        }
-    }
-    /// Whether windows show the bar at the bottom.
-    var showsStatus: Bool { didSet { defaults.set(showsStatus, forKey: "showsStatus") } }
+    private var showsMap: Bool { didSet { defaults.set(showsMap, forKey: "showsMap") } }
+    private var showsStatus: Bool { didSet { defaults.set(showsStatus, forKey: "showsStatus") } }
     /// Whether the inspector reads numbers with the most significant byte first.
     var isBigEndian: Bool { didSet { defaults.set(isBigEndian, forKey: "isBigEndian") } }
     /// The rows of the data inspector.
     var inspections: [Inspection] { didSet { save(inspections, "inspections") } }
+
+    /// What the next window begins with: for each setting, what somebody chose last, in whichever window.
+    var latest: ViewSettings {
+        get { ViewSettings(style: style, showsMap: showsMap, showsStatus: showsStatus) }
+        set {
+            if newValue.style != style { style = newValue.style }
+            if newValue.showsMap != showsMap { showsMap = newValue.showsMap }
+            if newValue.showsStatus != showsStatus { showsStatus = newValue.showsStatus }
+        }
+    }
+
+    /// Changes how all windows look, and those to come. For the settings window; the View menu is about the tab in front.
+    func setEverywhere<Value: Equatable>(_ setting: WritableKeyPath<ViewSettings, Value>, to value: Value) {
+        latest[keyPath: setting] = value
+        DocumentWindowController.setEverywhere(setting, to: value)
+        ComparisonWindow.setEverywhere(setting, to: value)
+    }
 
     @ObservationIgnored private let defaults: UserDefaults
 

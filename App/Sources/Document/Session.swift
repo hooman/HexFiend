@@ -18,26 +18,46 @@ final class Session {
         var id: Self { self }
     }
 
-    /// What this document has in common with the other tabs of its window.
+    /// How this document looks. It belongs to the tab, which may have shown another document before.
+    var settings = TabSettings(following: WindowSettings(Settings.shared.latest))
+    /// The sizes that this document has in common with the other tabs of its window.
     var look = WindowLook()
+    /// The panel in the inspector, or if it is closed, the one that would open.
     var panel: Panel {
-        get { look.panel }
-        set { look.panel = newValue }
-    }
-    var showsInspector: Bool {
-        get { look.showsInspector }
+        get { settings.values.inspector ?? look.lastPanel }
         set {
-            guard newValue != look.showsInspector else { return }
-            look.showsInspector = newValue
-            (view?.window?.windowController as? DocumentWindowController)?.front
-                .makeRoom(for: .inspector, opens: newValue)
+            look.lastPanel = newValue
+            if showsInspector { set(\.inspector, to: newValue) }
+        }
+    }
+    /// Whether another tab of the window covers this one.
+    ///
+    /// The window controller says so. SwiftUI reads it in the middle of an update, and asking AppKit then would arrange the window at
+    /// once, which ends the app.
+    @ObservationIgnored var isBehind = false
+    var showsInspector: Bool {
+        get { settings.values.inspector != nil }
+        set { set(\.inspector, to: newValue ? panel : nil) }
+    }
+
+    /// Changes how this document looks, and with it those tabs of the window that follow it.
+    func set<Value: Equatable>(_ setting: WritableKeyPath<ViewSettings, Value>, to value: Value) {
+        guard settings.values[keyPath: setting] != value else { return }
+        func change() {
+            settings.set(setting, to: value)
+            Settings.shared.latest[keyPath: setting] = value
+        }
+        if let controller = view?.window?.windowController as? DocumentWindowController {
+            controller.makeRoom(during: change)
+        } else {
+            change()
         }
     }
     /// The bar above the bytes.
     var bar = Bar.none
     enum Bar { case none, find, replace, jump }
 
-    /// The encoding of this window if it is not the one in the settings.
+    /// The encoding of this document if it is not the one in the settings.
     var encodingID: String?
     /// The number that offsets begin with, for a part of something larger such as a memory dump.
     ///
@@ -55,9 +75,9 @@ final class Session {
         template = TemplateModel(editor: editor)
     }
 
-    /// How this window shows its bytes.
+    /// How this document shows its bytes.
     var style: HexStyle {
-        var style = Settings.shared.style
+        var style = settings.values.style
         if let encodingID { style.encodingID = encodingID }
         style.firstOffset = firstOffset
         return style
@@ -112,8 +132,8 @@ final class Session {
     // MARK: Panels and bars
 
     func show(_ panel: Panel) {
-        self.panel = panel
-        showsInspector = true
+        look.lastPanel = panel
+        set(\.inspector, to: panel)
     }
 
     /// Closes the bar above the bytes and gives the keyboard back to them.
