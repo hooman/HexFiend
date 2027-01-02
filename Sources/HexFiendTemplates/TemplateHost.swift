@@ -214,6 +214,25 @@ final class TemplateHost {
             let value = Double(bitPattern: UInt64(bytes: bytes, isBigEndian: isBigEndian))
             return (.double(value), printf("%.17g", value))
         }
+        for (name, format) in [
+            ("float16", ShortFloat.half), ("bfloat16", .bfloat16), ("float8_e4m3", .e4m3), ("float8_e5m2", .e5m2),
+        ] {
+            defineField(interpreter, name, size: format.size) { [self] _, bytes, _ throws(Interruption) in
+                let value = format.value(of: UInt16(bytes: bytes, isBigEndian: isBigEndian))
+                return (.double(value), printf("%.5g", value))
+            }
+        }
+        for (name, encoding) in [("bid", DecimalFloat.Encoding.binary), ("dpd", .denselyPacked)] {
+            for format in [DecimalFloat.Format.decimal64, .decimal128] {
+                defineField(interpreter, "decimal\(format.width)_\(name)", size: format.width / 8) {
+                    [self] _, bytes, _ throws(Interruption) in
+                    let bits = UInt128(bytes: bytes, isBigEndian: isBigEndian)
+                    // As text, because a `Double` cannot hold all digits. Scripts can calculate with it all the same.
+                    let text = DecimalFloat(bits: bits, format, encoding).text
+                    return (.string(text), text)
+                }
+            }
+        }
         defineField(interpreter, "uuid", size: 16) { [self] _, bytes, _ throws(Interruption) in
             let digits = HexText.string(Inspection.swappingUUID(bytes, isBigEndian))
             var text = digits

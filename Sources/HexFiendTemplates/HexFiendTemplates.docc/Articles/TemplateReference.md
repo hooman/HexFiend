@@ -17,6 +17,10 @@ makes an entry in the tree; without one it only returns the value.
 | `uint8`, `uint16`, `uint24`, `uint32`, `uint64` | A number without a sign |
 | `int8`, `int16`, `int32`, `int64` | A number with a sign |
 | `float`, `double` | A floating-point number of 32 or 64 bits |
+| `float16`, `bfloat16` | A floating-point number of 16 bits: half precision, or the upper half of a `float` |
+| `float8_e4m3`, `float8_e5m2` | A floating-point number of 8 bits, named after those for the exponent and the fraction |
+| `decimal64_bid`, `decimal128_bid` | A decimal number of 64 or 128 bits whose digits are one binary number, as in BSON |
+| `decimal64_dpd`, `decimal128_dpd` | The same with three digits in every ten bits, as IBM's processors have them |
 | `uleb128`, `sleb128` | A number of variable length, as in DWARF and WebAssembly |
 | `uuid` | A UUID of 16 bytes |
 
