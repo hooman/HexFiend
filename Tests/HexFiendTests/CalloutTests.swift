@@ -54,6 +54,40 @@ import Testing
         #expect(numbers() == [])
     }
 
+    @Test func `says the name where somebody points at a flag or a dot`() throws {
+        let (view, _) = makeView(ByteRope(repeating: 7, count: 16_000))
+        for (start, name) in [(35, "Header"), (35, ""), (40, "Size"), (8_000, "Far away")] {
+            view.editor.select(start..<start + 2)
+            view.editor.addBookmark(label: name, named: "")
+        }
+        func names(at place: NSPoint) -> [String] {
+            view.bookmarkNames(view.hexLayout).filter { $0.place.contains(place) }.map(\.names)
+        }
+        let layout = view.hexLayout
+        for (bookmark, callout) in view.callouts(layout, rows: 0..<10) {
+            #expect(names(at: callout.center) == [["Header", "Bookmark 2", "Size"][bookmark.number - 1]])
+        }
+        let dot = view.bookmarkDot(layout, row: 2)
+        #expect(names(at: NSPoint(x: dot.midX, y: dot.midY)) == ["Header\nBookmark 2\nSize"])
+        // Not on the bytes themselves, and not in lines without a bookmark.
+        #expect(names(at: NSPoint(x: layout.x(of: 40, in: .hex) + 5, y: layout.y(ofRow: 2) + 8)) == [])
+        #expect(names(at: NSPoint(x: dot.midX, y: dot.midY + 2 * view.metrics.lineHeight)) == [])
+
+        view.style.showsCallouts = false
+        #expect(view.bookmarkNames(view.hexLayout).map(\.names) == ["Header\nBookmark 2\nSize"])
+        view.scroll(toOffset: 8_000)
+        #expect(view.bookmarkNames(view.hexLayout).map(\.names) == ["Far away"])
+        view.style.showsOffsets = false
+        #expect(view.bookmarkNames(view.hexLayout).isEmpty)
+    }
+
+    @Test func `shortens names that somebody made too long`() throws {
+        let (view, _) = makeView(ByteRope(repeating: 7, count: 160))
+        view.editor.select(20..<22)
+        view.editor.addBookmark(label: String(repeating: "x", count: 1_000_000), named: "")
+        #expect(view.bookmarkNames(view.hexLayout).allSatisfy { $0.names.count == 201 })
+    }
+
     @Test func `draws the flags unless they are switched off`() throws {
         let (view, _) = makeView(ByteRope(repeating: 7, count: 160))
         func picture() throws -> Data {

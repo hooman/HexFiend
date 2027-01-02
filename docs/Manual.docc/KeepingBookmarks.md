@@ -8,7 +8,8 @@ Select some bytes and press ⌘D. They get a colour and a name, such as *Bookmar
 of bookmarks to change it. ⌘3 shows the list. ⌥⌘↓ and ⌥⌘↑ go from one to the next.
 
 Each bookmark also has a number, which it keeps. You see it in the list, and on a small flag that points at the first byte. So you
-can tell bookmarks apart without their colours. If a flag is in your way, ⌘B hides all of them: *View → Callouts*.
+can tell bookmarks apart without their colours. Point at a flag, or at the dot before the offset, to see the name. If a flag is in
+your way, ⌘B hides all of them: *View → Callouts*.
 
 ![Two marked places in the bytes, and the list of bookmarks beside them.](bookmarks)
 

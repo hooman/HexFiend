@@ -42,13 +42,8 @@ extension HexView {
         for bookmark in editor.bookmarks where bookmark.range.overlaps(range) {
             fill(bookmark.range, bookmark.tint.color.withAlphaComponent(0.28), layout, rows)
             guard rows.contains(layout.row(of: bookmark.range.lowerBound)), layout.shows(.offsets) else { continue }
-            let y = layout.y(ofRow: layout.row(of: bookmark.range.lowerBound)) - origin.y
-            let size = metrics.lineHeight * 0.36
             bookmark.tint.color.setFill()
-            let place = NSRect(
-                x: metrics.characterWidth * 0.35 - origin.x, y: y + (metrics.lineHeight - size) / 2, width: size,
-                height: size)
-            NSBezierPath(ovalIn: place).fill()
+            NSBezierPath(ovalIn: bookmarkDot(layout, row: layout.row(of: bookmark.range.lowerBound))).fill()
         }
         for highlight in highlights {
             for part in highlight.ranges(touching: range) {
