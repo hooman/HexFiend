@@ -27,10 +27,13 @@ struct ShortFloatTests {
 
     @Test func `as many digits as it takes`() {
         #if !(arch(x86_64) && canImport(Darwin))
-            for bits in UInt16.min...UInt16.max {
+            for bits in UInt16.min...UInt16.max where !Float16(bitPattern: bits).isNaN {
                 #expect(ShortFloat.half.text(of: bits) == "\(Float16(bitPattern: bits))", "\(bits)")
             }
         #endif
+        for (format, bits) in [(ShortFloat.half, 0xFC01), (.bfloat16, 0xFFFF), (.e4m3, 0xFF), (.e5m2, 0xFD)] {
+            #expect(format.text(of: UInt16(bits)) == "nan" && format.value(of: UInt16(bits)).sign == .plus)
+        }
         #expect(ShortFloat.bfloat16.text(of: 0x3DCD) == "0.1")
         #expect(ShortFloat.bfloat16.text(of: 0x7F7F) == "3.39e+38")
         for bits in UInt16.min...UInt16.max where !ShortFloat.bfloat16.value(of: bits).isNaN {

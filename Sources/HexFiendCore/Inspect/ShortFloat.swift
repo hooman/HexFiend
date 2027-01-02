@@ -29,7 +29,9 @@ package struct ShortFloat: Sendable {
         let magnitude = bits & (signBit - 1)
         let result: Double
         if magnitude >= end {
-            result = hasInfinity && magnitude == end ? .infinity : .nan
+            // Always the same NaN: what Swift writes for one with a sign depends on the version of the system.
+            guard hasInfinity, magnitude == end else { return .nan }
+            result = .infinity
         } else {
             let exponent = Int(magnitude >> UInt16(fractionBits))
             let fraction = Double(magnitude & (1 << UInt16(fractionBits) - 1))
