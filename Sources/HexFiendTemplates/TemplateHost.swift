@@ -344,7 +344,8 @@ final class TemplateHost {
         }
         define(interpreter, "bytes", "len ?label?") { [self] tcl, words throws(Interruption) in
             let count = try length(words[0], tcl)
-            guard offset >= 0, count <= remaining else { throw .failure("Failed to read \(count) bytes") }
+            // `eof` is zero bytes if the position is behind the end, and zero bytes always remain: so look at the place as well.
+            guard offset == place, count <= remaining else { throw .failure("Failed to read \(count) bytes") }
             position += count
             let range = offset - count..<offset
             if words.count > 1 { try add(words[1].string, "", range: range) }
